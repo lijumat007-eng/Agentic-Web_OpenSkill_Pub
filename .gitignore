@@ -1,0 +1,28 @@
+# Secrets: never commit keys
+.env
+.env.*
+!.env.example
+*.key
+*secret*
+*credentials*
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Benchmark working output (publish curated results explicitly)
+bench/runs/
+bench/tmp/
+playwright-report/
+test-results/
+
+# Cloudflare / local tooling
+.wrangler/
+.dev.vars
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+*.swp
