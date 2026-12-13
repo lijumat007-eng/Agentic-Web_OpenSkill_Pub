@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "openskill_shopper"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

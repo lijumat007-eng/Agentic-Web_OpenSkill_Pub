@@ -1,0 +1,7 @@
+{
+  "protocol": "openskill-agent-mcp/v1",
+  "network": "openskill_shopper",
+  "front_man": "shopping_agent",
+  "available": false,
+  "reason": "This is a static bundle; a public MCP facade requires an application host."
+}

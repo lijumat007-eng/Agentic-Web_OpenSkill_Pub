@@ -26,3 +26,6 @@ Thumbs.db
 desktop.ini
 .vscode/
 *.swp
+
+# Spike logs
+spikes/**/requests.jsonl
