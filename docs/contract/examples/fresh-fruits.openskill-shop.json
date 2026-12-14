@@ -1,0 +1,91 @@
+{
+  "openskill_shop": "0.1",
+  "shop": {
+    "name": "Fresh Fruits Kochi",
+    "description": "Mixed fruit shop in Kochi: apples, bananas, mangoes, oranges, grapes, papaya and pineapple. Demo shop: nothing is delivered and nothing is charged.",
+    "origin": "https://fresh-fruits.example",
+    "currency": "INR",
+    "locale": "en-IN",
+    "demo": true,
+    "contact_url": "/contact.html",
+    "terms_url": "/terms.html",
+    "privacy_url": "/privacy.html"
+  },
+  "delivery": {
+    "areas": [{ "pincode_prefix": "682" }],
+    "fee": 40,
+    "free_over": 1000,
+    "min_order": 100,
+    "lead_time_hours": 24
+  },
+  "capabilities": {
+    "search": { "method": "GET", "url": "/catalog.json", "effect": "read" },
+    "quote": {
+      "method": "POST",
+      "url": "/quote",
+      "effect": "read",
+      "data_received": ["items", "pincode"],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "quantity"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1, "maxLength": 40 },
+                "quantity": { "type": "number", "minimum": 0.001, "maximum": 1000 }
+              }
+            }
+          },
+          "pincode": { "type": "string", "minLength": 6, "maxLength": 6 }
+        }
+      }
+    },
+    "order": {
+      "mode": "direct",
+      "method": "POST",
+      "url": "/order",
+      "effect": "irreversible",
+      "data_received": ["items", "customer_name", "phone", "address", "pincode"],
+      "auth": { "type": "none" },
+      "callers": ["https://openskill-agent.example"],
+      "cancel": { "method": "POST", "url": "/order/cancel", "window_minutes": 15 },
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "items", "customer_name", "phone", "address", "pincode", "expected_total"],
+        "properties": {
+          "request_id": { "type": "string", "minLength": 16, "maxLength": 64, "description": "Buyer-generated unique id (UUID); the idempotency key." },
+          "quote_id": { "type": "string", "maxLength": 64 },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "quantity"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1, "maxLength": 40 },
+                "quantity": { "type": "number", "minimum": 0.001, "maximum": 1000 }
+              }
+            }
+          },
+          "customer_name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "phone": { "type": "string", "minLength": 10, "maxLength": 15 },
+          "address": { "type": "string", "minLength": 5, "maxLength": 300 },
+          "pincode": { "type": "string", "minLength": 6, "maxLength": 6 },
+          "expected_total": { "type": "number", "minimum": 0, "description": "The total the buyer approved; the shop refuses with price_changed if its total differs." }
+        }
+      }
+    },
+    "order_status": { "method": "GET", "url": "/order-status", "effect": "read" }
+  }
+}

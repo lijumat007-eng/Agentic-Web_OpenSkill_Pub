@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "catalog-0.1.schema.json",
+  "title": "OpenSkill shop catalogue v0.1",
+  "description": "What the contract's search capability returns. See docs/contract-v0.1.md section 4. Unique ids and quantity-step rules are checked by validate.js.",
+  "type": "object",
+  "required": ["as_of", "items"],
+  "properties": {
+    "as_of": { "type": "string", "format": "date-time" },
+    "valid_for_seconds": { "type": "integer", "minimum": 0, "maximum": 604800 },
+    "items": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "unit", "step", "price", "available"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]{1,40}$" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "category": { "type": "string", "maxLength": 40 },
+          "unit": { "enum": ["kg", "g", "litre", "ml", "dozen", "piece", "pack", "bunch"] },
+          "step": { "type": "number", "exclusiveMinimum": 0 },
+          "min": { "type": "number", "exclusiveMinimum": 0 },
+          "max": { "type": "number", "exclusiveMinimum": 0 },
+          "price": { "type": "number", "minimum": 0 },
+          "tiers": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": ["min_quantity", "price"],
+              "properties": {
+                "min_quantity": { "type": "number", "exclusiveMinimum": 0 },
+                "price": { "type": "number", "minimum": 0 }
+              }
+            }
+          },
+          "stock": { "type": "number", "minimum": 0 },
+          "available": { "type": "boolean" },
+          "unavailable_reason": { "type": "string", "maxLength": 80 },
+          "substitutes": {
+            "type": "array",
+            "maxItems": 5,
+            "items": { "type": "string", "pattern": "^[a-z0-9-]{1,40}$" }
+          }
+        },
+        "patternProperties": { "^x-": true },
+        "additionalProperties": true
+      }
+    }
+  }
+}
