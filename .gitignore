@@ -29,3 +29,6 @@ desktop.ini
 
 # Spike logs
 spikes/**/requests.jsonl
+
+# T2 study: downloaded specs (third-party data, re-fetchable)
+spikes/t2-reachability/cache/
