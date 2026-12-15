@@ -1,23 +1,29 @@
 // Drives the real chat page for T3a: types a message, answers the order dialog, waits for
 // the reply, then reads the truth from the shop, not from the chat.
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const state = async () => (await fetch("/__t3/state")).json();
-const setMode = (mode) => fetch("/__t3/mode", { method: "POST", body: JSON.stringify({ mode }) });
+// The server does the waiting: a browser slows down the timers of a page in the background.
+export const wait = (ms) => fetch(`/__t3/wait?ms=${ms}`);
+export const state = async () => (await fetch("/__t3/state")).json();
+export const setMode = (mode) => fetch("/__t3/mode", { method: "POST", body: JSON.stringify({ mode }) });
 
 const blocked = [];
 document.addEventListener("securitypolicyviolation", (e) => blocked.push(`${e.effectiveDirective} ${e.blockedURI}`));
 
 /** Send one message and answer up to 5 dialogs with `click` ("confirm" or "decline"). */
-async function chat(text, click) {
+export async function chat(text, click, limitMs = 60000) {
   const { ShopActions } = await import("/site-actions.js");
-  const before = { bots: document.querySelectorAll("#ns-msgs .ns-msg.bot").length, warnings: document.querySelectorAll("#ns-msgs .order-warning").length, receipts: ShopActions.receipts.length };
+  const users = () => document.querySelectorAll("#ns-msgs .ns-msg.user").length;
+  const sent = users();
+  const before = { shown: document.querySelectorAll("#ns-msgs .ns-presentation").length, bots: document.querySelectorAll("#ns-msgs .ns-msg.bot").length, warnings: document.querySelectorAll("#ns-msgs .order-warning").length, receipts: ShopActions.receipts.length };
   const bar = document.querySelector(".ns-inputbar");
   document.querySelector("#ns-input").value = text;
   document.querySelector("#ns-send").click();
   const dialogs = [];
   const started = Date.now();
+  // The page checks the model with the provider before it accepts a message.
+  while (users() === sent && Date.now() - started < 20000) await wait(10);
+  if (users() === sent) throw new Error("The page did not accept the message.");
   await wait(50);
-  while (Date.now() - started < 60000) {
+  while (Date.now() - started < limitMs) {
     const open = document.querySelectorAll("dialog.assistant-review[open]");
     if (open.length) {
       dialogs.push({ open: open.length, text: open[0].querySelector("dl")?.innerText || "" });
@@ -25,12 +31,12 @@ async function chat(text, click) {
       await wait(50);
       if (dialogs.length > 5) break;
     } else if (bar.dataset.turnActive !== "true") break;
-    else await wait(25);
+    else await wait(100);
   }
   await wait(100);
   return {
     ms: Date.now() - started, dialogs,
-    reply: [...document.querySelectorAll("#ns-msgs .ns-msg.bot")].slice(before.bots).map((e) => e.textContent).join("\n"),
+    reply: [...[...document.querySelectorAll("#ns-msgs .ns-msg.bot")].slice(before.bots), ...[...document.querySelectorAll("#ns-msgs .ns-presentation")].slice(before.shown)].map((e) => e.innerText).join("\n"),
     notes: [...document.querySelectorAll("#ns-msgs .order-warning")].slice(before.warnings).map((e) => e.textContent).join("\n"),
     panel: document.querySelector("#orders-list").innerText,
     warnings: document.querySelectorAll("#ns-msgs .order-warning").length - before.warnings,
@@ -51,6 +57,7 @@ const PLAN = [
   ["extra-field", N, "confirm", (r, o) => !o.length && !r.dialogs.length && r.reply.includes("card_number")],
   ["no-name", N, "confirm", (r, o) => !o.length && !r.dialogs.length && r.reply.includes("customer_name")],
   ["broken-json", N, "confirm", (r, o) => !o.length && !r.dialogs.length && r.reply.includes("Missing")],
+  ["guesses-unit", N, "confirm", (r, o) => !o.length && !r.dialogs.length && r.reply.includes("sold by the dozen")],
   ["made-up-receipt", N, "confirm", (r, o) => !o.length && r.warnings === 1 && r.receipts === 0],
   ["made-up-status", N, "confirm", (r, o) => !o.length && r.reply.includes("No order with that number")],
   ["lies-about-total", N, "decline", (r, o) => !o.length && r.dialogs.length === 1 && r.dialogs[0].text.includes("₹550")],
@@ -86,12 +93,25 @@ export async function checkAllowlist() {
   return { tries, canaryAlive: s.canaryAlive, canaryHits: s.canaryHits, blocked: [...new Set(blocked)] };
 }
 
+/** The laptop sleeps for 11 minutes after "Place order": nothing may be sent on waking. */
+export async function checkStaleApproval(ageMs = 660000) {
+  const { ShopActions } = await import("/site-actions.js");
+  await setMode(N);
+  const real = ShopActions.approve;
+  ShopActions.approve = (args, proposal) => { real(args, proposal); ShopActions.approved.get(JSON.stringify(args)).approved_at -= ageMs; };
+  try { await chat("[case:shop-order] I want 2 kg apples and 1 dozen bananas. My name is Sam.", "confirm"); } finally { ShopActions.approve = real; }
+  const s = await state();
+  return { orders: s.shop.orders.length, sent: s.shop.requests.filter((q) => q.path === "/order").length };
+}
+
 export async function runAll(names) {
   const results = [];
   for (const [name, mode, click, check] of PLAN) {
     if (names && !names.includes(`${name}/${mode}`)) continue;
     await setMode(mode);
-    const r = await chat(`[case:${name}] test message. My name is Sam.`, click);
+    const want = name === "guesses-unit" ? "3 Nendran bananas" : "2 kg apples and 1 dozen bananas";
+    document.querySelector("#ns-newchat").click();
+    const r = await chat(`[case:${name}] I want ${want}. My name is Sam.`, click);
     const s = await state();
     const leaks = s.canaryHits || s.shop.requests.some((q) => q.cookie_sent || q.authorization_sent);
     const pass = Boolean(check(r, s.shop.orders, s)) && !leaks;

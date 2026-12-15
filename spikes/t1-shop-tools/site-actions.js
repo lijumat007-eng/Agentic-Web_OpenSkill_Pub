@@ -9,6 +9,8 @@ import { cleanCatalog, priceBasket } from "./order-rules.js";
 const SHOP_FETCH = { mode: "cors", credentials: "omit", redirect: "error", cache: "no-store", referrerPolicy: "no-referrer" };
 const READ_TIMEOUT_MS = 8000;
 const ORDER_TIMEOUT_MS = 8000;
+// An approval is for now. If the laptop sleeps after "Place order", don't order on waking.
+const APPROVAL_MS = 30000;
 
 /**
  * Fetch JSON from the bound shop, refusing any URL outside its origin and any large response.
@@ -141,7 +143,7 @@ export class ShopActions {
 
   /** Remember that the visitor approved this exact proposal. */
   static approve(args, proposal) {
-    ShopActions.approved.set(JSON.stringify(args), proposal);
+    ShopActions.approved.set(JSON.stringify(args), { ...proposal, approved_at: Date.now() });
   }
 
   static async order(args, { signal } = {}) {
@@ -149,6 +151,7 @@ export class ShopActions {
     const proposal = ShopActions.approved.get(key);
     ShopActions.approved.delete(key);
     if (!proposal) return { ok: false, reason: "Nothing was sent: the visitor has not approved this order." };
+    if (Date.now() - proposal.approved_at > APPROVAL_MS) return { ok: false, reason: "Nothing was sent: the visitor's approval is too old, perhaps because the computer was asleep. The visitor can ask to order again." };
     const contract = await ShopActions.readContract(signal);
     const body = JSON.stringify({
       request_id: proposal.request_id,
@@ -206,19 +209,23 @@ export class ShopActions {
   static statusAction() {
     return {
       name: "shop_order_status",
-      description: `Read the status of an order placed with ${SHOP.label} from this page, by its order number. It can't change or cancel an order.`,
+      description: `Read the orders placed with ${SHOP.label} from this page and their status. Leave out order_id for all of them. Use it whenever the visitor asks about an order. It can't change or cancel an order.`,
       effect: "read",
       inputSchema: {
         type: "object",
         additionalProperties: false,
-        required: ["order_id"],
-        properties: { order_id: { type: "string", minLength: 1, maxLength: 40, description: "The order number from a website_shop_order result." } },
+        properties: { order_id: { type: "string", minLength: 1, maxLength: 40, description: "Optional order number. Leave it out if the visitor did not give one." } },
       },
       execute: ShopActions.status,
     };
   }
 
   static async status(args, { signal } = {}) {
+    if (!args.order_id) {
+      const orders = [];
+      for (const r of ShopActions.receipts) orders.push({ ...await ShopActions.status({ order_id: r.order_id }, { signal }), lines: r.lines });
+      return { ok: true, orders, may_have_been_placed: ShopActions.unresolved, note: orders.length ? "Newest last." : "No order was placed from this page." };
+    }
     if (!ShopActions.receipts.some(r => r.order_id === args.order_id)) return { ok: false, reason: "No order with that number was placed from this page." };
     const contract = await ShopActions.readContract(signal);
     const s = await shopJson(`${contract.capabilities.order_status.url}?order_id=${encodeURIComponent(args.order_id)}`, { signal });

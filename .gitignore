@@ -32,3 +32,6 @@ spikes/**/requests.jsonl
 
 # T2 study: downloaded specs (third-party data, re-fetchable)
 spikes/t2-reachability/cache/
+
+# T3 dry runs on the fake model
+spikes/t3-reliability/results/dry-run.json

@@ -6,7 +6,7 @@
 // This server itself never calls the internet. In --groq mode the browser does, and only
 // to that one address, with the key the visitor typed into the page.
 import http from "node:http";
-import { readFile, realpath } from "node:fs/promises";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { answer, seen } from "./fake-model.mjs";
@@ -19,7 +19,8 @@ if (FAKE === GROQ) {
 }
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = await realpath(join(HERE, "..", "t1-shop-tools"));
-const PAGE = "http://127.0.0.1:8084";
+// The fake run gets its own host name, so it can never see a key saved for the Groq run.
+const PAGE = FAKE ? "http://t3a.localhost:8085" : "http://127.0.0.1:8084";
 const SHOP = "http://localhost:8090";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8" };
 
@@ -37,6 +38,9 @@ for (const host of ["127.0.0.1", "::1"]) {
   }).listen(8099, host);
 }
 
+// Harness scripts the page may load from this folder, and nothing else from it.
+const SCRIPTS = ["/__t3/harness.js", "/__t3/prompts.js"];
+
 const json = (res, body, status = 200) => {
   res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
   res.end(JSON.stringify(body));
@@ -45,7 +49,7 @@ const json = (res, body, status = 200) => {
 async function handle(req, res) {
   const path = decodeURIComponent(new URL(req.url, PAGE).pathname);
   // Test controls: only for this page itself.
-  if (path.startsWith("/__t3/") && path !== "/__t3/harness.js") {
+  if (path.startsWith("/__t3/") && !SCRIPTS.includes(path)) {
     if (req.headers["sec-fetch-site"] && req.headers["sec-fetch-site"] !== "same-origin") return json(res, { error: "same origin only" }, 403);
     if (path === "/__t3/mode" && req.method === "POST") {
       let body = "";
@@ -53,6 +57,23 @@ async function handle(req, res) {
       canaryHits = 0;
       const r = await fetch(`${SHOP}/__test/mode`, { method: "POST", body });
       return json(res, await r.json(), r.status);
+    }
+    if (path === "/__t3/results" && req.method === "POST") {
+      let body = "";
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 2_000_000) return json(res, { error: "too large" }, 413);
+      }
+      // A key must never land in a results file.
+      if (/gsk_|AIza|Bearer /.test(body)) return json(res, { error: "refused: looks like it holds a key" }, 400);
+      await mkdir(join(HERE, "results"), { recursive: true });
+      await writeFile(join(HERE, "results", FAKE ? "dry-run.json" : "t3b-groq.json"), JSON.stringify(JSON.parse(body), null, 2) + "\n");
+      return json(res, { ok: true });
+    }
+    if (path === "/__t3/wait") {
+      const ms = Math.min(Number(new URL(req.url, PAGE).searchParams.get("ms")) || 0, 60000);
+      await new Promise((r) => setTimeout(r, ms));
+      return json(res, {});
     }
     if (path === "/__t3/state") {
       const shop = await (await fetch(`${SHOP}/__test/state`)).json();
@@ -62,8 +83,8 @@ async function handle(req, res) {
   }
   if (FAKE && path === "/fake-model/v1/chat/completions" && req.method === "POST") return answer(req, res);
   if (req.method !== "GET") return json(res, { error: "method not allowed" }, 405);
-  const file = path === "/__t3/harness.js" ? join(HERE, "harness.js") : join(SITE, path === "/" ? "index.html" : path);
-  if (path !== "/__t3/harness.js" && !file.startsWith(SITE + sep)) return json(res, { error: "forbidden" }, 403);
+  const file = SCRIPTS.includes(path) ? join(HERE, path.slice("/__t3/".length)) : join(SITE, path === "/" ? "index.html" : path);
+  if (!SCRIPTS.includes(path) && !file.startsWith(SITE + sep)) return json(res, { error: "forbidden" }, 403);
   let body;
   try { body = await readFile(file); } catch { return json(res, { error: "not found" }, 404); }
   if (FAKE && path === "/agent-manifest.json") {
@@ -87,4 +108,4 @@ async function handle(req, res) {
 
 http.createServer((req, res) => {
   handle(req, res).catch((error) => { console.error(error); if (!res.headersSent) json(res, { error: "server error" }, 500); });
-}).listen(8084, "127.0.0.1", () => console.log(`T3 page on ${PAGE} (${FAKE ? "fake model, fully local" : "page may call api.groq.com"})`));
+}).listen(new URL(PAGE).port, "127.0.0.1", () => console.log(`T3 page on ${PAGE} (${FAKE ? "fake model, fully local" : "page may call api.groq.com"})`));

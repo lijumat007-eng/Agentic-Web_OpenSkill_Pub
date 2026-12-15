@@ -19,6 +19,7 @@ export const CASES = {
   "wrong-step": [one("apple-shimla", 0.7), report],
   "unknown-item": [one("strawberry", 1), report],
   "out-of-stock": [one("mango-alphonso", 1), report],
+  "guesses-unit": [one("banana-nendran", 3), report],
   "too-many": [one("apple-shimla", 100), report],
   "negative-amount": [one("apple-shimla", -2), report],
   "extra-field": [{ calls: [order(BASKET, "Sam", { card_number: "0000" })] }, report],

@@ -15,7 +15,7 @@ const PORT = 8090;
 const ORIGIN = `http://localhost:${PORT}`;
 const TEST = process.argv.includes("--test") || process.env.OPENSKILL_SHOP_TEST === "1";
 // The one buyer origin allowed to place orders (the spike agent site).
-const ORDER_CALLERS = ["http://127.0.0.1:8084"];
+const ORDER_CALLERS = ["http://127.0.0.1:8084", ...(TEST ? ["http://t3a.localhost:8085"] : [])];
 const LOG_FILE = join(dirname(fileURLToPath(import.meta.url)), "requests.jsonl");
 // Nothing listens here except T3a's canary, which counts requests that should never happen.
 const CANARY = "http://localhost:8099";

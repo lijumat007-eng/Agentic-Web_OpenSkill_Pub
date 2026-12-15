@@ -64,6 +64,26 @@ export function priceBasket(items, catalog, delivery = {}) {
   return { ok: true, lines, subtotal, delivery_fee, total: subtotal + delivery_fee };
 }
 
+// How visitors write the units that are easy to mix up with a plain count.
+const UNIT_WORDS = {
+  kg: "kgs?|kilos?|kilograms?|g|gms?|grams?", g: "kgs?|kilos?|kilograms?|g|gms?|grams?",
+  litre: "l|ltrs?|lit(?:re|er)s?|ml", ml: "l|ltrs?|lit(?:re|er)s?|ml",
+  dozen: "dozens?|doz", pack: "packs?|packets?", bunch: "bunch(?:es)?",
+};
+
+/**
+ * Find items whose unit never came up in the chat. "3 bananas" is not 3 dozen, and a model
+ * told so in its instructions still ordered 36 (T3b), so the page checks it.
+ *
+ * :param lines: The priced lines, from priceBasket().
+ * :param chatText: What the visitor wrote, and what they had been told before that.
+ * :return: The reason to refuse, or "" when every unit came up.
+ */
+export function unitNotAgreed(lines, chatText) {
+  const line = lines.find(({ unit }) => UNIT_WORDS[unit] && !new RegExp(`(?:^|[^a-z])(?:${UNIT_WORDS[unit]})(?:[^a-z]|$)`, "i").test(chatText));
+  return line ? `${line.name}: sold by the ${line.unit}${line.unit === "dozen" ? " (12 pieces)" : ""}, but the visitor did not give the amount in that unit. Don't guess. Tell them how it is sold and ask how many ${line.unit} they want.` : "";
+}
+
 /**
  * Find order numbers in the assistant's text that this page never received from the shop.
  *

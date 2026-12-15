@@ -6,7 +6,7 @@
 // sends the order to another site.
 import { SHOP } from "./shop-config.js";
 import { ShopActions } from "./site-actions.js";
-import { unverifiedOrderIds } from "./order-rules.js";
+import { unitNotAgreed, unverifiedOrderIds } from "./order-rules.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -138,6 +138,10 @@ export class AssistantMount {
         // and gives the agent this reason as an "Error from tool" message.
         throw new Error(proposal.refusal);
       }
+      const unitProblem = unitNotAgreed(proposal.lines, AssistantMount.agreedText(message));
+      if (unitProblem) {
+        throw new Error(`Nothing was ordered. ${unitProblem}`);
+      }
       // Checked again: two orders in one reply are priced at the same time.
       if (AssistantMount.askedFor === message) {
         throw new Error("Nothing was sent. The visitor is already being asked about an order for this message.");
@@ -161,6 +165,12 @@ export class AssistantMount {
   static currentMessage() {
     const sent = document.querySelectorAll("#ns-msgs .ns-msg.user");
     return sent[sent.length - 1] || document.body;
+  }
+
+  /** What the visitor wrote in this chat, and the replies they had seen before `message`. */
+  static agreedText(message) {
+    const shown = [...document.querySelectorAll("#ns-msgs > *")].filter(e => e.dataset.welcome !== "true");
+    return shown.slice(0, shown.indexOf(message) + 1).map(e => e.textContent).join("\n");
   }
 
   /** List the orders the shop really confirmed. The model can't write here. */
@@ -283,7 +293,7 @@ export class AssistantMount {
       "Shop": SHOP.label,
       "Sent to (origin)": SHOP.origin,
       "Customer name": args.customer_name,
-      "Items": proposal.lines.map(l => `${l.name}: ${l.quantity} ${l.unit} × ₹${l.unit_price} = ₹${l.line_total}`).join("; "),
+      "Items": proposal.lines.map(l => `${l.name}: ${l.quantity} ${l.unit}${l.unit === "dozen" ? ` (${l.quantity * 12} pieces)` : ""} × ₹${l.unit_price} = ₹${l.line_total}`).join("; "),
       "Delivery": proposal.delivery_fee ? `₹${proposal.delivery_fee}` : "Free",
       "Total": `₹${proposal.total}`,
       "Can it be cancelled?": "No, not from here",
@@ -334,11 +344,17 @@ export class AssistantMount {
     }
     const confirmButton = document.createElement("button");
     confirmButton.textContent = content.confirm;
-    confirmButton.addEventListener("click", dialog.close.bind(dialog, "confirm"));
+    // Answer at the click. A page in the background gets the "close" event minutes late,
+    // and the order would go out then.
+    const answer = (value) => {
+      dialog.close(value);
+      AssistantMount.finishDialog(dialog, resolve);
+    };
+    confirmButton.addEventListener("click", () => answer("confirm"));
     const declineButton = document.createElement("button");
     declineButton.className = "assistant-decline";
     declineButton.textContent = content.decline;
-    declineButton.addEventListener("click", dialog.close.bind(dialog, "decline"));
+    declineButton.addEventListener("click", () => answer("decline"));
     // Escape also closes the dialog, without "confirm".
     dialog.addEventListener("close", AssistantMount.finishDialog.bind(null, dialog, resolve));
     dialog.append(exact, confirmButton, declineButton);
