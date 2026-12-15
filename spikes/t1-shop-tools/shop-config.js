@@ -4,6 +4,4 @@
 export const SHOP = {
   origin: "http://localhost:8090",
   label: "Fresh Fruits Kochi (demo)",
-  catalogUrl: "http://localhost:8090/catalog.json",
-  orderUrl: "http://localhost:8090/order",
 };

@@ -71,7 +71,8 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "shop_search",
-      "shop_order"
+      "shop_order",
+      "shop_order_status"
     ]
   }
 }

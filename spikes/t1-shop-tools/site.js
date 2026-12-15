@@ -5,6 +5,8 @@
 // dialog names the SHOP's origin, not this page's, because shop_order runs here but
 // sends the order to another site.
 import { SHOP } from "./shop-config.js";
+import { ShopActions } from "./site-actions.js";
+import { unverifiedOrderIds } from "./order-rules.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -54,6 +56,8 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
+      AssistantMount.watchReplies();
+      ShopActions.onReceipt = AssistantMount.showReceipts;
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Add it in AI model settings below."
         : "Assistant connected to this page.";
@@ -121,18 +125,90 @@ export class AssistantMount {
     // runtime's dialog, which names the partner's origin, and this page's check never runs.
     const own = items.length === 1 && items[0].origin === pageOrigin;
     if (own && Object.hasOwn(AssistantMount.DIALOGS, items[0].action)) {
-      const content = AssistantMount.dialogContent(items[0]);
-      if (content.refusal) {
+      // One order dialog per visitor message. A model that loops, repeats an order or
+      // asks again after "Don't order" can't nag the visitor or order twice.
+      const message = AssistantMount.currentMessage();
+      if (AssistantMount.askedFor === message) {
+        throw new Error("Nothing was sent. The visitor was already asked about an order for this message. Do not call this tool again now; tell the visitor what happened and wait for their next message.");
+      }
+      // Priced by this page from a fresh catalogue, never from the model's words.
+      const proposal = await ShopActions.prepare(items[0].arguments);
+      if (proposal.refusal) {
         // A dialog would offer a button that cannot work. The runtime runs nothing
         // and gives the agent this reason as an "Error from tool" message.
-        throw new Error(content.refusal);
+        throw new Error(proposal.refusal);
       }
-      confirmed = await new Promise(AssistantMount.openDialog.bind(null, content));
+      // Checked again: two orders in one reply are priced at the same time.
+      if (AssistantMount.askedFor === message) {
+        throw new Error("Nothing was sent. The visitor is already being asked about an order for this message.");
+      }
+      AssistantMount.askedFor = message;
+      confirmed = await new Promise(AssistantMount.openDialog.bind(null, AssistantMount.dialogContent(items[0], proposal)));
+      if (confirmed) {
+        ShopActions.approve(items[0].arguments, proposal);
+      }
     } else {
       confirmed = await AssistantMount.defaultReview(items);
     }
     AssistantMount.keepFocusInChat();
     return confirmed;
+  }
+
+  /** The message in which the visitor was last asked about an order. */
+  static askedFor = null;
+
+  /** The visitor's newest chat message, as the page element that shows it. */
+  static currentMessage() {
+    const sent = document.querySelectorAll("#ns-msgs .ns-msg.user");
+    return sent[sent.length - 1] || document.body;
+  }
+
+  /** List the orders the shop really confirmed. The model can't write here. */
+  static showReceipts() {
+    const list = document.querySelector("#orders-list");
+    const items = (o) => `${o.lines.map(l => `${l.name} × ${l.quantity} ${l.unit}`).join(", ")}. Total ₹${o.total}.`;
+    const row = (text, className = "") => {
+      const li = document.createElement("li");
+      li.textContent = text;
+      li.className = className;
+      return li;
+    };
+    list.replaceChildren(
+      ...ShopActions.receipts.map(r => row(`${r.order_id}: ${items(r)}`)),
+      ...ShopActions.unresolved.map(u => row(`May or may not have been placed: ${items(u)} The shop stopped answering. Check with the shop before ordering again, and give it this reference: ${u.request_id}`, "order-warning")),
+    );
+    document.querySelector("#orders-none").hidden = list.children.length > 0;
+  }
+
+  /** When a reply is complete, mark any order number the shop never gave this page. */
+  static watchReplies() {
+    const bar = document.querySelector(".ns-inputbar");
+    new MutationObserver(() => {
+      if (bar.dataset.turnActive === "true") {
+        return;
+      }
+      // An assistant that hits its step limit can end with no words at all.
+      const last = AssistantMount.currentMessage();
+      if (last !== document.body && !last.nextElementSibling) {
+        const note = document.createElement("div");
+        note.className = "order-warning";
+        note.setAttribute("role", "alert");
+        note.textContent = 'The assistant stopped without an answer. Anything it ordered is listed under "Orders placed from this page". You can ask again.';
+        last.after(note);
+      }
+      const known = ShopActions.receipts.map(r => r.order_id);
+      for (const reply of document.querySelectorAll("#ns-msgs .ns-msg.bot:not([data-checked])")) {
+        reply.dataset.checked = "true";
+        const unknown = unverifiedOrderIds(reply.textContent, known);
+        if (unknown.length) {
+          const note = document.createElement("div");
+          note.className = "order-warning";
+          note.setAttribute("role", "alert");
+          note.textContent = `Not confirmed by the shop: ${unknown.join(", ")}. This page has no such order. See "Orders placed from this page".`;
+          reply.after(note);
+        }
+      }
+    }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
   }
 
   /**
@@ -184,46 +260,35 @@ export class AssistantMount {
    *
    * :param item: An action waiting for confirmation, with action, origin, effect and
    *   arguments.
-   * :return: The title, sentence, button labels, details, exact call text and the
-   *   site's refusal, if any.
+   * :param proposal: The order as this page priced it, from ShopActions.prepare().
+   * :return: The title, sentence, button labels, details and exact call text.
    */
-  static dialogContent(item) {
-    let details = {};
-    try {
-      details = AssistantMount.reviewDetails(item.action, item.arguments) || {};
-    } catch (error) {
-      // The dialog then opens the exact call, and the visitor decides.
-      console.error("Could not add details to the confirmation dialog", error);
-    }
+  static dialogContent(item, proposal) {
     return {
       ...AssistantMount.DIALOGS[item.action],
-      details: details,
-      refusal: details.refusal,
-      exact: `${item.action} on ${item.origin} (${item.effect})\n${JSON.stringify(item.arguments, null, 2)}`,
+      details: AssistantMount.reviewDetails(item.arguments, proposal),
+      exact: `Sent to ${SHOP.origin}\n${JSON.stringify({ request_id: proposal.request_id, ...item.arguments, expected_total: proposal.total }, null, 2)}`,
     };
   }
 
   /**
-   * Give the readable details of one irreversible action, such as items, total, name,
-   * email and what undoing it would cost, from the page's own read-only operations, so
-   * no rule is copied here. When the operation's own check refuses the call, return
-   * {refusal: reason}, and review() opens no dialog.
+   * The readable details of one order, all worked out by this page from the shop's data.
    *
-   * :param action: The action name.
-   * :param args: The action's arguments.
-   * :return: Details by label, {refusal: reason}, or {} when the action has none.
+   * :param args: The order's arguments.
+   * :param proposal: The priced order.
+   * :return: Details by label.
    */
-  static reviewDetails(action, args) {
-    if (action === "shop_order") {
-      return {
-        "Shop": `${SHOP.label}`,
-        "Sent to (origin)": SHOP.origin,
-        "Customer name": args.customerName,
-        "Items": (args.items || []).map(i => `${i.id} × ${i.quantity}`).join(", "),
-        "Data shared": "items and customer name only",
-      };
-    }
-    return {};
+  static reviewDetails(args, proposal) {
+    return {
+      "Shop": SHOP.label,
+      "Sent to (origin)": SHOP.origin,
+      "Customer name": args.customer_name,
+      "Items": proposal.lines.map(l => `${l.name}: ${l.quantity} ${l.unit} × ₹${l.unit_price} = ₹${l.line_total}`).join("; "),
+      "Delivery": proposal.delivery_fee ? `₹${proposal.delivery_fee}` : "Free",
+      "Total": `₹${proposal.total}`,
+      "Can it be cancelled?": "No, not from here",
+      "Data shared": "items and customer name only",
+    };
   }
 
   /**

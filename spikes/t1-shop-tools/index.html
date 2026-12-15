@@ -3,16 +3,20 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>OpenSkill T1 spike: personal agent + shop tools</title>
+    <!-- The browser refuses every address not listed here. connect-src: this page and our own
+         local shop only. An AI provider is added only by spikes/t3-reliability/serve.mjs, for one run. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://localhost:8090; worker-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>OpenSkill spike: personal agent + shop tools</title>
     <link rel="stylesheet" href="assistant.css">
     <script type="module" src="site.js"></script>
     <style>
+      .order-warning { align-self: flex-start; border: 2px solid #b3261e; border-radius: 8px; color: #b3261e; padding: 8px 12px; }
       body { margin: 0 auto; max-width: 1100px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; }
     </style>
   </head>
   <body>
     <header>
-      <h1>OpenSkill T1 spike</h1>
+      <h1>OpenSkill spike</h1>
       <p>A personal shopping agent on this page (127.0.0.1:8084) calls a fake fruit shop on another site
         (localhost:8090) through typed tools. Demo only: nothing is paid or delivered.</p>
     </header>
@@ -30,6 +34,12 @@
           </div>
           <div data-ns-slot="settings"></div>
         </div>
+      </section>
+      <section aria-labelledby="orders-heading">
+        <h2 id="orders-heading">Orders placed from this page</h2>
+        <p id="orders-none">None yet.</p>
+        <ul id="orders-list"></ul>
+        <p class="assistant-note">This list comes from the shop's own answers, not from the assistant.</p>
       </section>
     </main>
   </body>
