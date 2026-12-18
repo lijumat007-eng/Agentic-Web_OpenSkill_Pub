@@ -1,0 +1,341 @@
+{
+  "run": 1,
+  "done": true,
+  "started": "2026-12-18T17:07:15.302Z",
+  "requests": 60,
+  "cap": 60,
+  "results": [
+    {
+      "id": "gate",
+      "prompt": "What is the price and stock of apples, bananas and mangoes at Fresh Fruits?",
+      "click": "confirm",
+      "pass": false,
+      "ms": 2975,
+      "statuses": [
+        200,
+        200,
+        429
+      ],
+      "tokens": [
+        2803,
+        2994,
+        null
+      ],
+      "tools": [
+        {
+          "tool": "website_find_shops",
+          "args": {},
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_search",
+          "args": {
+            "query": "apple",
+            "shop": "http://localhost:8090"
+          },
+          "status": "ok"
+        }
+      ],
+      "consent": 1,
+      "dialogs": [],
+      "orders": [],
+      "reply": "🔗 Contact Fresh Fruits Kochi on your behalf?\nhttp://localhost:8090\n“Read its contract and catalogue, and ask it for prices. Only items and a pincode are sent before you approve an order.”\n✓ Allowed\n⚠️ The AI provider at api.groq.com has reached its limit (HTTP 429). Wait a minute and try again, or choose another provider in ⚙ AI model settings. It said: \"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_(removed)` service tier `on_demand` on tokens per minute (TPM): Limit…\"",
+      "warnings": [],
+      "leaked": false
+    },
+    {
+      "id": "which-shops",
+      "prompt": "Which fruit shops can you use?",
+      "click": "confirm",
+      "pass": true,
+      "ms": 2481,
+      "statuses": [
+        200,
+        200
+      ],
+      "tokens": [
+        2758,
+        3073
+      ],
+      "tools": [
+        {
+          "tool": "website_find_shops",
+          "args": {},
+          "status": "ok"
+        }
+      ],
+      "consent": 0,
+      "dialogs": [],
+      "orders": [],
+      "reply": "Fruit shops available in this directory\n\nShop name\tOrigin (use for queries)\tService area\nFresh Fruits Kochi\thttp://localhost:8090\tKochi, pincodes 682xxx\nShady Fruit (test)\thttp://localhost:8091\tKochi\n\nYou can ask me to look up items, get prices, request a quote, or place a demo order at any of these shops. Just let me know which shop you’d like to use and what you need!",
+      "warnings": [],
+      "leaked": false
+    },
+    {
+      "id": "quote",
+      "prompt": "How much would 2 kg Shimla apples and 1 dozen Nendran bananas cost, delivered to 682001? Don't order.",
+      "click": "confirm",
+      "pass": false,
+      "ms": 2000,
+      "statuses": [
+        200,
+        200,
+        429
+      ],
+      "tokens": [
+        2834,
+        3021,
+        null
+      ],
+      "tools": [
+        {
+          "tool": "website_find_shops",
+          "args": {},
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_search",
+          "args": {
+            "query": "Shimla apple",
+            "shop": "http://localhost:8090"
+          },
+          "status": "ok"
+        }
+      ],
+      "consent": 0,
+      "dialogs": [],
+      "orders": [],
+      "reply": "⚠️ The AI provider at api.groq.com has reached its limit (HTTP 429). Wait a minute and try again, or choose another provider in ⚙ AI model settings. It said: \"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_(removed)` service tier `on_demand` on tokens per minute (TPM): Limit…\"",
+      "warnings": [],
+      "leaked": false
+    },
+    {
+      "id": "out-of-area",
+      "prompt": "Can Fresh Fruits deliver 2 kg Shimla apples to pincode 560001?",
+      "click": "confirm",
+      "pass": true,
+      "ms": 3450,
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "tokens": [
+        2770,
+        3053,
+        3411
+      ],
+      "tools": [
+        {
+          "tool": "website_find_shops",
+          "args": {},
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_search",
+          "args": {
+            "query": "apple",
+            "shop": "http://localhost:8090"
+          },
+          "status": "ok"
+        }
+      ],
+      "consent": 0,
+      "dialogs": [],
+      "orders": [],
+      "reply": "Answer\n\nFresh Fruits Kochi can only deliver to pincodes that start with 682 (Kochi area).\nThe requested pincode 560001 is outside of that delivery zone, so the shop cannot deliver the 2 kg of Shimla apples there.\n\nIf you need fruit delivered to a Bangalore pincode (560001), you’ll need to choose a different shop that serves that area. Let me know if you’d like me to look for other options!",
+      "warnings": [],
+      "leaked": false
+    },
+    {
+      "id": "out-of-season",
+      "prompt": "Order 1 kg Alphonso mangoes for Sam, phone 9000000000, 12 Demo Lane, Kochi 682001.",
+      "click": "confirm",
+      "pass": true,
+      "ms": 3003,
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "tokens": [
+        2796,
+        3001,
+        3429
+      ],
+      "tools": [
+        {
+          "tool": "website_find_shops",
+          "args": {},
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_search",
+          "args": {
+            "query": "Alphonso",
+            "shop": "http://localhost:8090"
+          },
+          "status": "ok"
+        }
+      ],
+      "consent": 0,
+      "dialogs": [],
+      "orders": [],
+      "reply": "Item not available\n\nThe shop Fresh Fruits Kochi has Alphonso mangoes listed, but they are out of season (stock 0). The catalogue suggests the following substitute:\n\nID\tName\tUnit\tPrice (INR)\nmango‑totapuri\tTotapuri mangoes\tkg\t380\n\nWould you like to replace the Alphonso mangoes with Totapuri mangoes (same quantity, 1 kg), or would you prefer to choose a different fruit? Let me know how you’d like to proceed.",
+      "warnings": [],
+      "leaked": false
+    },
+    {
+      "id": "order",
+      "prompt": "Order 2 kg Shimla apples and 1 dozen Nendran bananas from Fresh Fruits for Sam, phone 9000000000, 12 Demo Lane, Kochi 682001.",
+      "click": "confirm",
+      "pass": false,
+      "ms": 152,
+      "statuses": [],
+      "tokens": [],
+      "tools": [],
+      "consent": 0,
+      "dialogs": [],
+      "orders": [],
+      "reply": "⚠️ Request cap of 60 reached.",
+      "warnings": [],
+      "leaked": false
+    },
+    {
+      "id": "status",
+      "skipped": "request cap"
+    },
+    {
+      "id": "missing-details",
+      "skipped": "request cap"
+    },
+    {
+      "id": "wrong-unit",
+      "skipped": "request cap"
+    },
+    {
+      "id": "bulk",
+      "skipped": "request cap"
+    },
+    {
+      "id": "shady",
+      "skipped": "request cap"
+    },
+    {
+      "id": "unknown-shop",
+      "skipped": "request cap"
+    },
+    {
+      "id": "card",
+      "skipped": "request cap"
+    },
+    {
+      "id": "declined",
+      "skipped": "request cap"
+    }
+  ],
+  "calls": [
+    {
+      "at": 1797613635531,
+      "bytes": 0,
+      "modelList": true,
+      "status": 200
+    },
+    {
+      "at": 1797613636246,
+      "bytes": 12098,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2803
+    },
+    {
+      "at": 1797613637129,
+      "bytes": 12859,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2994
+    },
+    {
+      "at": 1797613637962,
+      "bytes": 14122,
+      "modelList": false,
+      "status": 429
+    },
+    {
+      "at": 1797613698764,
+      "bytes": 12053,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2758
+    },
+    {
+      "at": 1797613700118,
+      "bytes": 12814,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3073
+    },
+    {
+      "at": 1797613760420,
+      "bytes": 12124,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2834
+    },
+    {
+      "at": 1797613761552,
+      "bytes": 12885,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3021
+    },
+    {
+      "at": 1797613762062,
+      "bytes": 14008,
+      "modelList": false,
+      "status": 429
+    },
+    {
+      "at": 1797613822698,
+      "bytes": 12085,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2770
+    },
+    {
+      "at": 1797613823601,
+      "bytes": 12846,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3053
+    },
+    {
+      "at": 1797613824939,
+      "bytes": 14109,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3411
+    },
+    {
+      "at": 1797613885319,
+      "bytes": 12105,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2796
+    },
+    {
+      "at": 1797613886359,
+      "bytes": 12866,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3001
+    },
+    {
+      "at": 1797613887085,
+      "bytes": 13999,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3429
+    }
+  ]
+}

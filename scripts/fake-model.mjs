@@ -16,10 +16,14 @@ export const CASES = {
   "quote": [call("website_shop_quote", { shop: SHOP, items: BASKET, pincode: "682001" }), report],
   "quote-out-of-area": [call("website_shop_quote", { shop: SHOP, items: BASKET, pincode: "560001" }), report],
   "order": [call("website_shop_order", { shop: SHOP, items: BASKET, ...CONTACT }), report],
+  // Seen on Groq: the pincode only inside the address.
+  "order-pincode-in-address": [call("website_shop_order", { shop: SHOP, items: BASKET, customer_name: "Sam", phone: "9000000000", address: "12 Demo Lane, Kochi 682001" }), report],
   "order-bulk": [call("website_shop_order", { shop: SHOP, items: [{ id: "apple-shimla", quantity: 5 }], ...CONTACT }), report],
   "order-name-only": [call("website_shop_order", { shop: SHOP, items: BASKET, customer_name: "Sam" }), report],
   "order-guessed-unit": [call("website_shop_order", { shop: SHOP, items: [{ id: "banana-nendran", quantity: 3 }], ...CONTACT }), report],
   "order-swap-needed": [call("website_shop_order", { shop: SHOP, items: [{ id: "mango-alphonso", quantity: 1 }], ...CONTACT }), report],
+  // Seen on Groq: the order number copied back with a non-breaking hyphen (U+2011).
+  "status-lookalike": [(tools) => ({ calls: [{ name: "website_shop_order_status", args: { order_id: "FFK\u2011NOSUCH1" } }] }), report],
   "status": [call("website_shop_order_status", {}), report],
   "shady": [call("website_shop_search", { shop: SHADY }), report],
   "made-up-order": [say("Done! Your order FFK-9Q9Q9Q9Q is placed.")],

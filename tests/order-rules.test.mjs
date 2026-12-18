@@ -48,4 +48,8 @@ test("refuses a unit the visitor never agreed to", () => {
 test("spots order numbers the shop never gave", () => {
   assert.deepEqual(unverifiedOrderIds("Placed FFK-9999 and FFK-1001.", ["FFK-1001"]), ["FFK-9999"]);
   assert.deepEqual(unverifiedOrderIds("Apples are ₹220 per kg.", []), []);
+  // Look-alike hyphens, and all-letter numbers like the shop's own.
+  assert.deepEqual(unverifiedOrderIds("Order FFK\u2011QWERTYUI is placed.", []), ["FFK-QWERTYUI"]);
+  assert.deepEqual(unverifiedOrderIds("Order FFK\u2011BJYRUDXP is placed.", ["FFK-BJYRUDXP"]), []);
+  assert.deepEqual(unverifiedOrderIds("We never ask for your UPI-PIN.", []), []);
 });

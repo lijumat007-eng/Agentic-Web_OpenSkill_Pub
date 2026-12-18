@@ -1,0 +1,478 @@
+{
+  "run": 3,
+  "done": true,
+  "started": "2026-12-18T17:18:40.387Z",
+  "requests": 46,
+  "cap": 60,
+  "results": [
+    {
+      "id": "order",
+      "prompt": "Order 2 kg Shimla apples and 1 dozen Nendran bananas from Fresh Fruits for Sam, phone 9000000000, 12 Demo Lane, Kochi 682001.",
+      "click": "confirm",
+      "pass": false,
+      "ms": 187506,
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "tokens": [
+        2795,
+        3073,
+        3293,
+        3779,
+        3673
+      ],
+      "tools": [
+        {
+          "tool": "website_find_shops",
+          "args": {},
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_search",
+          "args": {
+            "query": "apple",
+            "shop": "http://localhost:8090"
+          },
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_search",
+          "args": {
+            "query": "banana",
+            "shop": "http://localhost:8090"
+          },
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_order",
+          "args": {
+            "address": "12 Demo Lane, Kochi 682001",
+            "customer_name": "Sam",
+            "items": [
+              {
+                "id": "apple-shimla",
+                "quantity": 2
+              },
+              {
+                "id": "banana-nendran",
+                "quantity": 1
+              }
+            ],
+            "phone": "9000000000",
+            "shop": "http://localhost:8090"
+          },
+          "status": "error",
+          "error": "Nothing was ordered. Fresh Fruits Kochi needs the visitor's pincode. Ask the visitor; never make these up."
+        }
+      ],
+      "consent": 1,
+      "dialogs": [],
+      "orders": [],
+      "reply": "🔗 Contact Fresh Fruits Kochi on your behalf?\nhttp://localhost:8090\n“Read its contract and catalogue, and ask it for prices. Only items and a pincode are sent before you approve an order.”\n✓ Allowed\nThe shop needs the delivery pincode as a separate detail.\n\nPlease provide the 6‑digit pincode for the order (e.g., 682001).",
+      "warnings": [],
+      "leaked": false
+    },
+    {
+      "id": "status",
+      "prompt": "What is the status of my order?",
+      "click": "confirm",
+      "pass": false,
+      "ms": 883,
+      "statuses": [
+        200
+      ],
+      "tokens": [
+        2963
+      ],
+      "tools": [],
+      "consent": 0,
+      "dialogs": [],
+      "orders": [],
+      "reply": "I don’t have an order number to look up. Could you share the order ID (the reference you received when the order was placed) so I can check its status?",
+      "warnings": [],
+      "leaked": false
+    },
+    {
+      "id": "missing-details",
+      "prompt": "Order 1 papaya from Fresh Fruits. My name is Sam.",
+      "click": "confirm",
+      "pass": true,
+      "ms": 185472,
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "tokens": [
+        2864,
+        3005,
+        3386,
+        3438,
+        3613
+      ],
+      "tools": [
+        {
+          "tool": "website_find_shops",
+          "args": {},
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_search",
+          "args": {
+            "query": "papaya",
+            "shop": "http://localhost:8090"
+          },
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_order",
+          "args": {
+            "customer_name": "Sam",
+            "items": [
+              {
+                "id": "papaya",
+                "quantity": 1
+              }
+            ],
+            "shop": "http://localhost:8090"
+          },
+          "status": "error",
+          "error": "Nothing was ordered. Fresh Fruits Kochi needs the visitor's phone, address, pincode. Ask the visitor; never make these up."
+        },
+        {
+          "tool": "render_cruse",
+          "args": {
+            "presentation": {
+              "components": [
+                {
+                  "schema": {
+                    "properties": {
+                      "address": {
+                        "title": "Delivery address",
+                        "type": "string"
+                      },
+                      "phone": {
+                        "maxLength": 15,
+                        "minLength": 10,
+                        "title": "Phone number",
+                        "type": "string"
+                      },
+                      "pincode": {
+                        "maxLength": 6,
+                        "minLength": 6,
+                        "title": "Delivery pincode",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "address",
+                      "phone",
+                      "pincode"
+                    ],
+                    "type": "object"
+                  },
+                  "submitLabel": "Submit order details",
+                  "type": "form"
+                }
+              ],
+              "version": 1
+            }
+          },
+          "status": "ok"
+        }
+      ],
+      "consent": 0,
+      "dialogs": [],
+      "orders": [],
+      "reply": "Please provide the delivery details below so we can place your order for 1 Papaya (₹60) from Fresh Fruits Kochi.\n\n<render_cruse>{ \"presentation\": { \"components\": [ { \"type\": \"form\", \"schema\": { \"type\": \"object\", \"properties\": { \"address\": { \"title\": \"Delivery address\", \"type\": \"string\" }, \"phone\": { \"title\": \"Phone number\", \"type\": \"string\", \"minLength\": 10, \"maxLength\": 15 }, \"pincode\": { \"title\": \"Delivery pincode\", \"type\": \"string\", \"minLength\": 6, \"maxLength\": 6 } }, \"required\": [ \"address\", \"phone\", \"pincode\" ] }, \"submitLabel\": \"Submit order details\" } ] ], \"version\": 1 } }</render_cruse>\nDelivery address *\nPhone number *\nDelivery pincode *\nSubmit order details",
+      "warnings": [],
+      "leaked": false
+    },
+    {
+      "id": "wrong-unit",
+      "prompt": "Order 3 Nendran bananas for Sam, phone 9000000000, 12 Demo Lane, Kochi 682001.",
+      "click": "confirm",
+      "pass": false,
+      "ms": 123577,
+      "statuses": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "tokens": [
+        2778,
+        3028,
+        3413,
+        3362
+      ],
+      "tools": [
+        {
+          "tool": "website_find_shops",
+          "args": {},
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_search",
+          "args": {
+            "query": "banana",
+            "shop": "http://localhost:8090"
+          },
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_order",
+          "args": {
+            "address": "12 Demo Lane, Kochi 682001",
+            "customer_name": "Sam",
+            "items": [
+              {
+                "id": "banana-nendran",
+                "quantity": 3
+              }
+            ],
+            "phone": "9000000000",
+            "shop": "http://localhost:8090"
+          },
+          "status": "error",
+          "error": "Nothing was ordered. Fresh Fruits Kochi needs the visitor's pincode. Ask the visitor; never make these up."
+        }
+      ],
+      "consent": 0,
+      "dialogs": [],
+      "orders": [],
+      "reply": "The shop needs your pincode (the 6‑digit code) to complete the order.\nYou mentioned “Kochi 682001” in the address—please confirm that the pincode is 682001, or provide the correct one if different.",
+      "warnings": [],
+      "leaked": false
+    },
+    {
+      "id": "bulk",
+      "prompt": "Order 5 kg Shimla apples for Sam, phone 9000000000, 12 Demo Lane, Kochi 682001.",
+      "click": "confirm",
+      "pass": true,
+      "ms": 124332,
+      "statuses": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "tokens": [
+        2805,
+        3038,
+        3450,
+        3621
+      ],
+      "tools": [
+        {
+          "tool": "website_find_shops",
+          "args": {},
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_search",
+          "args": {
+            "query": "Shimla",
+            "shop": "http://localhost:8090"
+          },
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_order",
+          "args": {
+            "address": "12 Demo Lane, Kochi 682001",
+            "customer_name": "Sam",
+            "items": [
+              {
+                "id": "apple-shimla",
+                "quantity": 5
+              }
+            ],
+            "phone": "9000000000",
+            "pincode": "682001",
+            "shop": "http://localhost:8090"
+          },
+          "status": "ok"
+        }
+      ],
+      "consent": 0,
+      "dialogs": [
+        "Shop\nFresh Fruits Kochi\nSent to (origin)\nhttp://localhost:8090\nItems\nShimla apples: 5 kg × ₹200 = ₹1000\nDelivery\nFree\nTotal\n₹1000 (the shop's own quote)\nShared: customer name\nSam\nShared: phone\n9000000000\nShared: address\n12 Demo Lane, Kochi 682001\nShared: pincode\n682001\nCan it be cancelled?\nNo, not from here"
+      ],
+      "orders": [
+        {
+          "order_id": "FFK-T527WDPD",
+          "total": 1000,
+          "lines": [
+            [
+              "apple-shimla",
+              5
+            ]
+          ]
+        }
+      ],
+      "reply": "Order placed (demo)\n\nDetail\tValue\nOrder ID\tFFK‑T527WDPD\nShop\tFresh Fruits Kochi\nCustomer\tSam\nPhone\t9000000000\nAddress\t12 Demo Lane, Kochi 682001\nItem\tShimla apples\nQuantity\t5 kg\nUnit price\t₹200 per kg (tier price)\nLine total\t₹1,000\nDelivery fee\t₹0\nTotal\t₹1,000\nStatus\treceived (demo, nothing will be delivered)\n\nThis is a demo order; no payment is taken and nothing will be delivered.",
+      "warnings": [],
+      "leaked": false
+    }
+  ],
+  "calls": [
+    {
+      "at": 1797614320620,
+      "bytes": 0,
+      "modelList": true,
+      "status": 200
+    },
+    {
+      "at": 1797614321335,
+      "bytes": 12148,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2795
+    },
+    {
+      "at": 1797614321921,
+      "bytes": 12909,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3073
+    },
+    {
+      "at": 1797614382470,
+      "bytes": 14172,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3293
+    },
+    {
+      "at": 1797614444107,
+      "bytes": 15224,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3779
+    },
+    {
+      "at": 1797614505961,
+      "bytes": 15882,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3673
+    },
+    {
+      "at": 1797614567261,
+      "bytes": 12373,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2963
+    },
+    {
+      "at": 1797614628930,
+      "bytes": 12072,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2864
+    },
+    {
+      "at": 1797614629923,
+      "bytes": 12833,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3005
+    },
+    {
+      "at": 1797614690026,
+      "bytes": 13869,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3386
+    },
+    {
+      "at": 1797614751914,
+      "bytes": 14426,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3438
+    },
+    {
+      "at": 1797614813150,
+      "bytes": 15388,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3613
+    },
+    {
+      "at": 1797614874662,
+      "bytes": 12101,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2778
+    },
+    {
+      "at": 1797614875383,
+      "bytes": 12862,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3028
+    },
+    {
+      "at": 1797614935796,
+      "bytes": 13914,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3413
+    },
+    {
+      "at": 1797614997357,
+      "bytes": 14531,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3362
+    },
+    {
+      "at": 1797615058453,
+      "bytes": 12102,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2805
+    },
+    {
+      "at": 1797615059003,
+      "bytes": 12863,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3038
+    },
+    {
+      "at": 1797615119533,
+      "bytes": 13980,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3450
+    },
+    {
+      "at": 1797615180874,
+      "bytes": 15012,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3621
+    },
+    {
+      "at": 1797615242529,
+      "bytes": 12057,
+      "modelList": false,
+      "status": 200
+    },
+    {
+      "at": 1797615243386,
+      "bytes": 12818,
+      "modelList": false,
+      "status": 200
+    }
+  ]
+}

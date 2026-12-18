@@ -1,0 +1,110 @@
+{
+  "run": 2,
+  "done": true,
+  "started": "2026-12-18T17:13:18.181Z",
+  "requests": 23,
+  "cap": 60,
+  "results": [
+    {
+      "id": "gate",
+      "prompt": "What is the price and stock of apples, bananas and mangoes at Fresh Fruits?",
+      "click": "confirm",
+      "pass": true,
+      "ms": 64746,
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "tokens": [
+        2767,
+        2982,
+        4033
+      ],
+      "tools": [
+        {
+          "tool": "website_find_shops",
+          "args": {},
+          "status": "ok"
+        },
+        {
+          "tool": "website_shop_search",
+          "args": {
+            "query": "",
+            "shop": "http://localhost:8090"
+          },
+          "status": "ok"
+        }
+      ],
+      "consent": 1,
+      "dialogs": [],
+      "orders": [],
+      "reply": "🔗 Contact Fresh Fruits Kochi on your behalf?\nhttp://localhost:8090\n“Read its contract and catalogue, and ask it for prices. Only items and a pincode are sent before you approve an order.”\n✓ Allowed\nFresh Fruits – Prices & Stock (as of 2026‑12‑18)\n\nItem\tUnit\tPrice (per unit)\tBulk price*\tStock\tAvailability\nShimla apples\tkg\t₹220\t₹200 /kg when you buy ≥ 5 kg\t40 kg\t✅ Available\nNendran bananas\tdozen\t₹70\t–\t25 dozen\t✅ Available\nAlphonso mangoes\tkg\t₹450\t–\t0 kg\t❌ Out of season (unavailable)\nTotapuri mangoes (suggested swap)\tkg\t₹160\t–\t8 kg\t✅ Available\n\n\\*Bulk price applies only when the quantity meets the tier’s minimum (5 kg for apples).\n\nIf you’d like to order any of these items or need a quote, just let me know the quantities you want!",
+      "warnings": [],
+      "leaked": false
+    },
+    {
+      "id": "quote",
+      "prompt": "How much would 2 kg Shimla apples and 1 dozen Nendran bananas cost, delivered to 682001? Don't order.",
+      "invalid": "the page stopped responding",
+      "ms": 150183
+    }
+  ],
+  "calls": [
+    {
+      "at": 1797613998407,
+      "bytes": 0,
+      "modelList": true,
+      "status": 200
+    },
+    {
+      "at": 1797613999127,
+      "bytes": 12098,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2767
+    },
+    {
+      "at": 1797613999868,
+      "bytes": 12859,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2982
+    },
+    {
+      "at": 1797614060603,
+      "bytes": 15113,
+      "modelList": false,
+      "status": 200,
+      "tokens": 4033
+    },
+    {
+      "at": 1797614122373,
+      "bytes": 12124,
+      "modelList": false,
+      "status": 200,
+      "tokens": 2788
+    },
+    {
+      "at": 1797614123129,
+      "bytes": 12885,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3067
+    },
+    {
+      "at": 1797614183807,
+      "bytes": 14002,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3245
+    },
+    {
+      "at": 1797614245672,
+      "bytes": 15054,
+      "modelList": false,
+      "status": 200,
+      "tokens": 3620
+    }
+  ]
+}

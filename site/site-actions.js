@@ -122,7 +122,7 @@ export class ShopActions {
       phone: { type: "string", minLength: 10, maxLength: 15, description: "Only if the visitor gave it." },
       email: { type: "string", minLength: 3, maxLength: 120, description: "Only if the visitor gave it." },
       address: { type: "string", minLength: 5, maxLength: 300, description: "Only if the visitor gave it." },
-      pincode: { type: "string", minLength: 6, maxLength: 6, description: "Only if the visitor gave it." },
+      pincode: { type: "string", minLength: 6, maxLength: 6, description: "The 6-digit delivery pincode. Give it here even when it is also part of the address." },
       delivery_time: { type: "string", maxLength: 40, description: "Only if the visitor gave it." },
       notes: { type: "string", maxLength: 200, description: "Only if the visitor asked to add a note." },
     };
@@ -141,6 +141,10 @@ export class ShopActions {
    * :return: {refusal} when it can't be ordered, else the proposal to show.
    */
   static async prepare(args) {
+    // Models often leave the pincode inside the address. Take it from there when the address
+    // holds exactly one 6-digit number: the visitor sees it in the dialog before approving.
+    const inAddress = (args.address || "").match(/(?<!\d)\d{6}(?!\d)/g);
+    if (!args.pincode && inAddress?.length === 1) args = { ...args, pincode: inAddress[0] };
     const bound = await Shops.bind(args.shop);
     const order = bound.contract.capabilities.order;
     if (bound.endpoints.order !== "direct") return { refusal: `Nothing was ordered. ${bound.entry.name} doesn't take orders from this site, so the visitor has to order on the shop's own site.` };
@@ -235,8 +239,12 @@ export class ShopActions {
   }
 
   static async status(args, { signal } = {}) {
-    const mine = args.order_id ? ShopActions.receipts.filter((r) => r.order_id === args.order_id) : ShopActions.receipts;
-    if (args.order_id && !mine.length) return { ok: false, reason: "No order with that number was placed from this page." };
+    // Models copy order numbers from their own replies, with look-alike hyphens (seen on Groq).
+    const wanted = (args.order_id || "").replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, "-").trim().toUpperCase();
+    const match = ShopActions.receipts.filter((r) => r.order_id.toUpperCase() === wanted);
+    // An unknown number still lists the page's real orders, so the model can't conclude there are none.
+    const mine = match.length ? match : ShopActions.receipts;
+    const unknownNote = wanted && !match.length ? `No order numbered ${args.order_id} was placed from this page. These are the orders that were: ` : "";
     const known = ["received", "confirmed", "out_for_delivery", "delivered", "cancelled", "rejected"];
     const orders = [];
     for (const r of mine) {
@@ -250,7 +258,7 @@ export class ShopActions {
       }
       orders.push({ order_id: r.order_id, shop: r.shop, status, total: r.total, lines: r.lines });
     }
-    return { ok: true, orders, may_have_been_placed: ShopActions.unresolved, note: orders.length ? "Newest last." : "No order was placed from this page." };
+    return { ok: true, orders, may_have_been_placed: ShopActions.unresolved, note: unknownNote + (orders.length ? "Newest last." : "No order was placed from this page.") };
   }
 }
 

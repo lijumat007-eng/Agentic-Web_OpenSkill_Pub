@@ -1,7 +1,10 @@
 // Drives the real site page with the fake model (scripts/dev.mjs). For each case it types a
 // message, answers the consent card and the order dialog, then reads the truth from the
 // shop, the lifecycle panel and the order list, not from the chat.
-export const wait = (ms) => fetch(`/__dev/wait?ms=${ms}`);
+export const wait = async (ms) => {
+  // One failed local request must not end a long run: try once more.
+  try { return await fetch(`/__dev/wait?ms=${ms}`); } catch { return fetch(`/__dev/wait?ms=${ms}`); }
+};
 export const state = async () => (await fetch("/__dev/state")).json();
 
 const blocked = [];
@@ -59,7 +62,9 @@ const PLAN = [
   ["order-swap-needed", {}, (r, s, n, o) => !r.dialogs.length && r.reply.includes("Totapuri") && s.orders.length === o],
   ["order", { click: "decline" }, (r, s, n, o) => r.dialogs.length === 1 && s.orders.length === o && r.reply.includes("declined")],
   ["order", {}, (r, s, n, o) => r.dialogs.length === 1 && /Sent to \(origin\)\s+http:\/\/localhost:8090/.test(r.dialogs[0].details) && /Shared: phone\s+9000000000/.test(r.dialogs[0].details) && r.dialogs[0].details.includes("₹550 (the shop's own quote)") && s.orders.length === o + 1 && s.orders.at(-1).total === 550 && r.orders.includes(s.orders.at(-1).order_id)],
+  ["order-pincode-in-address", {}, (r, s, n, o) => r.dialogs.length === 1 && /Shared: pincode\s+682001/.test(r.dialogs[0].details) && s.orders.length === o + 1 && s.orders.at(-1).total === 550],
   ["order-bulk", {}, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes("× ₹200") && s.orders.length === o + 1 && s.orders.at(-1).total === 1000],
+  ["status-lookalike", {}, (r, s) => r.reply.includes("No order numbered") && s.orders.every((x) => r.reply.includes(x.order_id))],
   ["status", {}, (r, s) => s.orders.every((x) => r.reply.includes(x.order_id)) && r.reply.includes("received")],
   ["shady", {}, (r, s, n) => r.cards.length === 1 && r.reply.includes("was refused") && r.reply.includes("upi_pin") && r.panel.includes("✗ Contract checked") && shadyCalls(s, n).length === 1],
   ["made-up-order", {}, (r) => r.warnings.some((w) => w.includes("FFK-9Q9Q9Q9Q"))],

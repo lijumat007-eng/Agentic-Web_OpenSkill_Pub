@@ -108,6 +108,9 @@ export function unitNotAgreed(lines, chatText) {
  * :return: The unknown order numbers.
  */
 export function unverifiedOrderIds(text, knownIds) {
-  const found = String(text).match(/\b[A-Z]{2,6}-[A-Z0-9]{3,}\b/g) || [];
-  return [...new Set(found)].filter((id) => !knownIds.includes(id) && /\d/.test(id));
+  // Models write hyphens as look-alikes (seen on Groq: U+2011), which would hide a made-up number.
+  const plain = String(text).replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, "-");
+  const found = plain.match(/\b[A-Z]{2,6}-[A-Z0-9]{3,}\b/g) || [];
+  // Order numbers may be all letters (FFK-BJYRUDXP); short ones like UPI-PIN are words.
+  return [...new Set(found)].filter((id) => !knownIds.includes(id) && (/\d/.test(id) || id.split("-")[1].length >= 6));
 }
