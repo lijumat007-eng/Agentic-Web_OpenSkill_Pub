@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- The browser refuses every address not listed in connect-src. scripts/csp.mjs fills it
+         from directory.json and the AI providers; served as is, the page can reach only itself. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>OpenSkill: your personal shopping agent</title>
+    <link rel="stylesheet" href="assistant.css">
+    <script type="module" src="site.js"></script>
+    <style>
+      body { margin: 0 auto; max-width: 1100px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; }
+      .order-warning { align-self: flex-start; border: 2px solid #b3261e; border-radius: 8px; color: #b3261e; padding: 8px 12px; }
+      .columns { display: grid; gap: 24px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+      @media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }
+      #lifecycle-shops ol { padding-left: 1.2em; margin: 4px 0 12px; }
+      #lifecycle-shops [data-state="failed"] { color: #b3261e; }
+      #lifecycle-shops [data-state="running"] { font-style: italic; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>OpenSkill</h1>
+      <p>A shopping agent that runs in your browser. It asks shops through their published contracts instead of scraping them, checks each shop first, and asks you before anything is sent. Demo shops only: nothing is paid or delivered.</p>
+    </header>
+    <main class="columns">
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask your shopping agent</h2>
+        <p class="assistant-note">Your messages and the shops' catalogues go to the AI provider you choose in the settings below. Shops never receive your AI key or cookies.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+      <aside>
+        <section aria-labelledby="lifecycle-heading">
+          <h2 id="lifecycle-heading">What your agent checked</h2>
+          <p id="lifecycle-none">No shop contacted yet.</p>
+          <ul id="lifecycle-shops" aria-live="polite"></ul>
+        </section>
+        <section aria-labelledby="orders-heading">
+          <h2 id="orders-heading">Orders placed from this page</h2>
+          <p id="orders-none">None yet.</p>
+          <ul id="orders-list"></ul>
+          <p class="assistant-note">This list comes from the shops' own answers, not from the assistant.</p>
+        </section>
+      </aside>
+    </main>
+  </body>
+</html>

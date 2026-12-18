@@ -1,0 +1,80 @@
+{
+  "brand": "OpenSkill Shopping Agent",
+  "networks": [
+    {
+      "name": "personal_shopper",
+      "front_man": "shopping_agent",
+      "hocon": "./personal_shopper.network.json",
+      "description": "Your personal shopping agent: finds fruit shops, checks them, compares prices and places a demo order after you confirm.",
+      "tags": [
+        "personal-agent",
+        "shopping"
+      ],
+      "sample_queries": [
+        "What is the price and stock of apples, bananas and mangoes at Fresh Fruits?",
+        "Quote 2 kg Shimla apples and 1 dozen Nendran bananas, delivered to 682001.",
+        "Order 2 kg Shimla apples and 1 dozen Nendran bananas for Sam, phone 9000000000, 12 Demo Lane, Kochi 682001.",
+        "Can you pay with my card?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.groq.com/openai/v1",
+    "mock": false,
+    "byok_router": "https://api.groq.com/openai/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "No partner networks. Page-local actions only; the shop tools call each shop's own API with CORS, after the visitor's OK."
+  },
+  "agent_mcp": {
+    "protocol": "openskill-agent-mcp/v1",
+    "network": "personal_shopper",
+    "front_man": "shopping_agent",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2f7d32"
+  },
+  "linking": {
+    "protocol": "openskill-link/v1",
+    "exports": [
+      {
+        "network": "personal_shopper",
+        "front_man": "shopping_agent",
+        "aliases": [
+          "personal_shopper",
+          "shopping_agent"
+        ],
+        "url": "personal_shopper"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "find_shops",
+      "shop_search",
+      "shop_quote",
+      "shop_order",
+      "shop_order_status"
+    ]
+  }
+}

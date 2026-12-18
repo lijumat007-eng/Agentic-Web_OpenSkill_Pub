@@ -1,0 +1,193 @@
+// Fresh Fruits Kochi: a demo shop that follows OpenSkill contract v0.1
+// (docs/contract-v0.1.md). It runs no AI. The same code runs as a Cloudflare Worker and,
+// through serve-local.mjs, on this computer.
+//
+// Settings (Worker vars, or environment variables locally):
+//   CALLERS  comma-separated buyer-agent origins allowed to order, e.g. https://you.github.io
+//   ORDERS   optional KV namespace for orders; without it orders live in memory
+import catalog from "./catalog.json" with { type: "json" };
+import { priceItems } from "./pricing.js";
+
+const ITEM_LIST = {
+  type: "array", minItems: 1, maxItems: 20,
+  items: {
+    type: "object", additionalProperties: false, required: ["id", "quantity"],
+    properties: {
+      id: { type: "string", minLength: 1, maxLength: 40 },
+      quantity: { type: "number", minimum: 0.001, maximum: 1000 },
+    },
+  },
+};
+const ORDER_FIELDS = {
+  request_id: { type: "string", minLength: 16, maxLength: 64, description: "Buyer-generated unique id (UUID); the idempotency key." },
+  quote_id: { type: "string", maxLength: 64 },
+  items: ITEM_LIST,
+  customer_name: { type: "string", minLength: 1, maxLength: 80 },
+  phone: { type: "string", minLength: 10, maxLength: 15 },
+  address: { type: "string", minLength: 5, maxLength: 300 },
+  pincode: { type: "string", minLength: 6, maxLength: 6 },
+  expected_total: { type: "number", minimum: 0, description: "The total the buyer approved; the shop refuses with price_changed if its total differs." },
+};
+const DELIVERY = { areas: [{ pincode_prefix: "682" }], fee: 40, free_over: 1000, min_order: 100, lead_time_hours: 24 };
+const QUOTE_MINUTES = 15;
+const KEEP_SECONDS = 2 * 24 * 3600; // request_ids are kept for at least 24 hours (§5.3)
+const STATUSES = ["received", "confirmed", "out_for_delivery", "delivered", "cancelled", "rejected"];
+
+/** The contract, with this deployment's own origin and allowed callers. */
+function contract(origin, callers) {
+  return {
+    openskill_shop: "0.1",
+    shop: {
+      name: "Fresh Fruits Kochi",
+      description: "Mixed fruit shop in Kochi: apples, bananas, mangoes, oranges, grapes, papaya and pineapple. Demo shop: nothing is delivered and nothing is charged.",
+      origin, currency: "INR", locale: "en-IN", demo: true,
+      contact_url: "/contact.html",
+    },
+    delivery: DELIVERY,
+    capabilities: {
+      search: { method: "GET", url: "/catalog.json", effect: "read" },
+      quote: {
+        method: "POST", url: "/quote", effect: "read", data_received: ["items", "pincode"],
+        input_schema: { type: "object", additionalProperties: false, required: ["items"], properties: { items: ITEM_LIST, pincode: ORDER_FIELDS.pincode } },
+      },
+      order: {
+        mode: "direct", method: "POST", url: "/order", effect: "irreversible",
+        data_received: ["items", "customer_name", "phone", "address", "pincode"],
+        auth: { type: "none" }, callers,
+        input_schema: { type: "object", additionalProperties: false, required: ["request_id", "items", "customer_name", "phone", "address", "pincode", "expected_total"], properties: ORDER_FIELDS },
+      },
+      order_status: { method: "GET", url: "/order-status", effect: "read" },
+    },
+  };
+}
+
+// Orders: KV when the Worker has it, otherwise this isolate's memory (fine for a demo).
+const memory = new Map();
+function store(env) {
+  if (env.ORDERS) {
+    return {
+      get: async (key) => JSON.parse(await env.ORDERS.get(key) || "null"),
+      put: (key, value) => env.ORDERS.put(key, JSON.stringify(value), { expirationTtl: KEEP_SECONDS }),
+    };
+  }
+  return { get: async (key) => memory.get(key) || null, put: async (key, value) => void memory.set(key, value) };
+}
+
+/** For local tests only: the orders held in memory (always empty when KV is used). */
+export function localOrders() {
+  return [...memory.entries()].filter(([key]) => key.startsWith("order:")).map(([, value]) => value);
+}
+
+// Order numbers can't be guessed, so nobody can read another buyer's order (T3a finding).
+function newOrderId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return "FFK-" + [...bytes].map((b) => "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"[b % 32]).join("");
+}
+
+const PUBLIC = { "Access-Control-Allow-Origin": "*" };
+const PUBLIC_PREFLIGHT = { ...PUBLIC, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Access-Control-Max-Age": "600" };
+
+function reply(body, status = 200, headers = {}) {
+  return new Response(status === 204 ? null : JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...headers },
+  });
+}
+const no = (code, reason, extra = {}) => ({ ok: false, code, reason, ...extra });
+
+async function readJson(request) {
+  const text = await request.text();
+  if (text.length > 20000) throw new Error("too large");
+  return JSON.parse(text || "{}");
+}
+
+/** Refuse any field the schema doesn't list, and wrong basic types. */
+function unexpected(input, properties) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return "The body must be a JSON object.";
+  const extra = Object.keys(input).find((k) => !(k in properties));
+  if (extra) return `Unexpected field: ${extra.slice(0, 40)}.`;
+  for (const [key, value] of Object.entries(input)) {
+    const rule = properties[key];
+    if (rule.type === "string" && (typeof value !== "string" || value.length < (rule.minLength || 0) || value.length > (rule.maxLength || 2000))) return `${key} is not valid.`;
+    if (rule.type === "number" && typeof value !== "number") return `${key} must be a number.`;
+  }
+  return "";
+}
+
+async function order(input, db) {
+  const problem = unexpected(input, ORDER_FIELDS);
+  if (problem) return no("invalid_input", problem);
+  for (const key of ["request_id", "customer_name", "phone", "address", "pincode", "expected_total"]) {
+    if (input[key] === undefined) return no("invalid_input", `${key} is missing.`);
+  }
+  const earlier = await db.get(`request:${input.request_id}`);
+  if (earlier) return { ...(await db.get(`order:${earlier}`)), code: "duplicate" };
+  const priced = priceItems(input.items, catalog, DELIVERY, input.pincode);
+  if (!priced.ok) return priced;
+  if (priced.total !== input.expected_total) return no("price_changed", `The total is now ${priced.total}, not ${input.expected_total}. Nothing was ordered.`, { total: priced.total });
+  const now = new Date().toISOString();
+  const saved = { ok: true, order_id: newOrderId(), request_id: input.request_id, status: "received", ...priced, currency: "INR", placed_at: now, updated_at: now };
+  delete saved.ok;
+  await db.put(`order:${saved.order_id}`, saved);
+  await db.put(`request:${saved.request_id}`, saved.order_id);
+  return { ok: true, ...saved };
+}
+
+export default {
+  async fetch(request, env = {}) {
+    const url = new URL(request.url);
+    const callers = String(env.CALLERS || "").split(",").map((s) => s.trim()).filter(Boolean);
+    const db = store(env);
+    const method = request.method;
+    try {
+      switch (url.pathname) {
+        case "/.well-known/openskill-shop.json":
+          if (method === "GET" || method === "HEAD") return reply(contract(url.origin, callers), 200, PUBLIC);
+          break;
+        case "/catalog.json":
+          if (method === "GET" || method === "HEAD") return reply({ as_of: new Date().toISOString(), valid_for_seconds: 900, items: catalog.items }, 200, PUBLIC);
+          break;
+        case "/quote": {
+          if (method === "OPTIONS") return reply(null, 204, PUBLIC_PREFLIGHT);
+          if (method !== "POST") break;
+          const input = await readJson(request);
+          const problem = unexpected(input, { items: ITEM_LIST, pincode: ORDER_FIELDS.pincode });
+          if (problem) return reply(no("invalid_input", problem), 200, PUBLIC);
+          const priced = priceItems(input.items, catalog, DELIVERY, input.pincode);
+          if (!priced.ok) return reply(priced, 200, PUBLIC);
+          return reply({ ...priced, quote_id: `Q-${crypto.randomUUID()}`, valid_until: new Date(Date.now() + QUOTE_MINUTES * 60000).toISOString(), currency: "INR", unavailable: [] }, 200, PUBLIC);
+        }
+        case "/order": {
+          // Orders: only exact buyer origins, never "*" (§7).
+          const origin = request.headers.get("Origin");
+          const allowed = callers.includes(origin);
+          const cors = allowed
+            ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Access-Control-Max-Age": "600", Vary: "Origin" }
+            : { Vary: "Origin" };
+          if (method === "OPTIONS") return reply(null, 204, cors);
+          if (method !== "POST") break;
+          if (!allowed) return reply(no("caller_not_allowed", "This site may not place orders here."), 403, cors);
+          return reply(await order(await readJson(request), db), 200, cors);
+        }
+        case "/order-status": {
+          if (method !== "GET") break;
+          const id = url.searchParams.get("order_id") || await db.get(`request:${url.searchParams.get("request_id")}`);
+          const saved = id && await db.get(`order:${id}`);
+          // No name, phone or address here: anyone with the number may read it.
+          return reply(saved
+            ? { ok: true, order_id: saved.order_id, request_id: saved.request_id, status: STATUSES.includes(saved.status) ? saved.status : "received", total: saved.total, updated_at: saved.updated_at }
+            : { ok: true, status: "unknown_request" }, 200, PUBLIC);
+        }
+        case "/":
+        case "/contact.html":
+          return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Fresh Fruits Kochi (demo)</title><body style="font:16px/1.5 system-ui;max-width:40em;margin:2em auto"><h1>Fresh Fruits Kochi</h1><p>A demo shop for the OpenSkill project. Nothing is delivered and nothing is charged. It has no staff to contact.</p><p>Agents read <a href="/.well-known/openskill-shop.json">its contract</a>.</p></body></html>`,
+            { headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'", "X-Content-Type-Options": "nosniff" } });
+      }
+      return reply(no("not_found", "Not found."), 404, PUBLIC);
+    } catch (error) {
+      if (error instanceof SyntaxError || error.message === "too large") return reply(no("invalid_input", "The body must be JSON under 20 KB."), 400, PUBLIC);
+      console.error(error);
+      return reply(no("shop_error", "Shop error."), 500, PUBLIC);
+    }
+  },
+};

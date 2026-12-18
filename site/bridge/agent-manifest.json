@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "personal_shopper"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

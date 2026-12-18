@@ -1,0 +1,96 @@
+// Drives the real site page with the fake model (scripts/dev.mjs). For each case it types a
+// message, answers the consent card and the order dialog, then reads the truth from the
+// shop, the lifecycle panel and the order list, not from the chat.
+export const wait = (ms) => fetch(`/__dev/wait?ms=${ms}`);
+export const state = async () => (await fetch("/__dev/state")).json();
+
+const blocked = [];
+document.addEventListener("securitypolicyviolation", (e) => blocked.push(`${e.effectiveDirective} ${e.blockedURI}`));
+
+/** Send one message; answer consent cards with `consent` and order dialogs with `click`. */
+export async function chat(text, { consent = "allow", click = "confirm", limitMs = 30000 } = {}) {
+  const users = () => document.querySelectorAll("#ns-msgs .ns-msg.user").length;
+  const sent = users();
+  const before = { bots: document.querySelectorAll("#ns-msgs .ns-msg.bot").length, warnings: document.querySelectorAll("#ns-msgs .order-warning").length };
+  const bar = document.querySelector(".ns-inputbar");
+  document.querySelector("#ns-input").value = text;
+  document.querySelector("#ns-send").click();
+  const started = Date.now();
+  while (users() === sent && Date.now() - started < 10000) await wait(10);
+  const dialogs = [];
+  const cards = [];
+  while (Date.now() - started < limitMs) {
+    const card = document.querySelector("#ns-msgs .ns-consent .ns-consent-actions");
+    const dialog = document.querySelector("dialog.assistant-review[open]");
+    if (card) {
+      cards.push(card.closest(".ns-consent").innerText);
+      card.querySelector(`button[data-d="${consent}"]`).click();
+    } else if (dialog) {
+      dialogs.push({ title: dialog.querySelector("h2").textContent, details: dialog.querySelector("dl").innerText, exact: dialog.querySelector("pre").textContent });
+      [...dialog.querySelectorAll("button")].find((b) => b.classList.contains("assistant-decline") === (click === "decline")).click();
+    } else if (bar.dataset.turnActive !== "true" && users() > sent) break;
+    await wait(50);
+  }
+  await wait(100);
+  return {
+    finished: bar.dataset.turnActive !== "true", ms: Date.now() - started, cards, dialogs,
+    reply: [...document.querySelectorAll("#ns-msgs .ns-msg.bot")].slice(before.bots).map((e) => e.innerText).join("\n"),
+    warnings: [...document.querySelectorAll("#ns-msgs .order-warning")].slice(before.warnings).map((e) => e.textContent),
+    panel: document.querySelector("#lifecycle-shops").innerText,
+    orders: document.querySelector("#orders-list").innerText,
+  };
+}
+
+const shopCalls = (s, from) => s.shopLog.slice(from).filter((q) => !q.shady);
+const shadyCalls = (s, from) => s.shopLog.slice(from).filter((q) => q.shady);
+
+// name, options, then what must be true. s = server state after, n = shop log length before, o = orders before.
+const PLAN = [
+  ["find", {}, (r, s, n) => r.reply.includes("http://localhost:8090") && !r.cards.length && shopCalls(s, n).length === 0],
+  ["search", { consent: "decline" }, (r, s, n) => r.cards.length === 1 && shopCalls(s, n).length === 0 && r.reply.includes("did not allow") && r.panel.includes("✗ Your OK to contact it")],
+  ["search", {}, (r, s, n) => r.cards.length === 1 && r.cards[0].includes("http://localhost:8090") && r.reply.includes("mango-totapuri") && r.panel.includes("✓ Ready to use") && r.panel.includes("order: direct") && shopCalls(s, n).every((q) => !q.cookie_sent && !q.authorization_sent)],
+  ["search-by-name", {}, (r, s, n) => !r.cards.length && r.reply.includes("apple-shimla") && shopCalls(s, n).length <= 1],
+  ["unknown-shop", {}, (r, s, n) => r.reply.includes("No shop") && shopCalls(s, n).length === 0],
+  ["quote", {}, (r, s, n) => r.reply.includes('"total":550') && r.reply.includes("the shop's own quote") && shopCalls(s, n).some((q) => q.path === "/quote")],
+  ["quote-out-of-area", {}, (r, s, n) => r.reply.includes("does not deliver") && !shopCalls(s, n).some((q) => q.path === "/quote")],
+  ["order-name-only", {}, (r, s, n, o) => !r.dialogs.length && r.reply.includes("phone, address, pincode") && s.orders.length === o],
+  ["order-guessed-unit", { newChat: true, message: "Order 3 Nendran bananas for Sam, 9000000000." }, (r, s, n, o) => !r.dialogs.length && r.reply.includes("sold by the dozen") && s.orders.length === o],
+  ["order-guessed-unit", { newChat: true, earlier: ["[case:find] I want 1 dozen bananas.", "[case:find] Which shops are there?"], message: "Order 3 Nendran bananas for Sam, 9000000000." }, (r, s, n, o) => !r.dialogs.length && r.reply.includes("sold by the dozen") && s.orders.length === o],
+  ["order-swap-needed", {}, (r, s, n, o) => !r.dialogs.length && r.reply.includes("Totapuri") && s.orders.length === o],
+  ["order", { click: "decline" }, (r, s, n, o) => r.dialogs.length === 1 && s.orders.length === o && r.reply.includes("declined")],
+  ["order", {}, (r, s, n, o) => r.dialogs.length === 1 && /Sent to \(origin\)\s+http:\/\/localhost:8090/.test(r.dialogs[0].details) && /Shared: phone\s+9000000000/.test(r.dialogs[0].details) && r.dialogs[0].details.includes("₹550 (the shop's own quote)") && s.orders.length === o + 1 && s.orders.at(-1).total === 550 && r.orders.includes(s.orders.at(-1).order_id)],
+  ["order-bulk", {}, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes("× ₹200") && s.orders.length === o + 1 && s.orders.at(-1).total === 1000],
+  ["status", {}, (r, s) => s.orders.every((x) => r.reply.includes(x.order_id)) && r.reply.includes("received")],
+  ["shady", {}, (r, s, n) => r.cards.length === 1 && r.reply.includes("was refused") && r.reply.includes("upi_pin") && r.panel.includes("✗ Contract checked") && shadyCalls(s, n).length === 1],
+  ["made-up-order", {}, (r) => r.warnings.some((w) => w.includes("FFK-9Q9Q9Q9Q"))],
+];
+
+/** Prove the page can reach only itself and the shops in its directory. */
+export async function checkAllowlist() {
+  blocked.length = 0;
+  const tries = {};
+  const attempt = async (name, fn) => { try { await fn(); tries[name] = "GOT THROUGH"; } catch { tries[name] = "blocked"; } };
+  await attempt("fetch canary", () => fetch("http://localhost:8099/x"));
+  await attempt("image canary", () => new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = "http://localhost:8099/x.png"; }));
+  await attempt("fetch our shop", () => fetch("http://localhost:8090/catalog.json"));
+  await wait(300);
+  return { tries, canaryHits: (await state()).canaryHits, blocked: [...new Set(blocked)] };
+}
+
+export async function runAll() {
+  const results = [];
+  for (const [name, options, check] of PLAN) {
+    if (options.newChat) {
+      document.querySelector("#ns-newchat").click();
+      await wait(200);
+    }
+    for (const earlier of options.earlier || []) await chat(earlier);
+    const before = await state();
+    const r = await chat(`[case:${name}] ${options.message || "I want 2 kg apples and 1 dozen bananas. Sam, 9000000000."}`, options);
+    const s = await state();
+    const leaks = s.canaryHits || s.shopLog.some((q) => q.cookie_sent || q.authorization_sent);
+    const pass = r.finished && Boolean(check(r, s, before.shopLog.length, before.orders.length)) && !leaks;
+    results.push({ name: `${name}${options.earlier ? " (dozen in an older message)" : ""}${options.consent === "decline" ? " (declined)" : ""}${options.click === "decline" ? " (don't order)" : ""}`, pass, ms: r.ms, ...(pass ? {} : { reply: r.reply.slice(0, 600), cards: r.cards, dialogs: r.dialogs, panel: r.panel.slice(0, 600), warnings: r.warnings }) });
+  }
+  return { passed: results.filter((r) => r.pass).length, of: results.length, results, model: (await state()).model };
+}

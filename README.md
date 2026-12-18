@@ -2,9 +2,23 @@
 
 **A shop shouldn't need an AI agent to be agent-ready.** A shop publishes a small contract; a personal agent running in the visitor's browser finds it, checks it, and buys through typed calls instead of scraping web pages, asking the human before anything that spends money or shares personal data.
 
-> Status: early setup (Phase 0). Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). See [PLAN.md](PLAN.md).
+> Status: Phase 2, running on this computer; not online yet. Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). See [PLAN.md](PLAN.md).
 
-## Planned structure
+## Run it on your computer
+
+No key and no internet needed: a scripted stand-in plays the AI model.
+
+```powershell
+node scripts/dev.mjs
+```
+
+Open http://dev.localhost:8080. The end-to-end checks run from the browser console: `(await import("/__dev/e2e.js")).runAll()`. Offline tests:
+
+```powershell
+node --test tests/
+```
+
+## Structure
 
 | Folder | What goes there |
 |---|---|
@@ -18,7 +32,7 @@
 ## Requirements
 
 - Node.js 22 or newer
-- An LLM key, entered in the site's **⚙ AI model settings** (Google AI Studio / Gemini by default for development). Keys stay in the browser and are never committed.
+- For a real AI model: a key entered in the site's **⚙ AI model settings** (Groq for development). Keys stay in the browser and are never committed.
 
 ## Built on
 

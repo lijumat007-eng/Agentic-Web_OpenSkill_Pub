@@ -1,0 +1,41 @@
+// Runs the Fresh Fruits Worker on this computer, on loopback only, for development.
+//   node shops/fresh-fruits/serve-local.mjs [--port 8090] [--callers http://127.0.0.1:8080]
+// It calls nothing on the internet.
+import http from "node:http";
+import worker from "./worker.js";
+
+const arg = (name, fallback) => {
+  const i = process.argv.indexOf(name);
+  return i > 0 ? process.argv[i + 1] : fallback;
+};
+
+/**
+ * Start the shop.
+ *
+ * :param port: Port on localhost.
+ * :param callers: Comma-separated buyer origins allowed to order.
+ * :param onRequest: Optional callback with {method, path, origin, status, cookie_sent, authorization_sent}.
+ * :return: The two servers (IPv4 and IPv6 loopback).
+ */
+export function startShop({ port = 8090, callers = "http://127.0.0.1:8080", onRequest = () => {} } = {}) {
+  const env = { CALLERS: callers };
+  return ["127.0.0.1", "::1"].map((host) => http.createServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const request = new Request(`http://localhost:${port}${req.url}`, {
+      method: req.method,
+      headers: Object.entries(req.headers).filter(([, v]) => typeof v === "string"),
+      body: ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(chunks),
+    });
+    const response = await worker.fetch(request, env);
+    onRequest({ method: req.method, path: req.url.split("?")[0], origin: req.headers.origin || null, status: response.status, cookie_sent: Boolean(req.headers.cookie), authorization_sent: Boolean(req.headers.authorization) });
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    res.end(Buffer.from(await response.arrayBuffer()));
+  }).listen(port, host));
+}
+
+if (import.meta.url === `file://${process.argv[1].replace(/\\/g, "/").replace(/^\/?/, "/")}`) {
+  const port = Number(arg("--port", 8090));
+  startShop({ port, callers: arg("--callers", "http://127.0.0.1:8080"), onRequest: (r) => console.log(JSON.stringify(r)) });
+  console.log(`Fresh Fruits on http://localhost:${port}`);
+}

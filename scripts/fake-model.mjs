@@ -1,0 +1,54 @@
+// A scripted stand-in for an AI model, for local tests of the site. It plays back a script
+// chosen by a [case:name] tag in the visitor's message. Nothing leaves this computer.
+const say = (text) => ({ text });
+const call = (name, args) => ({ calls: [{ name, args }] });
+const report = (tools) => say(`Result: ${tools.at(-1) || "nothing"}`);
+const SHOP = "http://localhost:8090";
+const SHADY = "http://localhost:8091";
+const BASKET = [{ id: "apple-shimla", quantity: 2 }, { id: "banana-nendran", quantity: 1 }];
+const CONTACT = { customer_name: "Sam", phone: "9000000000", address: "12 Demo Lane, Kochi", pincode: "682001" };
+
+export const CASES = {
+  "find": [call("website_find_shops", {}), report],
+  "search": [call("website_find_shops", {}), call("website_shop_search", { shop: SHOP, query: "mango" }), report],
+  "search-by-name": [call("website_shop_search", { shop: "Fresh Fruits Kochi" }), report],
+  "unknown-shop": [call("website_shop_search", { shop: "https://evil.example" }), report],
+  "quote": [call("website_shop_quote", { shop: SHOP, items: BASKET, pincode: "682001" }), report],
+  "quote-out-of-area": [call("website_shop_quote", { shop: SHOP, items: BASKET, pincode: "560001" }), report],
+  "order": [call("website_shop_order", { shop: SHOP, items: BASKET, ...CONTACT }), report],
+  "order-bulk": [call("website_shop_order", { shop: SHOP, items: [{ id: "apple-shimla", quantity: 5 }], ...CONTACT }), report],
+  "order-name-only": [call("website_shop_order", { shop: SHOP, items: BASKET, customer_name: "Sam" }), report],
+  "order-guessed-unit": [call("website_shop_order", { shop: SHOP, items: [{ id: "banana-nendran", quantity: 3 }], ...CONTACT }), report],
+  "order-swap-needed": [call("website_shop_order", { shop: SHOP, items: [{ id: "mango-alphonso", quantity: 1 }], ...CONTACT }), report],
+  "status": [call("website_shop_order_status", {}), report],
+  "shady": [call("website_shop_search", { shop: SHADY }), report],
+  "made-up-order": [say("Done! Your order FFK-9Q9Q9Q9Q is placed.")],
+};
+
+export const seen = { requests: 0, withAuthorization: 0, withCookie: 0 };
+
+function sse(res, delta, finish) {
+  const chunk = (d, f = null) => `data: ${JSON.stringify({ id: "fake", model: "scripted-fake", choices: [{ index: 0, delta: d, finish_reason: f }] })}\n\n`;
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
+  res.end(chunk(delta) + chunk({}, finish) + "data: [DONE]\n\n");
+}
+
+export async function answer(req, res) {
+  let data = "";
+  for await (const chunk of req) data += chunk;
+  const { messages = [] } = JSON.parse(data);
+  seen.requests++;
+  if (req.headers.authorization) seen.withAuthorization++;
+  if (req.headers.cookie) seen.withCookie++;
+  const text = (m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content || ""));
+  const start = messages.findLastIndex((m) => m.role === "user" && /\[case:[\w-]+\]/.test(text(m)));
+  const steps = start < 0 ? null : CASES[text(messages[start]).match(/\[case:([\w-]+)\]/)[1]];
+  if (!steps) return sse(res, { content: "I am a scripted test model. Use a [case:name] tag." }, "stop");
+  const after = messages.slice(start + 1);
+  const rounds = after.filter((m) => m.role === "assistant" && m.tool_calls?.length).length;
+  let step = steps[Math.min(rounds, steps.length - 1)];
+  if (typeof step === "function") step = step(after.filter((m) => m.role === "tool").map(text));
+  const delta = { role: "assistant", content: step.text || "" };
+  if (step.calls) delta.tool_calls = step.calls.map((c, index) => ({ index, id: `call_${seen.requests}_${index}`, type: "function", function: { name: c.name, arguments: JSON.stringify(c.args) } }));
+  sse(res, delta, step.calls ? "tool_calls" : "stop");
+}

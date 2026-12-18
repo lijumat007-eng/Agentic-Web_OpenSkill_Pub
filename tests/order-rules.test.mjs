@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { cleanCatalog, priceBasket, unitNotAgreed, unverifiedOrderIds } from "../spikes/t1-shop-tools/order-rules.js";
+import { cleanCatalog, priceBasket, unitNotAgreed, unverifiedOrderIds } from "../site/lifecycle/rules.js";
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const raw = read("../docs/contract/examples/fresh-fruits.catalog.json");

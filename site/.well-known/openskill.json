@@ -1,0 +1,18 @@
+{
+  "protocol": "openskill-link/v1",
+  "exports": [
+    {
+      "network": "personal_shopper",
+      "front_man": "shopping_agent",
+      "aliases": [
+        "personal_shopper",
+        "shopping_agent"
+      ],
+      "url": "personal_shopper"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

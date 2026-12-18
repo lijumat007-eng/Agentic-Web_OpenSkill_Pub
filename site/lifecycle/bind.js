@@ -1,0 +1,126 @@
+// Turns a shop from the directory into one the agent's fixed shop_* tools can call
+// (PLAN §3.1 steps 1–6): found → your OK → contract read → checked → catalogue read →
+// endpoints probed → trust verdict → ready. Each step is reported to the page's
+// lifecycle panel. A shop is bound for this visit only.
+import { addressProblem, checkContract } from "./validate.js";
+import { cleanCatalog } from "./rules.js";
+import { canCall, shopJson } from "./net.js";
+
+export const events = new EventTarget();
+const emit = (origin, step, state, detail = "") => events.dispatchEvent(new CustomEvent("step", { detail: { origin, step, state, detail, at: Date.now() } }));
+
+const PAGE = location.origin;
+const DEV = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) || location.hostname.endsWith(".localhost");
+
+export class Shops {
+  static directory = null;
+  static bound = new Map(); // origin -> {entry, contract, verdict, endpoints}
+  static pending = new Map(); // origin -> Promise, so two tool calls bind once
+  static refused = new Map(); // origin -> reason, remembered for this visit
+  // Asks the visitor before first contact; set by site.js. Resolves true to go ahead.
+  static askToContact = async () => false;
+  static askToReview = async () => false;
+
+  /** Read this site's curated list of shops (PLAN §3.1 step 1). */
+  static async list() {
+    if (!Shops.directory) {
+      const response = await fetch(new URL("directory.json", document.baseURI), { cache: "no-store", credentials: "omit" });
+      const data = await response.json();
+      Shops.directory = (Array.isArray(data.shops) ? data.shops : []).filter((s) => {
+        const problem = addressProblem(s.origin, { allowLoopback: DEV });
+        if (problem) console.warn("Directory entry skipped", s.origin, problem);
+        return !problem && typeof s.name === "string" && s.name.length <= 80;
+      }).map(({ name, origin, area, about }) => ({ name, origin, area: String(area || "").slice(0, 80), about: String(about || "").slice(0, 200) }));
+    }
+    return Shops.directory;
+  }
+
+  /**
+   * Find the directory entry the model meant: an exact origin, or an exact name.
+   *
+   * :raises Error: With the list of shops, when it matches none.
+   */
+  static async find(shop) {
+    const all = await Shops.list();
+    const wanted = String(shop || "").trim().toLowerCase().replace(/\/$/, "");
+    const entry = all.find((s) => s.origin === wanted || s.name.toLowerCase() === wanted);
+    if (!entry) throw new Error(`No shop "${String(shop).slice(0, 60)}" in this site's directory. Call website_find_shops and pass a shop's origin exactly.`);
+    return entry;
+  }
+
+  /**
+   * Make a shop callable, running each lifecycle step once per visit.
+   *
+   * :param shop: Its origin or exact name.
+   * :return: {entry, contract, catalog, verdict, endpoints}.
+   * :raises Error: The visible reason when any step fails or the visitor says no.
+   */
+  static async bind(shop) {
+    const entry = await Shops.find(shop);
+    if (Shops.bound.has(entry.origin)) return Shops.bound.get(entry.origin);
+    if (Shops.refused.has(entry.origin)) throw new Error(Shops.refused.get(entry.origin));
+    if (!Shops.pending.has(entry.origin)) {
+      Shops.pending.set(entry.origin, Shops.run(entry).finally(() => Shops.pending.delete(entry.origin)));
+    }
+    return Shops.pending.get(entry.origin);
+  }
+
+  static async run(entry) {
+    const { origin } = entry;
+    const fail = (step, reason, remember = true) => {
+      emit(origin, step, "failed", reason);
+      if (remember) Shops.refused.set(origin, reason);
+      throw new Error(reason);
+    };
+    emit(origin, "found", "done", `${entry.name}, in this site's directory`);
+    emit(origin, "consent", "running", "Waiting for your OK");
+    if (!await Shops.askToContact(entry)) {
+      // Not remembered: the visitor may say yes next time.
+      fail("consent", `The visitor did not allow contacting ${entry.name}. Nothing was sent to it.`, false);
+    }
+    emit(origin, "consent", "done", "You allowed it for this visit");
+    let contract;
+    try {
+      contract = await shopJson(origin, "/.well-known/openskill-shop.json", { maxChars: 64 * 1024 });
+    } catch (error) {
+      fail("contract", `${entry.name} has no readable contract: ${error.message}`);
+    }
+    emit(origin, "contract", "done", "/.well-known/openskill-shop.json");
+    const gate = checkContract(contract, origin, PAGE);
+    if (gate.verdict === "DENY") fail("check", `${entry.name} was refused: ${gate.deny.slice(0, 3).join(" ")}`);
+    emit(origin, "check", "done", "Every contract rule passed");
+    let catalog;
+    try {
+      catalog = cleanCatalog(await shopJson(origin, contract.capabilities.search.url, { maxChars: 1024 * 1024 }));
+    } catch (error) {
+      fail("catalog", `${entry.name}'s catalogue can't be used: ${error.message}`);
+    }
+    emit(origin, "catalog", "done", `${catalog.items.length} items`);
+    const caps = contract.capabilities;
+    const endpoints = { search: "direct" };
+    if (caps.quote) endpoints.quote = await canCall(origin, caps.quote.url) ? "direct" : "unreachable";
+    if (caps.order?.mode === "handoff") endpoints.order = "handoff";
+    else if (caps.order) endpoints.order = gate.pageMayOrder && await canCall(origin, caps.order.url) ? "direct" : "unreachable";
+    if (caps.order_status) endpoints.order_status = "direct";
+    emit(origin, "probe", "done", Object.entries(endpoints).map(([k, v]) => `${k}: ${v}`).join(", "));
+    if (gate.verdict === "REVIEW") {
+      emit(origin, "gate", "running", `Needs your review: ${gate.review.join(" ")}`);
+      if (!await Shops.askToReview(entry, gate.review)) fail("gate", `The visitor did not accept ${entry.name}: ${gate.review.join(" ")}`, false);
+    }
+    emit(origin, "gate", "done", gate.verdict === "ALLOW" ? "ALLOW: no concerns" : "REVIEW: you accepted it");
+    const bound = { entry, contract, catalog, catalogAt: Date.now(), verdict: gate.verdict, endpoints };
+    Shops.bound.set(origin, bound);
+    emit(origin, "bound", "done", "Ready for search, quote and order");
+    return bound;
+  }
+
+  /** The catalogue, read again when the shop says it may have changed. */
+  static async freshCatalog(bound, { signal, force = false } = {}) {
+    const age = (Date.now() - bound.catalogAt) / 1000;
+    if (force || age > Math.min(bound.catalog.valid_for_seconds || 0, 300)) {
+      bound.catalog = cleanCatalog(await shopJson(bound.entry.origin, bound.contract.capabilities.search.url, { maxChars: 1024 * 1024, signal }));
+      bound.catalogAt = Date.now();
+    }
+    return bound.catalog;
+  }
+}

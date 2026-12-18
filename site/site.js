@@ -1,0 +1,295 @@
+// Mounts the assistant in the page and owns everything the model must not decide: asking
+// before a shop is first contacted, the order dialog (which names the SHOP's origin), the
+// list of real orders, and the lifecycle panel. Based on the agentify-website template.
+import { Shops, events } from "./lifecycle/bind.js";
+import { ShopActions } from "./site-actions.js";
+import { unitNotAgreed, unverifiedOrderIds } from "./lifecycle/rules.js";
+
+const STEPS = {
+  found: "Found in this site's directory",
+  consent: "Your OK to contact it",
+  contract: "Contract read",
+  check: "Contract checked",
+  catalog: "Catalogue read",
+  probe: "Endpoints probed",
+  gate: "Trust verdict",
+  bound: "Ready to use",
+};
+
+export class AssistantMount {
+  static GREETING = "I am your personal shopping agent. I can find fruit shops in this site's directory, compare their prices and place a demo order after you confirm. Nothing is paid or delivered.";
+
+  static async start() {
+    const status = document.querySelector("#assistant-status");
+    const siteBase = new URL("./", import.meta.url).href;
+    AssistantMount.watchLifecycle();
+    try {
+      const { boot } = await import("./runtime/index.js");
+      const booted = await boot("#agent-app", {
+        originUrl: siteBase,
+        sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
+      });
+      AssistantMount.engine = booted.engine;
+      AssistantMount.defaultReview = booted.engine.onActionConfirm;
+      booted.engine.onActionConfirm = AssistantMount.review;
+      AssistantMount.defaultConsent = booted.engine.onConsent;
+      booted.engine.onConsent = AssistantMount.consent;
+      Shops.askToContact = AssistantMount.askToContact;
+      Shops.askToReview = AssistantMount.askToReview;
+      ShopActions.onReceipt = AssistantMount.showReceipts;
+      AssistantMount.watchReplies();
+      const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
+      status.textContent = needsKey ? "Assistant needs your AI provider key. Add it in AI model settings below." : "Assistant connected to this page.";
+      if (!needsKey) {
+        const first = document.querySelector("#ns-msgs .ns-msg.bot");
+        if (first) first.textContent = AssistantMount.GREETING;
+      }
+      return booted.engine;
+    } catch (error) {
+      status.textContent = "The assistant could not load. You can still use the page directly.";
+      console.error("Assistant startup failed", error);
+      return null;
+    }
+  }
+
+  /** Before the first contact with a shop: the runtime's consent card, naming its origin. */
+  static async askToContact(entry) {
+    const answer = await AssistantMount.consent({
+      peerLabel: entry.name,
+      peerOrigin: entry.origin,
+      requestText: "Read its contract and catalogue, and ask it for prices. Only items and a pincode are sent before you approve an order.",
+    });
+    return answer === "allow" || answer === "always";
+  }
+
+  /** A shop the trust gate marked REVIEW: the visitor sees the reasons and decides. */
+  static async askToReview(entry, reasons) {
+    const answer = await AssistantMount.consent({
+      peerLabel: `${entry.name} (needs your review)`,
+      peerOrigin: entry.origin,
+      requestText: reasons.join(" "),
+    });
+    return answer === "allow" || answer === "always";
+  }
+
+  static async consent(info) {
+    const answer = AssistantMount.defaultConsent(info);
+    const cards = document.querySelectorAll("#ns-msgs .ns-consent");
+    const card = cards[cards.length - 1];
+    const title = card?.querySelector(".ns-consent-title");
+    if (title) {
+      card.setAttribute("role", "group");
+      card.setAttribute("aria-label", title.textContent);
+      title.tabIndex = -1;
+      title.focus();
+    }
+    const decision = await answer;
+    AssistantMount.keepFocusInChat();
+    return decision;
+  }
+
+  /**
+   * Ask the visitor to confirm an order. Everything shown is worked out by this page and
+   * the shop, never taken from the model's words.
+   *
+   * :raises Error: The reason, when the order can't go ahead; the model receives it.
+   */
+  static async review(items) {
+    const own = items.length === 1 && items[0].origin === location.origin && items[0].action === "shop_order";
+    if (!own) {
+      if (items.some((i) => i.action === "shop_order")) throw new Error("Nothing ran. An order needs its own confirmation, so ask for it on its own.");
+      return AssistantMount.defaultReview(items);
+    }
+    // One order dialog per visitor message: a model that loops or asks again after
+    // "Don't order" can't nag the visitor or order twice.
+    const message = AssistantMount.currentMessage();
+    if (AssistantMount.askedFor === message) {
+      throw new Error("Nothing was sent. The visitor was already asked about an order for this message. Do not call this tool again now; tell the visitor what happened and wait for their next message.");
+    }
+    const proposal = await ShopActions.prepare(items[0].arguments);
+    if (proposal.refusal) throw new Error(proposal.refusal);
+    const unitProblem = unitNotAgreed(proposal.lines, AssistantMount.agreedText(message));
+    if (unitProblem) throw new Error(`Nothing was ordered. ${unitProblem}`);
+    if (AssistantMount.askedFor === message) throw new Error("Nothing was sent. The visitor is already being asked about an order for this message.");
+    AssistantMount.askedFor = message;
+    const confirmed = await new Promise((resolve) => AssistantMount.openDialog(AssistantMount.dialogContent(items[0].arguments, proposal), (yes) => {
+      // Approved at the click: a page in the background gets "close" events late.
+      if (yes) ShopActions.approve(items[0].arguments, proposal);
+      resolve(yes);
+    }));
+    AssistantMount.keepFocusInChat();
+    return confirmed;
+  }
+
+  static askedFor = null;
+
+  static currentMessage() {
+    const sent = document.querySelectorAll("#ns-msgs .ns-msg.user");
+    return sent[sent.length - 1] || document.body;
+  }
+
+  /**
+   * The visitor's last two messages up to `message`, with the replies between them. Enough
+   * for "How many dozen?" then "3", or the amount first and the name next; an amount from
+   * an older, different request doesn't count.
+   */
+  static agreedText(message) {
+    const shown = [...document.querySelectorAll("#ns-msgs > *")].filter((e) => e.dataset.welcome !== "true");
+    const upTo = shown.slice(0, shown.indexOf(message) + 1);
+    const visitor = upTo.filter((e) => e.classList.contains("user"));
+    const from = visitor.length > 1 ? upTo.indexOf(visitor.at(-2)) : 0;
+    return upTo.slice(from).map((e) => e.textContent).join("\n");
+  }
+
+  /** The dialog's words and details, as plain data. */
+  static dialogContent(args, proposal) {
+    const shop = proposal.bound.entry;
+    const demo = proposal.bound.contract.shop.demo === true;
+    const piece = (l) => (l.unit === "dozen" ? ` (${l.quantity * 12} pieces)` : "");
+    const details = {
+      "Shop": shop.name,
+      "Sent to (origin)": shop.origin,
+      "Items": proposal.lines.map((l) => `${l.name}: ${l.quantity} ${l.unit}${piece(l)} × ₹${l.unit_price} = ₹${l.line_total}`).join("; "),
+      "Delivery": proposal.delivery_fee ? `₹${proposal.delivery_fee}` : "Free",
+      "Total": `₹${proposal.total} (${proposal.priced_by})`,
+    };
+    if (proposal.estimate_differs) details["This page's estimate"] = `₹${proposal.estimate}. The shop's quote is the one that counts.`;
+    for (const [field, value] of Object.entries(proposal.shared)) details[`Shared: ${field.replaceAll("_", " ")}`] = String(value);
+    details["Can it be cancelled?"] = "No, not from here";
+    return {
+      title: `Send this order to ${shop.name}?`,
+      sentence: `Your agent will send this ${demo ? "demo " : ""}order to ${shop.origin}. Only the items and the details below are sent: no AI key, no cookies.${demo ? " Nothing is paid or delivered." : ""}`,
+      confirm: `Send the order to ${shop.name}`,
+      decline: "Don't order",
+      details,
+      exact: `POST ${shop.origin}${proposal.bound.contract.capabilities.order.url}\n${JSON.stringify({ request_id: proposal.request_id, ...(proposal.quote_id ? { quote_id: proposal.quote_id } : {}), items: args.items, ...proposal.shared, expected_total: proposal.total }, null, 2)}`,
+    };
+  }
+
+  /** The order dialog. It answers at the click itself. */
+  static openDialog(content, answer) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "assistant-review";
+    dialog.setAttribute("aria-labelledby", "assistant-review-title");
+    const heading = document.createElement("h2");
+    heading.id = "assistant-review-title";
+    heading.textContent = content.title;
+    heading.tabIndex = -1;
+    heading.autofocus = true;
+    const sentence = document.createElement("p");
+    sentence.textContent = content.sentence;
+    const list = document.createElement("dl");
+    for (const [label, value] of Object.entries(content.details)) {
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const description = document.createElement("dd");
+      description.textContent = value;
+      list.append(term, description);
+    }
+    const exact = document.createElement("details");
+    const exactLabel = document.createElement("summary");
+    exactLabel.textContent = "Technical details";
+    const exactText = document.createElement("pre");
+    exactText.textContent = content.exact;
+    exact.append(exactLabel, exactText);
+    let done = false;
+    const finish = (yes) => {
+      if (done) return;
+      done = true;
+      dialog.close();
+      dialog.remove();
+      answer(yes);
+    };
+    const confirmButton = document.createElement("button");
+    confirmButton.textContent = content.confirm;
+    confirmButton.addEventListener("click", () => finish(true));
+    const declineButton = document.createElement("button");
+    declineButton.className = "assistant-decline";
+    declineButton.textContent = content.decline;
+    declineButton.addEventListener("click", () => finish(false));
+    // Escape closes the dialog without ordering.
+    dialog.addEventListener("close", () => finish(false));
+    dialog.append(heading, sentence, list, exact, confirmButton, declineButton);
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  /** List the orders shops really confirmed. The model can't write here. */
+  static showReceipts() {
+    const list = document.querySelector("#orders-list");
+    const items = (o) => `${o.lines.map((l) => `${l.name} × ${l.quantity} ${l.unit}`).join(", ")}. Total ₹${o.total}.`;
+    const row = (text, className = "") => {
+      const li = document.createElement("li");
+      li.textContent = text;
+      li.className = className;
+      return li;
+    };
+    list.replaceChildren(
+      ...ShopActions.receipts.map((r) => row(`${r.order_id} at ${r.shop}: ${items(r)}`)),
+      ...ShopActions.unresolved.map((u) => row(`May or may not have been placed at ${u.shop}: ${items(u)} The shop stopped answering. Check with the shop before ordering again, and give it this reference: ${u.request_id}`, "order-warning")),
+    );
+    document.querySelector("#orders-none").hidden = list.children.length > 0;
+  }
+
+  /** Show each shop's lifecycle steps as they happen. */
+  static watchLifecycle() {
+    const panel = document.querySelector("#lifecycle-shops");
+    events.addEventListener("step", ({ detail }) => {
+      document.querySelector("#lifecycle-none").hidden = true;
+      let shop = panel.querySelector(`[data-origin="${CSS.escape(detail.origin)}"]`);
+      if (!shop) {
+        shop = document.createElement("li");
+        shop.dataset.origin = detail.origin;
+        const name = document.createElement("strong");
+        name.textContent = detail.origin;
+        const steps = document.createElement("ol");
+        shop.append(name, steps);
+        panel.append(shop);
+      }
+      if (detail.step === "found") shop.querySelector("strong").textContent = `${detail.detail.split(",")[0]} (${detail.origin})`;
+      let step = shop.querySelector(`[data-step="${detail.step}"]`);
+      if (!step) {
+        step = document.createElement("li");
+        step.dataset.step = detail.step;
+        shop.querySelector("ol").append(step);
+      }
+      step.dataset.state = detail.state;
+      const mark = { done: "✓", failed: "✗", running: "…" }[detail.state] || "";
+      step.textContent = `${mark} ${STEPS[detail.step] || detail.step}${detail.detail ? `: ${detail.detail}` : ""}`;
+    });
+  }
+
+  /** When a reply is complete, mark order numbers no shop gave this page. */
+  static watchReplies() {
+    const bar = document.querySelector(".ns-inputbar");
+    new MutationObserver(() => {
+      if (bar.dataset.turnActive === "true") return;
+      const last = AssistantMount.currentMessage();
+      if (last !== document.body && !last.nextElementSibling) {
+        AssistantMount.warn(last, 'The assistant stopped without an answer. Anything it ordered is listed under "Orders placed from this page". You can ask again.');
+      }
+      const known = ShopActions.receipts.map((r) => r.order_id);
+      for (const reply of document.querySelectorAll("#ns-msgs .ns-msg.bot:not([data-checked])")) {
+        reply.dataset.checked = "true";
+        const unknown = unverifiedOrderIds(reply.textContent, known);
+        if (unknown.length) AssistantMount.warn(reply, `Not confirmed by any shop: ${unknown.join(", ")}. This page has no such order. See "Orders placed from this page".`);
+      }
+    }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
+  }
+
+  static warn(after, text) {
+    const note = document.createElement("div");
+    note.className = "order-warning";
+    note.setAttribute("role", "alert");
+    note.textContent = text;
+    after.after(note);
+  }
+
+  static keepFocusInChat() {
+    if (document.activeElement === document.body || document.activeElement === null) {
+      document.querySelector("#ns-input")?.focus();
+    }
+  }
+}
+
+AssistantMount.start();
