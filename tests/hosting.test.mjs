@@ -123,7 +123,7 @@ test("the build holds only public files, and the site serves only those", async 
     await assert.rejects(build({ shop: "http://localhost:8090", out }), /--shop/);
     await build({ shop: SHOP, out });
     const names = await readdir(out, { recursive: true });
-    assert.deepEqual(names.filter((n) => /\.(docx|hocon|env)$|PLAN|spikes|results|e2e|fake-model/i.test(n)), []);
+    assert.deepEqual(names.filter((n) => /\.(docx|hocon|env)$|PLAN|spikes|results|e2e|fake-model|seller-desk|serve-local/i.test(n)), []);
     const site = await listen(siteServer(join(out, "site", "public")));
     const page = await fetch(site);
     const html = await page.text();

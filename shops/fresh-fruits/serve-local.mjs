@@ -1,8 +1,10 @@
 // Runs the Fresh Fruits Worker on this computer, on loopback only, for development.
 //   node shops/fresh-fruits/serve-local.mjs [--port 8090] [--callers http://127.0.0.1:8080]
+// People can open http://localhost:8090 (shop front) and /seller (order desk).
 // It calls nothing on the internet.
 import http from "node:http";
 import { pathToFileURL } from "node:url";
+import { sellerDesk } from "./seller-desk.mjs";
 import worker from "./worker.js";
 
 const arg = (name, fallback) => {
@@ -19,10 +21,12 @@ const arg = (name, fallback) => {
  * :return: The two servers (IPv4 and IPv6 loopback).
  */
 export function startShop({ port = 8090, callers = "http://127.0.0.1:8080", onRequest = () => {} } = {}) {
-  const env = { CALLERS: callers };
+  const desk = sellerDesk(`http://localhost:${port}`);
+  const env = { CALLERS: callers, onOrder: desk.onOrder };
   return ["127.0.0.1", "::1"].map((host) => http.createServer(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
+    if (await desk.handle(req, res, Buffer.concat(chunks).toString("utf8"))) return;
     const request = new Request(`http://localhost:${port}${req.url}`, {
       method: req.method,
       headers: Object.entries(req.headers).filter(([, v]) => typeof v === "string"),

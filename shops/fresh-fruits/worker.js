@@ -5,9 +5,12 @@
 // Settings, passed as env:
 //   CALLERS  comma-separated buyer-agent origins allowed to order, e.g. https://you.github.io
 //   DB       optional order store {get, create, drop} (firestore.mjs on Cloud Run)
+//   onOrder  optional function(order, contact), called once per new order. Only the order
+//            desk on this computer uses it; without it the contact details are dropped.
 //   ORDERS   optional KV namespace (Cloudflare); with neither, orders live in memory
 import catalog from "./catalog.json" with { type: "json" };
 import { priceItems } from "./pricing.js";
+import { storefront } from "./storefront.js";
 
 const ITEM_LIST = {
   type: "array", minItems: 1, maxItems: 20,
@@ -131,7 +134,7 @@ async function repeated(orderId, db) {
   return { ok: true, ...(await db.get(`order:${orderId}`)), code: "duplicate" };
 }
 
-async function order(input, db) {
+async function order(input, db, onOrder) {
   const problem = unexpected(input, ORDER_FIELDS);
   if (problem) return no("invalid_input", problem);
   for (const key of ["request_id", "customer_name", "phone", "address", "pincode", "expected_total"]) {
@@ -151,6 +154,7 @@ async function order(input, db) {
     await db.drop(`order:${saved.order_id}`);
     return repeated(await db.get(`request:${saved.request_id}`), db);
   }
+  onOrder?.(saved, { customer_name: input.customer_name, phone: input.phone, address: input.address, pincode: input.pincode });
   return { ok: true, ...saved };
 }
 
@@ -188,7 +192,7 @@ export default {
           if (method === "OPTIONS") return reply(null, 204, cors);
           if (method !== "POST") break;
           if (!allowed) return reply(no("caller_not_allowed", "This site may not place orders here."), 403, cors);
-          return reply(await order(await readJson(request), db), 200, cors);
+          return reply(await order(await readJson(request), db, env.onOrder), 200, cors);
         }
         case "/order-status": {
           if (method !== "GET") break;
@@ -201,8 +205,9 @@ export default {
         }
         case "/":
         case "/contact.html":
-          return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Fresh Fruits Kochi (demo)</title><body style="font:16px/1.5 system-ui;max-width:40em;margin:2em auto"><h1>Fresh Fruits Kochi</h1><p>A demo shop for the OpenSkill project. Nothing is delivered and nothing is charged. It has no staff to contact.</p><p>Agents read <a href="/.well-known/openskill-shop.json">its contract</a>.</p></body></html>`,
-            { headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'", "X-Content-Type-Options": "nosniff" } });
+          if (method !== "GET" && method !== "HEAD") break;
+          return new Response(storefront(catalog.items, DELIVERY, { desk: Boolean(env.onOrder) }),
+            { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff" } });
       }
       return reply(no("not_found", "Not found."), 404, PUBLIC);
     } catch (error) {

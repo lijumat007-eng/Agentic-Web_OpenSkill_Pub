@@ -114,3 +114,11 @@ Groq's free tier allows about 8,000 tokens a minute, and multi-step answers went
 | Search, order, report | 4 calls | 3 calls, 29,505 characters (about 7,000 tokens) |
 
 Measured with the scripted model. 22 of 22 browser cases and 25 of 25 offline tests pass. **Not yet checked with the real model**, whose choices decide how many calls a question takes.
+
+## 2026-12-19: the seller's side
+
+- **Shop front** (`/`): products, prices, stock and delivery rules, built from the same catalogue and rules agents read. It needs no script and is part of the hosted shop.
+- **Order desk** (`/seller`): new orders appear within about 2 seconds, with delivery details. The seller can accept, decline, send out and mark delivered; the buyer's assistant then reports the new status.
+- **The order desk runs on this computer only.** It has no login and shows customers' details, so it is not among the uploaded files, and the hosted shop answers 404 for it. It refuses other websites. Orders are kept in memory and disappear when the shop stops.
+
+30 of 30 offline tests pass. 22 of 22 browser cases pass on both the development and the built version, with the scripted model. Not yet checked with the real model.
