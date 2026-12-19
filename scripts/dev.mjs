@@ -4,19 +4,25 @@
 //                                  the "AI model" is a script on this server.
 //   node scripts/dev.mjs --groq    Open http://127.0.0.1:8084. The page may also call
 //                                  api.groq.com, with the key saved in the page's settings.
+//   node scripts/dev.mjs --built   As the first, but with the files that would be uploaded, run
+//                                  by the hosted servers. Use it before every deploy.
 // This server itself never calls the internet, and never reads or logs request headers.
 import http from "node:http";
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { siteServer } from "../hosting/site-server.mjs";
 import { startShop } from "../shops/fresh-fruits/serve-local.mjs";
+import { shopServer } from "../shops/fresh-fruits/server.mjs";
 import { localOrders } from "../shops/fresh-fruits/worker.js";
+import { build } from "./build.mjs";
 import { withAllowlist } from "./csp.mjs";
 import { answer, seen } from "./fake-model.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = await realpath(join(ROOT, "site"));
 const GROQ = process.argv.includes("--groq");
+const BUILT = process.argv.includes("--built");
 // The fake page has its own host name, so a key saved on 127.0.0.1 can never reach it.
 const PAGE = GROQ ? "http://127.0.0.1:8084" : "http://dev.localhost:8080";
 const AI = GROQ ? ["https://api.groq.com"] : [];
@@ -26,7 +32,28 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 
 const DEV_SCRIPTS = ["/__dev/e2e.js", "/__dev/groq-prompts.js"];
 const shopLog = [];
-startShop({ port: 8090, callers: PAGE, onRequest: (r) => shopLog.push(r) });
+const DIRECTORY = [
+  { name: "Fresh Fruits Kochi", origin: SHOP, area: "Kochi, pincodes 682xxx", about: "Mixed fruit shop (demo)." },
+  { name: "Shady Fruit (test)", origin: SHADY, area: "Kochi", about: "A test shop that asks for too much." },
+];
+const FAKE_ROUTER = { base_url: `${PAGE}/fake-model/v1`, mock: false, publisher_funded: true };
+let built = null;
+if (BUILT) {
+  // The real build, then only what a local test needs: the fake model and the shady shop.
+  const out = join(ROOT, "dist", "local");
+  await build({ shop: SHOP, out, local: true });
+  const at = (name) => join(out, "site", "public", name);
+  const change = async (name, f) => writeFile(at(name), f(await readFile(at(name), "utf8")));
+  await change("directory.json", () => JSON.stringify({ shops: DIRECTORY }));
+  await change("agent-manifest.json", (t) => JSON.stringify({ ...JSON.parse(t), llm_router: FAKE_ROUTER }));
+  await change("index.html", (t) => t.replace("connect-src 'self' ", `connect-src 'self' ${SHADY} `));
+  built = siteServer(join(out, "site", "public"));
+  for (const host of ["127.0.0.1", "::1"]) {
+    const shop = shopServer({ origin: SHOP, callers: PAGE, db: null });
+    shop.prependListener("request", (req, res) => res.on("finish", () => shopLog.push({ method: req.method, path: req.url.split("?")[0], origin: req.headers.origin || null, status: res.statusCode, cookie_sent: Boolean(req.headers.cookie), authorization_sent: Boolean(req.headers.authorization) })));
+    shop.listen(8090, host);
+  }
+} else startShop({ port: 8090, callers: PAGE, onRequest: (r) => shopLog.push(r) });
 
 // A shop that asks for a UPI PIN, to show a refused shop in the panel. Phase 3 replaces it.
 for (const host of ["127.0.0.1", "::1"]) {
@@ -87,20 +114,18 @@ async function handle(req, res) {
     return json(res, { error: "not found" }, 404);
   }
   if (req.method !== "GET") return json(res, { error: "method not allowed" }, 405);
+  if (built && !DEV_SCRIPTS.includes(path)) return built.emit("request", req, res);
   const file = DEV_SCRIPTS.includes(path) ? join(ROOT, "scripts", path.slice("/__dev/".length)) : join(SITE, path === "/" ? "index.html" : path);
   if (!DEV_SCRIPTS.includes(path) && !file.startsWith(SITE + sep)) return json(res, { error: "forbidden" }, 403);
   let body;
   try { body = await readFile(file); } catch { return json(res, { error: "not found" }, 404); }
   if (path === "/agent-manifest.json" && !GROQ) {
     const manifest = JSON.parse(body);
-    manifest.llm_router = { base_url: `${PAGE}/fake-model/v1`, mock: false, publisher_funded: true };
+    manifest.llm_router = FAKE_ROUTER;
     body = JSON.stringify(manifest);
   }
   if (path === "/directory.json") {
-    body = JSON.stringify({ shops: [
-      { name: "Fresh Fruits Kochi", origin: SHOP, area: "Kochi, pincodes 682xxx", about: "Mixed fruit shop (demo)." },
-      { name: "Shady Fruit (test)", origin: SHADY, area: "Kochi", about: "A test shop that asks for too much." },
-    ] });
+    body = JSON.stringify({ shops: DIRECTORY });
   }
   if (path === "/" || path === "/index.html") body = withAllowlist(body.toString("utf8"), [SHOP, SHADY, ...AI]);
   const headers = { "Content-Type": TYPES[extname(file)] || "application/octet-stream", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
@@ -113,4 +138,4 @@ async function handle(req, res) {
 
 http.createServer((req, res) => {
   handle(req, res).catch((error) => { console.error(error); if (!res.headersSent) json(res, { error: "server error" }, 500); });
-}).listen(Number(new URL(PAGE).port), "127.0.0.1", () => console.log(`Site on ${PAGE} (${GROQ ? "the page may call api.groq.com" : "fake model, nothing leaves this machine"})`));
+}).listen(Number(new URL(PAGE).port), "127.0.0.1", () => console.log(`Site on ${PAGE} (${BUILT ? "built files, " : ""}${GROQ ? "the page may call api.groq.com" : "fake model, nothing leaves this machine"})`));

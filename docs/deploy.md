@@ -1,0 +1,131 @@
+# Putting OpenSkill online (Google Cloud)
+
+Status: prepared and tested on this computer. **Not deployed.** Every step marked 🌐 changes something at Google and needs the owner's OK.
+
+## What runs where
+
+| Part | Where | Holds |
+|---|---|---|
+| Agent site (`dist/site`) | Cloud Run service `openskill-agent` | Public files only. No AI key, chats or orders |
+| Fresh Fruits shop (`dist/shop`) | Cloud Run service `fresh-fruits` | Contract, catalogue, quotes, orders |
+| Orders | Firestore, collection `shop_records` | Order number, items, total and status for 2 days. **No name, phone or address** |
+
+The two services have different addresses, so the browser treats the shop as a separate website, as a real shop would be.
+
+**Built-in limits:** one instance per service; 120 requests a minute and 10 orders a minute per visitor; 60 orders a minute in total; 20 KB per request. Only our site's page may order from a browser. A script can fake that check, so the limits are what stop junk orders.
+
+## Before every deploy
+
+```powershell
+node --test tests/
+```
+
+```powershell
+node scripts/dev.mjs --built
+```
+
+Then open http://dev.localhost:8080 and run `(await import("/__dev/e2e.js")).runAll()` in the browser console. This uses the same files and servers as the real deploy.
+
+## First-time setup
+
+Use a **new project** on a **personal** account. Name the project in every command: the computer's default `gcloud` project belongs to something else. Pick a project id nobody else has used.
+
+```powershell
+$P = "openskill-web-CHANGE-ME"; $R = "asia-south1"
+```
+
+```powershell
+gcloud auth list
+```
+
+1. 🌐 Create the project, then link billing to it in the Cloud Console and add a budget alert. An alert only sends email. It does not stop spending.
+
+```powershell
+gcloud projects create $P
+```
+
+2. 🌐 Turn on the services.
+
+```powershell
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com firestore.googleapis.com --project $P
+```
+
+3. 🌐 Create the database, with automatic deletion of old orders.
+
+```powershell
+gcloud firestore databases create --location $R --type firestore-native --project $P
+```
+
+```powershell
+gcloud firestore fields ttls update expires_at --collection-group shop_records --enable-ttl --async --project $P
+```
+
+4. 🌐 Give each service its own identity. The shop may only use the database, and the site may use nothing.
+
+```powershell
+gcloud iam service-accounts create shop-runner --project $P
+```
+
+```powershell
+gcloud iam service-accounts create site-runner --project $P
+```
+
+```powershell
+gcloud projects add-iam-policy-binding $P --member "serviceAccount:shop-runner@$P.iam.gserviceaccount.com" --role roles/datastore.user --condition None
+```
+
+5. 🌐 Let Cloud Build build the services.
+
+```powershell
+$N = gcloud projects describe $P --format "value(projectNumber)"
+```
+
+```powershell
+gcloud projects add-iam-policy-binding $P --member "serviceAccount:$N-compute@developer.gserviceaccount.com" --role roles/run.builder --condition None
+```
+
+## Deploy
+
+Cloud Run addresses are known in advance, so the site and the shop can be told about each other before they exist.
+
+```powershell
+$SHOP = "https://fresh-fruits-$N.$R.run.app"; $SITE = "https://openskill-agent-$N.$R.run.app"
+```
+
+```powershell
+node scripts/build.mjs --shop $SHOP
+```
+
+🌐 The shop, then the site. These make both public:
+
+```powershell
+gcloud run deploy fresh-fruits --source dist/shop --region $R --project $P --service-account "shop-runner@$P.iam.gserviceaccount.com" --set-env-vars "PUBLIC_ORIGIN=$SHOP,CALLERS=$SITE,FIRESTORE_PROJECT=$P" --max-instances 1 --allow-unauthenticated
+```
+
+```powershell
+gcloud run deploy openskill-agent --source dist/site --region $R --project $P --service-account "site-runner@$P.iam.gserviceaccount.com" --max-instances 1 --allow-unauthenticated
+```
+
+## Check after deploying
+
+1. `$SHOP/.well-known/openskill-shop.json` shows the shop's own address and `$SITE` as the only caller.
+2. The Dec 22 checkpoint question works on `$SITE`.
+3. One demo order works. Its Firestore record has no name, phone or address.
+4. The contest's partner check passes on `$SITE/personal_shopper`.
+
+## Take it offline
+
+```powershell
+gcloud run services delete fresh-fruits --region $R --project $P
+```
+
+```powershell
+gcloud run services delete openskill-agent --region $R --project $P
+```
+
+## Not checked yet
+
+- The real Firestore, Cloud Build and Cloud Run. Tests use a local stand-in for Firestore, and Docker isn't installed here, so the `Dockerfile` hasn't been built.
+- The commands above haven't been run.
+- **"Connect with Otari"** will not work on the hosted page: the page's address allowlist leaves Otari out. The button comes from the contest runtime. Hide it or allow it in Phase 5.
+- Cloud Run's own request log records visitors' IP addresses. Say so on the site's privacy note.

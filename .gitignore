@@ -35,3 +35,6 @@ spikes/t2-reachability/cache/
 
 # T3 dry runs on the fake model
 spikes/t3-reliability/results/dry-run.json
+
+# Built for hosting by scripts/build.mjs
+dist/

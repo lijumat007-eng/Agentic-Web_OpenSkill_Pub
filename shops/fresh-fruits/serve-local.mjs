@@ -2,6 +2,7 @@
 //   node shops/fresh-fruits/serve-local.mjs [--port 8090] [--callers http://127.0.0.1:8080]
 // It calls nothing on the internet.
 import http from "node:http";
+import { pathToFileURL } from "node:url";
 import worker from "./worker.js";
 
 const arg = (name, fallback) => {
@@ -34,7 +35,7 @@ export function startShop({ port = 8090, callers = "http://127.0.0.1:8080", onRe
   }).listen(port, host));
 }
 
-if (import.meta.url === `file://${process.argv[1].replace(/\\/g, "/").replace(/^\/?/, "/")}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(arg("--port", 8090));
   startShop({ port, callers: arg("--callers", "http://127.0.0.1:8080"), onRequest: (r) => console.log(JSON.stringify(r)) });
   console.log(`Fresh Fruits on http://localhost:${port}`);

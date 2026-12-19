@@ -1,10 +1,11 @@
 // Fresh Fruits Kochi: a demo shop that follows OpenSkill contract v0.1
-// (docs/contract-v0.1.md). It runs no AI. The same code runs as a Cloudflare Worker and,
-// through serve-local.mjs, on this computer.
+// (docs/contract-v0.1.md). It runs no AI. The same code runs on Google Cloud Run (through
+// server.mjs), on this computer (serve-local.mjs) and as a Cloudflare Worker.
 //
-// Settings (Worker vars, or environment variables locally):
+// Settings, passed as env:
 //   CALLERS  comma-separated buyer-agent origins allowed to order, e.g. https://you.github.io
-//   ORDERS   optional KV namespace for orders; without it orders live in memory
+//   DB       optional order store {get, create, drop} (firestore.mjs on Cloud Run)
+//   ORDERS   optional KV namespace (Cloudflare); with neither, orders live in memory
 import catalog from "./catalog.json" with { type: "json" };
 import { priceItems } from "./pricing.js";
 
@@ -30,7 +31,7 @@ const ORDER_FIELDS = {
 };
 const DELIVERY = { areas: [{ pincode_prefix: "682" }], fee: 40, free_over: 1000, min_order: 100, lead_time_hours: 24 };
 const QUOTE_MINUTES = 15;
-const KEEP_SECONDS = 2 * 24 * 3600; // request_ids are kept for at least 24 hours (§5.3)
+export const KEEP_SECONDS = 2 * 24 * 3600; // request_ids are kept for at least 24 hours (§5.3)
 const STATUSES = ["received", "confirmed", "out_for_delivery", "delivered", "cancelled", "rejected"];
 
 /** The contract, with this deployment's own origin and allowed callers. */
@@ -61,19 +62,30 @@ function contract(origin, callers) {
   };
 }
 
-// Orders: KV when the Worker has it, otherwise this isolate's memory (fine for a demo).
+// create() saves only if the key is new and says whether it did. Firestore and memory do
+// that in one step; KV can't, so there two identical requests at the same instant could race.
 const memory = new Map();
 function store(env) {
+  if (env.DB) return env.DB;
   if (env.ORDERS) {
     return {
       get: async (key) => JSON.parse(await env.ORDERS.get(key) || "null"),
-      put: (key, value) => env.ORDERS.put(key, JSON.stringify(value), { expirationTtl: KEEP_SECONDS }),
+      create: async (key, value) => {
+        if (await env.ORDERS.get(key)) return false;
+        await env.ORDERS.put(key, JSON.stringify(value), { expirationTtl: KEEP_SECONDS });
+        return true;
+      },
+      drop: (key) => env.ORDERS.delete(key),
     };
   }
-  return { get: async (key) => memory.get(key) || null, put: async (key, value) => void memory.set(key, value) };
+  return {
+    get: async (key) => memory.get(key) || null,
+    create: async (key, value) => !memory.has(key) && Boolean(memory.set(key, value)),
+    drop: async (key) => void memory.delete(key),
+  };
 }
 
-/** For local tests only: the orders held in memory (always empty when KV is used). */
+/** For local tests only: the orders held in memory (empty when another store is used). */
 export function localOrders() {
   return [...memory.entries()].filter(([key]) => key.startsWith("order:")).map(([, value]) => value);
 }
@@ -114,6 +126,11 @@ function unexpected(input, properties) {
   return "";
 }
 
+/** The order a repeated request already made (contract §5.3). */
+async function repeated(orderId, db) {
+  return { ok: true, ...(await db.get(`order:${orderId}`)), code: "duplicate" };
+}
+
 async function order(input, db) {
   const problem = unexpected(input, ORDER_FIELDS);
   if (problem) return no("invalid_input", problem);
@@ -121,15 +138,19 @@ async function order(input, db) {
     if (input[key] === undefined) return no("invalid_input", `${key} is missing.`);
   }
   const earlier = await db.get(`request:${input.request_id}`);
-  if (earlier) return { ...(await db.get(`order:${earlier}`)), code: "duplicate" };
+  if (earlier) return repeated(earlier, db);
   const priced = priceItems(input.items, catalog, DELIVERY, input.pincode);
   if (!priced.ok) return priced;
   if (priced.total !== input.expected_total) return no("price_changed", `The total is now ${priced.total}, not ${input.expected_total}. Nothing was ordered.`, { total: priced.total });
   const now = new Date().toISOString();
   const saved = { ok: true, order_id: newOrderId(), request_id: input.request_id, status: "received", ...priced, currency: "INR", placed_at: now, updated_at: now };
   delete saved.ok;
-  await db.put(`order:${saved.order_id}`, saved);
-  await db.put(`request:${saved.request_id}`, saved.order_id);
+  if (!await db.create(`order:${saved.order_id}`, saved)) throw new Error("order number already used");
+  // The request_id decides: if the same request won a moment earlier, its order is the only one.
+  if (!await db.create(`request:${saved.request_id}`, saved.order_id)) {
+    await db.drop(`order:${saved.order_id}`);
+    return repeated(await db.get(`request:${saved.request_id}`), db);
+  }
   return { ok: true, ...saved };
 }
 

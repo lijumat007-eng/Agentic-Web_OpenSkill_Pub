@@ -79,3 +79,21 @@ Approved by the owner for this run. Groq's `openai/gpt-oss-120b` ran through the
   - Make each call smaller: shorter instructions, a smaller catalogue result, and naming the shops in the tool description so `find_shops` isn't needed.
   - Recommend a provider or tier with more room.
 - To decide with the owner.
+
+## 2026-12-19: ready to host on Google Cloud, not deployed
+
+**Built:** a Cloud Run server for the shop with orders in Firestore, a server for the agent site, and a build script that copies only public files into `dist/`. Neither service needs npm packages or a key file. Steps are in [deploy.md](deploy.md).
+
+**Checked on this computer:** 25 of 25 offline tests, and 19 of 19 browser cases twice: on the development copy, and on the built files run by the hosted servers (`node scripts/dev.mjs --built`). The new tests cover:
+- An order survives a restart, and its record has no name, phone or address.
+- The same request sent 8 times at once makes one order.
+- If the database fails, the shop reports an error and never a confirmed order.
+- Other sites, large requests and floods of orders are refused.
+- The build contains no drafts, notes or test files, and the site serves nothing outside its public folder.
+
+**Found and fixed**
+- A repeated order came back without `ok: true`, so the page would have called a real order refused.
+- Two identical requests at the same instant could have made two orders.
+- `serve-local.mjs` started nothing when run directly from a folder with spaces in its name.
+
+**Not checked:** real Firestore, Cloud Build and Cloud Run; the `Dockerfile` (no Docker here).
