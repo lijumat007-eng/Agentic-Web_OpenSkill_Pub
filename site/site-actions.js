@@ -7,6 +7,13 @@ import { Shops } from "./lifecycle/bind.js";
 import { priceBasket } from "./lifecycle/rules.js";
 import { shopJson } from "./lifecycle/net.js";
 
+// Naming the shops in a tool's description saves a model call at the start of every chat.
+// A long directory stays out: then the agent calls find_shops.
+const known = await Shops.list().catch(() => []);
+const SHOP_LIST = known.length && known.length <= 8
+  ? ` Shops: ${known.map((s) => `${s.name} (${s.origin}; ${s.area})`).join(", ")}.`
+  : " Call website_find_shops for the shops.";
+
 const ORDER_TIMEOUT_MS = 8000;
 // An approval is for now. If the computer sleeps after "Place order", don't order on waking.
 const APPROVAL_MS = 30000;
@@ -21,7 +28,7 @@ const ITEMS = {
     },
   },
 };
-const SHOP_ARG = { type: "string", minLength: 1, maxLength: 120, description: "The shop's origin from website_find_shops, such as https://fresh-fruits.example." };
+const SHOP_ARG = { type: "string", minLength: 1, maxLength: 120, description: "The shop's origin." };
 
 export class ShopActions {
   // Proposals the visitor has approved, by exact arguments. Each is used once.
@@ -41,7 +48,7 @@ export class ShopActions {
   static findAction() {
     return {
       name: "find_shops",
-      description: "List the shops in this site's directory: name, origin and the area they serve. Use it first, to know which shops exist and their origins.",
+      description: "List the shops in this site's directory, with the area each serves.",
       effect: "read",
       inputSchema: { type: "object", additionalProperties: false, properties: {} },
       execute: async () => ({ ok: true, shops: await Shops.list() }),
@@ -51,7 +58,7 @@ export class ShopActions {
   static searchAction() {
     return {
       name: "shop_search",
-      description: "Read a shop's catalogue: item ids, names, unit (kg, dozen or piece), ordering step, price per unit in INR, bulk prices, stock, availability, suggested swaps, and the shop's delivery rules. The first use of a shop asks the visitor's OK and checks the shop. Optionally filter by a word.",
+      description: `Read a shop's catalogue: item ids, names, unit (kg, dozen or piece), ordering step, price per unit in INR, bulk prices, stock, availability, suggested swaps, and the shop's delivery rules. Leave out query for more than one kind of item.${SHOP_LIST}`,
       effect: "read",
       inputSchema: {
         type: "object", additionalProperties: false, required: ["shop"],
@@ -75,7 +82,8 @@ export class ShopActions {
       smallest_order: `₹${min_order} of items`,
       delivers_to: areas.map((a) => `pincodes starting ${a.pincode_prefix}`).join(", ") || "not stated",
       can_order_here: bound.endpoints.order === "direct",
-      items,
+      // Only what the agent needs to say or order: every field here is paid for in each later call.
+      items: items.map(({ category, available, ...item }) => (available ? item : { ...item, available: false })),
       as_of: catalog.as_of,
     };
   }

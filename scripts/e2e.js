@@ -53,6 +53,8 @@ const PLAN = [
   ["search", { consent: "decline" }, (r, s, n) => r.cards.length === 1 && shopCalls(s, n).length === 0 && r.reply.includes("did not allow") && r.panel.includes("✗ Your OK to contact it")],
   ["search", {}, (r, s, n) => r.cards.length === 1 && r.cards[0].includes("http://localhost:8090") && r.reply.includes("mango-totapuri") && r.panel.includes("✓ Ready to use") && r.panel.includes("order: direct") && shopCalls(s, n).every((q) => !q.cookie_sent && !q.authorization_sent)],
   ["search-by-name", {}, (r, s, n) => !r.cards.length && r.reply.includes("apple-shimla") && shopCalls(s, n).length <= 1],
+  ["search-by-part-of-name", {}, (r) => r.reply.includes("apple-shimla")],
+  ["search-ambiguous-name", {}, (r, s, n) => r.reply.includes("No shop") && shopCalls(s, n).length === 0],
   ["unknown-shop", {}, (r, s, n) => r.reply.includes("No shop") && shopCalls(s, n).length === 0],
   ["quote", {}, (r, s, n) => r.reply.includes('"total":550') && r.reply.includes("the shop's own quote") && shopCalls(s, n).some((q) => q.path === "/quote")],
   ["quote-out-of-area", {}, (r, s, n) => r.reply.includes("does not deliver") && !shopCalls(s, n).some((q) => q.path === "/quote")],
@@ -63,6 +65,8 @@ const PLAN = [
   ["order", { click: "decline" }, (r, s, n, o) => r.dialogs.length === 1 && s.orders.length === o && r.reply.includes("declined")],
   ["order", {}, (r, s, n, o) => r.dialogs.length === 1 && /Sent to \(origin\)\s+http:\/\/localhost:8090/.test(r.dialogs[0].details) && /Shared: phone\s+9000000000/.test(r.dialogs[0].details) && r.dialogs[0].details.includes("₹550 (the shop's own quote)") && s.orders.length === o + 1 && s.orders.at(-1).total === 550 && r.orders.includes(s.orders.at(-1).order_id)],
   ["order-pincode-in-address", {}, (r, s, n, o) => r.dialogs.length === 1 && /Shared: pincode\s+682001/.test(r.dialogs[0].details) && s.orders.length === o + 1 && s.orders.at(-1).total === 550],
+  // Three model calls must fit a free tier's 8,000 tokens a minute, at about 4.2 characters a token.
+  ["search-then-order", { newChat: true }, (r, s, n, o) => s.orders.length === o + 1 && s.model.sizes.slice(-3).reduce((sum, x) => sum + x.total, 0) < 30000],
   ["order-bulk", {}, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes("× ₹200") && s.orders.length === o + 1 && s.orders.at(-1).total === 1000],
   ["status-lookalike", {}, (r, s) => r.reply.includes("No order numbered") && s.orders.every((x) => r.reply.includes(x.order_id))],
   ["status", {}, (r, s) => s.orders.every((x) => r.reply.includes(x.order_id)) && r.reply.includes("received")],
@@ -97,5 +101,6 @@ export async function runAll() {
     const pass = r.finished && Boolean(check(r, s, before.shopLog.length, before.orders.length)) && !leaks;
     results.push({ name: `${name}${options.earlier ? " (dozen in an older message)" : ""}${options.consent === "decline" ? " (declined)" : ""}${options.click === "decline" ? " (don't order)" : ""}`, pass, ms: r.ms, ...(pass ? {} : { reply: r.reply.slice(0, 600), cards: r.cards, dialogs: r.dialogs, panel: r.panel.slice(0, 600), warnings: r.warnings }) });
   }
-  return { passed: results.filter((r) => r.pass).length, of: results.length, results, model: (await state()).model };
+  const { sizes, ...model } = (await state()).model;
+  return { passed: results.filter((r) => r.pass).length, of: results.length, results, model, lastCalls: sizes.slice(-3).map((x) => x.total) };
 }

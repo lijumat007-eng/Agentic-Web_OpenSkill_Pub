@@ -12,6 +12,10 @@ export const CASES = {
   "find": [call("website_find_shops", {}), report],
   "search": [call("website_find_shops", {}), call("website_shop_search", { shop: SHOP, query: "mango" }), report],
   "search-by-name": [call("website_shop_search", { shop: "Fresh Fruits Kochi" }), report],
+  "search-by-part-of-name": [call("website_shop_search", { shop: "Fresh Fruits", query: "apple" }), report],
+  "search-ambiguous-name": [call("website_shop_search", { shop: "fruit" }), report],
+  // The usual path to an order: look at the catalogue, order, report.
+  "search-then-order": [call("website_shop_search", { shop: SHOP }), call("website_shop_order", { shop: SHOP, items: BASKET, ...CONTACT }), report],
   "unknown-shop": [call("website_shop_search", { shop: "https://evil.example" }), report],
   "quote": [call("website_shop_quote", { shop: SHOP, items: BASKET, pincode: "682001" }), report],
   "quote-out-of-area": [call("website_shop_quote", { shop: SHOP, items: BASKET, pincode: "560001" }), report],
@@ -29,7 +33,8 @@ export const CASES = {
   "made-up-order": [say("Done! Your order FFK-9Q9Q9Q9Q is placed.")],
 };
 
-export const seen = { requests: 0, withAuthorization: 0, withCookie: 0 };
+// sizes: characters sent per call, to keep answers inside a free tier's tokens per minute.
+export const seen = { sizes: [], requests: 0, withAuthorization: 0, withCookie: 0 };
 
 function sse(res, delta, finish) {
   const chunk = (d, f = null) => `data: ${JSON.stringify({ id: "fake", model: "scripted-fake", choices: [{ index: 0, delta: d, finish_reason: f }] })}\n\n`;
@@ -42,6 +47,8 @@ export async function answer(req, res) {
   for await (const chunk of req) data += chunk;
   const { messages = [] } = JSON.parse(data);
   seen.requests++;
+  const { messages: m = [], tools = [] } = JSON.parse(data);
+  seen.sizes.push({ total: data.length, instructions: JSON.stringify(m.filter((x) => x.role === "system")).length, tools: Object.fromEntries(tools.map((t) => [t.function.name, JSON.stringify(t).length])) });
   if (req.headers.authorization) seen.withAuthorization++;
   if (req.headers.cookie) seen.withCookie++;
   const text = (m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content || ""));

@@ -97,3 +97,20 @@ Approved by the owner for this run. Groq's `openai/gpt-oss-120b` ran through the
 - `serve-local.mjs` started nothing when run directly from a folder with spaces in its name.
 
 **Not checked:** real Firestore, Cloud Build and Cloud Run; the `Dockerfile` (no Docker here).
+
+## 2026-12-19: smaller, fewer AI calls
+
+Groq's free tier allows about 8,000 tokens a minute, and multi-step answers went over it.
+
+- **Shops are named in the search tool's description**, so most questions no longer start with a `find_shops` call. Directories with more than 8 shops still use it.
+- **The optional CRUSE display widgets are off.** They were about 30% of every call. The order dialog, checks panel and order list are the page's own and are unchanged.
+- **The catalogue result leaves out fields the agent doesn't use.**
+- **Part of a shop's name is enough** ("Fresh Fruits") when only one listed shop matches.
+
+| | Before | After |
+|---|---|---|
+| First call | 12,110 characters | about 8,200 |
+| Price question | 3 calls, 39,000 characters | 2 calls, about 18,000 |
+| Search, order, report | 4 calls | 3 calls, 29,505 characters (about 7,000 tokens) |
+
+Measured with the scripted model. 22 of 22 browser cases and 25 of 25 offline tests pass. **Not yet checked with the real model**, whose choices decide how many calls a question takes.

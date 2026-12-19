@@ -36,14 +36,17 @@ export class Shops {
   }
 
   /**
-   * Find the directory entry the model meant: an exact origin, or an exact name.
+   * Find the directory entry the model meant: an exact origin, an exact name, or part of
+   * a name that only one shop has ("Fresh Fruits"). Only listed shops can ever match, and
+   * the visitor sees the shop's full name and origin before anything is sent.
    *
    * :raises Error: With the list of shops, when it matches none.
    */
   static async find(shop) {
     const all = await Shops.list();
     const wanted = String(shop || "").trim().toLowerCase().replace(/\/$/, "");
-    const entry = all.find((s) => s.origin === wanted || s.name.toLowerCase() === wanted);
+    const partly = wanted.length >= 4 ? all.filter((s) => s.name.toLowerCase().includes(wanted)) : [];
+    const entry = all.find((s) => s.origin === wanted || s.name.toLowerCase() === wanted) || (partly.length === 1 ? partly[0] : undefined);
     if (!entry) throw new Error(`No shop "${String(shop).slice(0, 60)}" in this site's directory. Call website_find_shops and pass a shop's origin exactly.`);
     return entry;
   }
