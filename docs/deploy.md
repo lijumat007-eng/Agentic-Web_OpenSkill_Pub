@@ -43,7 +43,7 @@ Google also uses **Cloud Storage** (a bucket for the uploaded source) and **Clou
 
 ## First-time setup
 
-The project already exists: `openskill-dev`, on the owner's account. Check that this is its **project id** and not only its name. Name the project in every command: the computer's default `gcloud` project belongs to something else.
+The project already exists. **Read-only check, 2026-12-19:** the id is `openskill-dev`, billing is on, it belongs to the owner's own organization, the owner is the only person with access, and none of the organization rules checked block a public service. None of the six services in the table was on yet. Name the project in every command: the computer's default `gcloud` project belongs to something else.
 
 ```powershell
 $P = "openskill-dev"; $R = "asia-south1"
@@ -97,19 +97,23 @@ gcloud iam service-accounts create site-runner --project $P
 gcloud projects add-iam-policy-binding $P --member "serviceAccount:shop-runner@$P.iam.gserviceaccount.com" --role roles/datastore.user --condition None
 ```
 
-5. 🌐 Let Cloud Build build the services.
+5. 🌐 Give the build step its own identity too. This organization turns off Google's automatic permissions for default identities.
 
 ```powershell
-$N = gcloud projects describe $P --format "value(projectNumber)"
+gcloud iam service-accounts create builder --project $P
 ```
 
 ```powershell
-gcloud projects add-iam-policy-binding $P --member "serviceAccount:$N-compute@developer.gserviceaccount.com" --role roles/run.builder --condition None
+gcloud projects add-iam-policy-binding $P --member "serviceAccount:builder@$P.iam.gserviceaccount.com" --role roles/run.builder --condition None
 ```
 
 ## Deploy
 
 Cloud Run addresses are known in advance, so the site and the shop can be told about each other before they exist.
+
+```powershell
+$N = gcloud projects describe $P --format "value(projectNumber)"
+```
 
 ```powershell
 $SHOP = "https://fresh-fruits-$N.$R.run.app"; $SITE = "https://openskill-agent-$N.$R.run.app"
@@ -122,11 +126,11 @@ node scripts/build.mjs --shop $SHOP
 🌐 The shop, then the site. These make both public:
 
 ```powershell
-gcloud run deploy fresh-fruits --source dist/shop --region $R --project $P --service-account "shop-runner@$P.iam.gserviceaccount.com" --set-env-vars "PUBLIC_ORIGIN=$SHOP,CALLERS=$SITE,FIRESTORE_PROJECT=$P" --max-instances 1 --allow-unauthenticated
+gcloud run deploy fresh-fruits --source dist/shop --region $R --project $P --service-account "shop-runner@$P.iam.gserviceaccount.com" --set-env-vars "PUBLIC_ORIGIN=$SHOP,CALLERS=$SITE,FIRESTORE_PROJECT=$P" --build-service-account "projects/$P/serviceAccounts/builder@$P.iam.gserviceaccount.com" --max-instances 1 --allow-unauthenticated
 ```
 
 ```powershell
-gcloud run deploy openskill-agent --source dist/site --region $R --project $P --service-account "site-runner@$P.iam.gserviceaccount.com" --max-instances 1 --allow-unauthenticated
+gcloud run deploy openskill-agent --source dist/site --region $R --project $P --service-account "site-runner@$P.iam.gserviceaccount.com" --build-service-account "projects/$P/serviceAccounts/builder@$P.iam.gserviceaccount.com" --max-instances 1 --allow-unauthenticated
 ```
 
 ## Check after deploying
