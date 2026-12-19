@@ -26,31 +26,54 @@ node scripts/dev.mjs --built
 
 Then open http://dev.localhost:8080 and run `(await import("/__dev/e2e.js")).runAll()` in the browser console. This uses the same files and servers as the real deploy.
 
+## Google services used
+
+| Service | API to turn on | Why | Used |
+|---|---|---|---|
+| Cloud Run | `run.googleapis.com` | Runs the site and the shop | Always |
+| Firestore | `firestore.googleapis.com` | Keeps demo orders for 2 days. The only Google API our own code calls | When someone orders or checks an order |
+| Cloud Build | `cloudbuild.googleapis.com` | Packs our files into a container | Only while deploying |
+| Artifact Registry | `artifactregistry.googleapis.com` | Stores the packed containers | Deploys and service starts |
+| IAM | `iam.googleapis.com` | One limited identity per service | Setup |
+| Resource Manager | `cloudresourcemanager.googleapis.com` | Sets what each identity may do | Setup |
+
+Google also uses **Cloud Storage** (a bucket for the uploaded source) and **Cloud Logging** (request and error logs, which include visitors' IP addresses) as part of these.
+
+**Not used by this deploy:** the Gemini API, Vertex AI, Secret Manager, Cloud SQL, virtual machines, load balancers, Firebase. The visitor's browser calls the AI provider directly with the visitor's own key. Phase 5's hosted demo would add the Gemini API and Secret Manager. The Phase 4 connector needs nothing new.
+
 ## First-time setup
 
-Use a **new project** on a **personal** account. Name the project in every command: the computer's default `gcloud` project belongs to something else. Pick a project id nobody else has used.
+The project already exists: `openskill-dev`, on the owner's account. Check that this is its **project id** and not only its name. Name the project in every command: the computer's default `gcloud` project belongs to something else.
 
 ```powershell
-$P = "openskill-web-CHANGE-ME"; $R = "asia-south1"
+$P = "openskill-dev"; $R = "asia-south1"
 ```
 
 ```powershell
 gcloud auth list
 ```
 
-1. 🌐 Create the project, then link billing to it in the Cloud Console and add a budget alert. An alert only sends email. It does not stop spending.
+1. 🌐 Read only: confirm the project id, that billing is on, and which services are already on.
 
 ```powershell
-gcloud projects create $P
+gcloud projects describe $P
 ```
-
-2. 🌐 Turn on the services.
 
 ```powershell
-gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com firestore.googleapis.com --project $P
+gcloud billing projects describe $P
 ```
 
-3. 🌐 Create the database, with automatic deletion of old orders.
+```powershell
+gcloud services list --enabled --project $P
+```
+
+2. 🌐 Turn on the services in the table. A budget alert only sends email. It does not stop spending.
+
+```powershell
+gcloud services enable run.googleapis.com firestore.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com --project $P
+```
+
+3. 🌐 Create the database, with automatic deletion of old orders. **Its location can't be changed later.**
 
 ```powershell
 gcloud firestore databases create --location $R --type firestore-native --project $P
