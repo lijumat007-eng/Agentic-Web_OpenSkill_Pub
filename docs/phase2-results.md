@@ -131,4 +131,4 @@ On the public page with real Groq, the owner got HTTP 429 and the message stoppe
 - **Longer limits, such as a daily one, still show the error at once.**
 - **Only AI requests are repeated**, never an order or any other request to a shop. The contest runtime is unchanged.
 
-35 of 35 offline tests and 24 of 24 browser cases pass on the built files with the scripted model. Not yet checked with the real Groq, and not yet on the public page.
+35 of 35 offline tests and 24 of 24 browser cases pass on the built files with the scripted model. On the public page since 2026-12-20 (second deploy). Not yet checked with the real Groq.
