@@ -125,7 +125,7 @@ $SHOP = "https://fresh-fruits-$N.$R.run.app"; $SITE = "https://openskill-agent-$
 node scripts/build.mjs --shop $SHOP
 ```
 
-To include Harbour Fruits, the second shop, add `--harbour https://harbour-fruits-$N.$R.run.app`. That also builds `dist/harbour`, which is deployed like the shop below, as service `harbour-fruits` with its own address as `PUBLIC_ORIGIN`. Not done yet.
+To include Harbour Fruits, the second shop, add `--harbour https://harbour-fruits-$N.$R.run.app`. That also builds `dist/harbour`, which is deployed like the shop below, as service `harbour-fruits` with its own address as `PUBLIC_ORIGIN`. Done 2026-12-20.
 
 Nila Fruits works the same way with `--nila https://nila-fruits-$N.$R.run.app`, `dist/nila` and service `nila-fruits`. It is never listed as a shop: the page only offers its address as an example under "For shop owners: test your shop". Shady Fruit has no build on purpose: a public page asking for a bank password could be reported as a scam.
 
@@ -173,3 +173,13 @@ gcloud run services delete openskill-agent --region $R --project $P
 - The real AI on the public page, so also the Dec 22 checkpoint question. The owner enters their own key.
 - **"Connect with Otari"** will not work on the hosted page: the page's address allowlist leaves Otari out. The button comes from the contest runtime. Hide it or allow it in Phase 5.
 - Cloud Run's own request log records visitors' IP addresses. Say so on the site's privacy note.
+
+**Fourth deploy of the assistant, 2026-12-20** (revision `openskill-agent-00004-g68`), with two new public shops: [Harbour Fruits](https://harbour-fruits-199289338663.asia-south1.run.app) (`harbour-fruits-00001-cvc`), in the directory, and [Nila Fruits](https://nila-fruits-199289338663.asia-south1.run.app) (`nila-fruits-00001-dwp`), only offered as an example to add. Both use `shop-runner`, the same Firestore database and at most 1 instance. Fresh Fruits was not redeployed. Checked live, without any AI:
+
+- All 60 site files match the build; private files give 404; the partner check passes.
+- All three shops pass the trust rules, refuse orders from another site (403) and can read their order store.
+- The comparison gives ₹550 and ₹565 for 2 kg apples and 1 dozen Nendran bananas, and ₹990 and ₹965 for 4 kg (Fresh Fruits, Harbour Fruits).
+- Nila Fruits is blocked until a visitor adds it, works for that visitor, and is blocked again when removed. `https://*.com`, a local address and an `http://` address are never unblocked.
+- No order was placed. Not tried online with a real model.
+
+To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00003-d5t=100 --region asia-south1 --project openskill-dev`, and delete the two shop services.

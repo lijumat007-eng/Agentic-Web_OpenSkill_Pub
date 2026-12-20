@@ -36,7 +36,7 @@ Tests, with the scripted model: 75 of 75 offline and 32 of 32 in the browser on 
 - **Problems found and fixed:** "apple" also matched "Pineapple"; the question about a shop that needs a review cut its reasons at 140 characters; two shops sharing a database could answer for each other's orders.
 - **Known limits:** the shops don't share one list of fruit kinds, so "apples" means each shop's cheapest matching kind, and the table names it. Splitting one basket over two shops is not offered.
 
-Tests, with the scripted model: 82 of 82 offline and 42 of 42 in the browser on the built files. A three-call order uses 29,859 of 30,000 characters. Not online, and not tried with a real model.
+Tests, with the scripted model: 82 of 82 offline and 42 of 42 in the browser on the built files. A three-call order uses 29,859 of 30,000 characters. Online since the same day (see deploy.md).
 
 ## 2026-12-20: adding a shop by address
 
@@ -47,7 +47,7 @@ Tests, with the scripted model: 82 of 82 offline and 42 of 42 in the browser on 
 - **Gap found and closed:** the address rule accepted `https://*.com`, which in an allowlist means every .com site. Only plain public names pass now, also for the directory.
 - **Known limits:** the server sees the addresses a visitor added (it stores nothing). Reloading clears the chat and the list of orders. The shop must be public, use HTTPS, send its contract with `Access-Control-Allow-Origin: *`, and list this site's address to take orders.
 
-Tests, with the scripted model: 89 of 89 offline and 45 of 45 in the browser on the built files. Not online, and not tried with a real model.
+Tests, with the scripted model: 89 of 89 offline and 45 of 45 in the browser on the built files. Online since the same day (see deploy.md).
 
 ## 2026-12-20: price comparison with a real model
 
