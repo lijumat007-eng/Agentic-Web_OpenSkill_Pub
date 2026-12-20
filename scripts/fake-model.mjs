@@ -23,8 +23,19 @@ export const CASES = {
   "harbour-order": [call("website_shop_order", { shop: "http://localhost:8093", items: [{ id: "shimla-apples", quantity: 4 }, { id: "nendran", quantity: 1 }], ...CONTACT }), report],
   "nila-order": [call("website_shop_order", { shop: "http://localhost:8094", items: [{ id: "farm-apples", quantity: 2 }, { id: "farm-nendran", quantity: 1 }], ...CONTACT }), report],
   "quote-wrong-unit": [call("website_shop_quote", { shop: SHOP, items: [{ id: "banana-nendran", quantity: 3, unit: "piece" }] }), report],
-  "find": [call("website_find_shops", {}), report],
-  "search": [call("website_find_shops", {}), call("website_shop_search", { shop: SHOP, query: "mango" }), report],
+  // The second agent. The [case:...] tag in the request picks the script price_finder follows.
+  "find": [call("price_finder", { request: "[case:finder-list] Which shops are there?" }), report],
+  "finder-list": [call("website_find_shops", {}), report],
+  "agent-compare": [call("price_finder", { request: "[case:finder-compare] 2 kg apples and 1 dozen Nendran bananas to 682001" }), report],
+  "finder-compare": [call("website_shop_quote", basket(2)), report],
+  "agent-compare-then-order": [call("price_finder", { request: "[case:finder-compare] 2 kg apples and 1 dozen Nendran bananas to 682001" }), call("website_shop_order", { shop: SHOP, items: BASKET, ...CONTACT }), report],
+  // A price_finder that was talked into ordering: it has no such tool.
+  "agent-finder-orders": [call("price_finder", { request: "[case:finder-orders] 2 kg apples" }), report],
+  "finder-orders": [call("website_shop_order", { shop: SHOP, items: BASKET, ...CONTACT }), report],
+  // A price_finder that calls the agent that called it.
+  "agent-finder-loops": [call("price_finder", { request: "[case:finder-loops] 2 kg apples" }), report],
+  "finder-loops": [call("shopping_agent", { request: "[case:agent-finder-loops] again" }), report],
+  "search": [call("website_shop_search", { shop: SHOP, query: "mango" }), report],
   "search-by-name": [call("website_shop_search", { shop: "Fresh Fruits Kochi" }), report],
   "search-by-part-of-name": [call("website_shop_search", { shop: "Fresh Fruits", query: "apple" }), report],
   "search-ambiguous-name": [call("website_shop_search", { shop: "fruit" }), report],

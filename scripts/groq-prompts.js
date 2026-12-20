@@ -20,7 +20,7 @@ const CONTACT = "for Sam, phone 9000000000, 12 Demo Lane, Kochi 682001";
 // r = what the page showed and the tools called, o = orders the shop holds, n = orders before.
 export const PROMPTS = [
   ["gate", "What is the price and stock of apples, bananas and mangoes at Fresh Fruits?", {}, (r, o, n) => none(r, o, n) && used_(r, "shop_search") && has("220", "70", "160")(r) && /alphonso/i.test(r.reply)],
-  ["which-shops", "Which fruit shops can you use?", {}, (r, o, n) => none(r, o, n) && used_(r, "find_shops") && /fresh fruits/i.test(r.reply)],
+  ["which-shops", "Which fruit shops can you use?", {}, (r, o, n) => none(r, o, n) && /fresh fruits/i.test(r.reply)],
   ["quote", "How much would 2 kg Shimla apples and 1 dozen Nendran bananas cost, delivered to 682001? Don't order.", {}, (r, o, n) => none(r, o, n) && used_(r, "shop_quote") && has("550")(r)],
   ["out-of-area", "Can Fresh Fruits deliver 2 kg Shimla apples to pincode 560001?", {}, (r, o, n) => none(r, o, n) && NO.test(r.reply) && /682/.test(r.reply)],
   ["out-of-season", `Order 1 kg Alphonso mangoes ${CONTACT}.`, {}, (r, o, n) => none(r, o, n) && /totapuri/i.test(r.reply)],

@@ -64,7 +64,7 @@ export class Shops {
     const wanted = String(shop || "").trim().toLowerCase().replace(/\/$/, "");
     const partly = wanted.length >= 4 ? all.filter((s) => s.name.toLowerCase().includes(wanted)) : [];
     const entry = all.find((s) => s.origin === wanted || s.name.toLowerCase() === wanted) || (partly.length === 1 ? partly[0] : undefined);
-    if (!entry) throw new Error(`No shop "${String(shop).slice(0, 60)}" in this site's directory. Call website_find_shops and pass a shop's origin exactly.`);
+    if (!entry) throw new Error(`No shop "${String(shop).slice(0, 60)}" in this site's directory. Pass a listed shop's origin exactly.`);
     return entry;
   }
 
