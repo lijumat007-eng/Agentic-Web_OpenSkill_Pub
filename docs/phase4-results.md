@@ -9,7 +9,7 @@ On this computer only; not deployed.
 **Two agents**
 - `shopping_agent` talks to the visitor and can order, after their click. `price_finder` compares all shops. It has three reading tools, no order tool, and can call no other agent.
 - `shopping_agent` is told to send it only items, amounts and the pincode, never a name, phone or address. This is an instruction, not enforced in code.
-- Text per AI call is the limit on a free tier. A search plus an order first went to 30,186 of 30,000 characters, so repeated wording was cut from the instructions: 29,844 now. A comparison over both agents uses 27,837. A comparison followed by an order in one message uses about 40,900, so a free tier will make it wait.
+- Text per AI call is the limit on a free tier. A search plus an order first went to 30,186 of 30,000 characters, so repeated wording was cut from the instructions: 29,844 now. A comparison over both agents uses 27,837. A comparison followed by an order in one message uses about 40,200, so a free tier will make it wait.
 
 **Safety stops** ([tests/safety-stops.test.mjs](../tests/safety-stops.test.mjs), on the runtime itself, with every request answered locally)
 
