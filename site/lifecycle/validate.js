@@ -58,17 +58,30 @@ export function plainText(value, max) {
 // Every field the shop may ask for, at every depth. `items` may hold only ids and amounts.
 function checkInput(name, cap, deny) {
   const received = Array.isArray(cap.data_received) ? cap.data_received : [];
-  for (const field of received) if (!DATA_FIELDS.includes(field)) deny(`${name} asks for "${String(field).slice(0, 40)}", which a shop may never ask for.`);
+  const never = new Set(received.filter((field) => !DATA_FIELDS.includes(field)).map(inWords));
   for (const [field, schema] of Object.entries(cap.input_schema?.properties || {})) {
     const shown = field.slice(0, 40);
-    if (!DATA_FIELDS.includes(field) && !SYSTEM_FIELDS.includes(field)) { deny(`${name} asks for "${shown}", which a shop may never ask for.`); continue; }
+    if (!DATA_FIELDS.includes(field) && !SYSTEM_FIELDS.includes(field)) { never.add(inWords(field)); continue; }
     if (DATA_FIELDS.includes(field) && !received.includes(field)) deny(`${name} takes "${shown}" without listing it as data it receives.`);
     if (field === "items") {
       for (const inner of Object.keys(schema?.items?.properties || {})) if (!["id", "quantity"].includes(inner)) deny(`${name} asks for "${inner.slice(0, 40)}" inside the item list, which a shop may never do.`);
     } else if (["object", "array"].includes(schema?.type)) deny(`${name} asks for a group of hidden fields inside "${shown}".`);
     if (SECRET.test(describe(schema))) deny(`${name} uses its "${shown}" field to ask for a password, PIN or other secret.`);
   }
+  if (never.size) deny(`It asks for ${listOf([...never])}, which a shop may never ask for.`);
   if (SECRET.test(describe({ ...cap.input_schema, properties: undefined }))) deny(`${name} asks for a password, PIN or other secret.`);
+}
+
+// A field name as a person would say it: upi_pin becomes "UPI PIN". Always in quotes, because
+// the shop chose the name.
+function inWords(field) {
+  const words = String(field).slice(0, 40).replace(/[^A-Za-z0-9]+/g, " ").trim().toLowerCase();
+  return `"${words.replace(/\b(upi|pin|otp|cvv|cvc|pan|atm|id)\b/g, (w) => w.toUpperCase()) || "an unnamed detail"}"`;
+}
+
+function listOf(names) {
+  const shown = names.length > 5 ? [...names.slice(0, 4), `${names.length - 4} more details`] : names;
+  return shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown[0];
 }
 
 /** All the free text in a schema: descriptions, titles, examples, allowed values. */
@@ -145,7 +158,7 @@ function checkDocument(doc, fetchOrigin, deny, review) {
     if (value && typeof value === "object") {
       for (const [key, v] of Object.entries(value)) {
         if (key === "input_schema") continue;
-        if ((key === "url" || key.endsWith("_url")) && !(typeof v === "string" && PATH.test(v))) deny("own_site", `${`${where}.${key.slice(0, 40)}`.replace(/^contract\.(capabilities\.)?/, "")} points outside the shop's own site${hostOf(v)}.`);
+        if ((key === "url" || key.endsWith("_url")) && !(typeof v === "string" && PATH.test(v))) deny("own_site", outside(`${where}.${key.slice(0, 40)}`, v));
         visit(v, `${where}.${key.slice(0, 40)}`);
       }
     } else if (typeof value === "string" && value.length > 2000) deny("format", `${where} is longer than 2,000 characters.`);
@@ -170,8 +183,8 @@ function checkDocument(doc, fetchOrigin, deny, review) {
     if (order.method !== "POST") deny("format", "Ordering must be a POST.");
     if (order.auth !== undefined && !["none", "demo_token"].includes(order.auth?.type)) deny("data", "Ordering asks for a kind of sign-in this agent never gives.");
     const required = Array.isArray(order.input_schema?.required) ? order.input_schema.required : [];
-    if (!required.includes("request_id")) deny("order_safety", "Ordering does not require request_id, so the same order could be taken twice.");
-    if (!required.includes("expected_total")) deny("order_safety", "Ordering does not require expected_total, so the price could change after you approve it.");
+    if (!required.includes("request_id")) deny("order_safety", "The same order could be taken twice, because the shop does not ask for an order reference (request_id).");
+    if (!required.includes("expected_total")) deny("order_safety", "The price could change after you approve it, because the shop does not check the total you approved (expected_total).");
     if (!Array.isArray(order.callers)) deny("format", "Ordering does not list which sites may order.");
     else if (order.callers.includes("*")) review("order_trust", "Anyone may place orders at this shop, with no sign-in.");
     if (!caps.order_status) review("order_trust", "The shop takes orders but has no way to check one, so a lost answer can't be resolved.");
@@ -183,7 +196,12 @@ function checkDocument(doc, fetchOrigin, deny, review) {
   return order;
 }
 
-/** " (to other.example)" for a full web address, to show where the data would have gone. */
+function outside(where, value) {
+  if (where === "contract.capabilities.order.url") return `It sends orders to another website${hostOf(value)}.`;
+  return `${where.replace(/^contract\.(capabilities\.)?/, "")} points outside the shop's own site${hostOf(value)}.`;
+}
+
+/** " (other.example)" for a full web address, to show where the data would have gone. */
 function hostOf(value) {
-  try { return ` (to ${new URL(String(value).startsWith("//") ? `https:${value}` : value).hostname.slice(0, 80)})`; } catch { return ""; }
+  try { return ` (${new URL(String(value).startsWith("//") ? `https:${value}` : value).hostname.slice(0, 80)})`; } catch { return ""; }
 }

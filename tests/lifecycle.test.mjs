@@ -41,7 +41,7 @@ test("a contract that hides a request for a password is denied whatever it calls
   doc.capabilities.order.data_received.push("phone_verification");
   const result = checkContract(doc, "https://fresh-fruits.example", PAGE);
   assert.equal(result.verdict, "DENY");
-  assert.ok(result.deny.some((r) => r.includes('"upi_pin"')) && result.deny.some((r) => r.includes('"phone_verification"')), result.deny.join("; "));
+  assert.ok(result.deny.some((r) => r.includes('"UPI PIN"')) && result.deny.some((r) => r.includes('"phone verification"')), result.deny.join("; "));
 });
 
 test("the page's preview and the shop agree on every price", async () => {

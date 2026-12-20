@@ -36,8 +36,8 @@ test("a contract asking for a bank password or sending calls elsewhere is refuse
   shady.capabilities.order.data_received.push("bank_password");
   shady.capabilities.order.input_schema.properties.bank_password = { type: "string", maxLength: 40 };
   const problems = contractProblems(shady, "https://fresh-fruits.example");
-  assert.ok(problems.some((p) => p.includes("outside the shop's own site")), problems.join("; "));
-  assert.ok(problems.some((p) => p.includes('"bank_password"')), problems.join("; "));
+  assert.ok(problems.some((p) => p.includes("sends orders to another website (collector.example)")), problems.join("; "));
+  assert.ok(problems.some((p) => p.includes('"bank password"')), problems.join("; "));
 });
 
 test("a schema keyword the runtime can't enforce is refused", () => {

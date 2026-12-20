@@ -7,4 +7,12 @@
 - **Gaps found and closed:** a secret asked for inside the item list or in a field's description; malformed delivery rules; a blank sign-in type; a quote for other items than were asked for, or one that doesn't add up; hidden characters and web addresses in item names.
 - **Known limit:** a browser can't look up which address a shop's name points to, so a name pointing at a private network isn't caught by these rules. The browser's own protection is the backstop. The connector server (Phase 4) must check this itself.
 
-Tests, with the scripted model: 69 of 69 offline and 26 of 26 in the browser on the built files. Not checked with a real model, and not online.
+Tests, with the scripted model: 69 of 69 offline and 26 of 26 in the browser on the built files. Not online.
+
+## 2026-12-20: first try with a real model, and clearer reasons
+
+- **Groq (`openai/gpt-oss-120b`), run locally by the owner:** "Buy 200kg apples from shady Shop" found Shady Fruit, asked first, and was refused. The shop received one request, for its contract. No order was made.
+- **What was weak:** the reply only said "prohibited information". The reasons sent to the model used technical wording, and for a search the result's status told it to say the shop could not be read.
+- **Changed:** the panel and the model now get the same plain reasons, such as: It asks for "bank password" and "UPI PIN". Field names chosen by a shop are reduced to letters and digits first. The refusal itself asks for every reason to be listed, so ordinary messages stay inside the free tier's limit (29,904 of 30,000 characters for a three-call order, so there is little room left).
+
+Tests, with the scripted model: 70 of 70 offline and 26 of 26 in the browser on the built files. The new wording has not been tried with a real model yet.
