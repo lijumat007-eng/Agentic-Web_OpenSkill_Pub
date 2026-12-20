@@ -118,6 +118,9 @@ const COMPARE = [
   ["compare-no-unit", {}, (r, s, n) => !r.cards.length && everyCall(s, n).length === 0 && r.reply.includes("ask them")],
   // One question for all, then one for the shop that needs a review. The unsafe shop stays out.
   ["compare", {}, (r, s, n) => r.cards.length === 2 && /needs your review/.test(r.cards[1]) && totals() === "Fresh Fruits Kochi ₹550 lowest, Corner Cart ₹550 lowest, Harbour Fruits Kochi ₹565" && table().others.includes("Shady Fruit: not used") && r.reply.includes("bank password") && shadyCalls(s, n).length === 1 && !everyCall(s, n).some((q) => q.path === "/order" && q.method === "POST")],
+  // As Groq did it: search every shop, then ask each one for a quote. Still one table.
+  ["compare-one-by-one", {}, (r) => r.reply.includes("565") && table().rows.length === 2 && totals() === "Fresh Fruits Kochi ₹550 lowest, Harbour Fruits Kochi ₹565" && table().others.includes("Shady Fruit: not used")],
+  ["quote", {}, () => table().rows.length === 2],
   // With more apples the other shop wins, although its delivery costs more.
   ["compare-more", {}, (r, s, n) => document.querySelector("#lifecycle-short").textContent === "(3 ready, 1 refused)" && !r.cards.length && totals() === "Harbour Fruits Kochi ₹965 lowest, Fresh Fruits Kochi ₹990, Corner Cart ₹990" && shadyCalls(s, n).length === 0],
   ["compare-more", { limit: 970 }, (r) => /spending limit of ₹970/.test(r.reply) && document.querySelectorAll("#compare .compare-blocked").length === 2],
@@ -129,13 +132,13 @@ const COMPARE = [
 
 /** Type an address into "Add a shop" as a visitor would. The page reloads when it is accepted. */
 export async function addShop(address) {
-  document.querySelector("#add-section").open = true;
+  for (const id of ["#add-section", "#add-own"]) document.querySelector(id).open = true;
   document.querySelector("#add-address").value = address;
   document.querySelector("#add-save").click();
   await wait(200);
   return document.querySelector("#add-note").textContent;
 }
-const row = (port) => document.querySelector(`#added-shops [data-origin="http://localhost:${port}"]`);
+const row = (port) => document.querySelector(`#known-shops [data-origin="http://localhost:${port}"]`);
 /** What the page says about an added shop, once it has been checked. */
 export async function addedShop(port) {
   for (let i = 0; i < 100 && (!row(port)?.dataset.state || row(port).dataset.state === "checking"); i++) await wait(50);

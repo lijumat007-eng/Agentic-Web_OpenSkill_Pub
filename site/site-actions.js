@@ -53,6 +53,8 @@ export class ShopActions {
   static onReceipt = () => {};
   // Shows a finished comparison on the page; set by site.js.
   static onCompare = () => {};
+  // Hears of each quote from one named shop, so the page can compare those too.
+  static onQuote = () => {};
 
   static registerActions(actions) {
     for (const action of [ShopActions.findAction(), ShopActions.searchAction(), ShopActions.quoteAction(), ShopActions.orderAction(), ShopActions.statusAction()]) {
@@ -116,7 +118,8 @@ export class ShopActions {
         return { ...shop, not_used: "The shop did not answer." };
       }
     }));
-    return { ok: true, shops: found, ...(left_out ? { note: `${left_out} more shops were not asked.` } : {}) };
+    const refused = found.some((s) => s.not_used) ? " Tell the visitor which shops were not used, and why." : "";
+    return { ok: true, shops: found, note: `To compare totals, call website_shop_quote once, without shop.${refused}${left_out ? ` ${left_out} more shops were not asked.` : ""}` };
   }
 
   /**
@@ -143,7 +146,7 @@ export class ShopActions {
     const offers = rows.filter((r) => r.total !== undefined).sort((a, b) => a.total - b.total);
     const result = { offers, others: rows.filter((r) => r.total === undefined) };
     ShopActions.onCompare({ asked: args.items, pincode: args.pincode, ...result });
-    return { ok: true, ...result, note: `${offers.length ? "Cheapest total first, delivery included. Say if the kinds differ." : "No shop can supply all of it."}${left_out ? ` ${left_out} more shops were not asked.` : ""}` };
+    return { ok: true, ...result, note: `${offers.length ? "Cheapest total first, delivery included. Say if the kinds differ, and which shops were not used and why." : "No shop can supply all of it."}${left_out ? ` ${left_out} more shops were not asked.` : ""}` };
   }
 
   static quoteAction() {
@@ -160,6 +163,8 @@ export class ShopActions {
         const priced = await ShopActions.price(args, { signal });
         if (!priced.ok) return priced;
         const overLimit = spendingLimit.problem(priced.total);
+        const { entry } = priced.bound;
+        ShopActions.onQuote({ shop: entry.name, origin: entry.origin, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...(priced.quote_id ? {} : { estimate: true }), ...(overLimit ? { cannot_be_ordered: overLimit } : {}) }, args.pincode);
         return { ok: true, lines: priced.lines, subtotal: priced.subtotal, delivery_fee: priced.delivery_fee, total: priced.total, priced_by: priced.priced_by, ...(priced.estimate_differs ? { note: `This page's own estimate was ₹${priced.estimate}.` } : {}), ...(overLimit ? { cannot_be_ordered: overLimit } : {}) };
       },
     };
@@ -229,7 +234,7 @@ export class ShopActions {
     const priced = await ShopActions.price(args, { force: true });
     if (!priced.ok) return { refusal: priced.reason };
     const overLimit = spendingLimit.problem(priced.total);
-    if (overLimit) return { overLimit, refusal: `Nothing was ordered. ${overLimit} Only the visitor can change the limit, on this page. Don't make the order smaller or split it yourself: tell them this and ask what they want.` };
+    if (overLimit) return { overLimit, refusal: `Nothing was ordered. ${overLimit} Only the visitor can change the limit, on this page. You can't place it anyway, so don't offer to, and don't make it smaller or split it yourself: tell them this and ask what they want.` };
     return { ...priced, request_id: crypto.randomUUID(), shared: Object.fromEntries(CONTACT_FIELDS.filter((f) => args[f] !== undefined).map((f) => [f, args[f]])) };
   }
 

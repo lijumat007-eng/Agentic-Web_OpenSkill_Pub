@@ -53,7 +53,7 @@ if (BUILT) {
   await build({ shop: SHOP, harbour: HARBOUR, out, local: true });
   const at = (name) => join(out, "site", "public", name);
   const change = async (name, f) => writeFile(at(name), f(await readFile(at(name), "utf8")));
-  await change("directory.json", () => JSON.stringify({ shops: DIRECTORY }));
+  await change("directory.json", () => JSON.stringify({ shops: DIRECTORY, try_shop: "http://localhost:8094" }));
   await change("agent-manifest.json", (t) => JSON.stringify({ ...JSON.parse(t), llm_router: FAKE_ROUTER }));
   await change("index.html", (t) => t.replace("connect-src 'self' ", `connect-src 'self' ${SHADY} ${CART} `));
   built = siteServer(join(out, "site", "public"), { allowLoopback: true });
@@ -149,7 +149,7 @@ async function handle(req, res) {
     body = JSON.stringify(manifest);
   }
   if (path === "/directory.json") {
-    body = JSON.stringify({ shops: DIRECTORY });
+    body = JSON.stringify({ shops: DIRECTORY, try_shop: "http://localhost:8094" });
   }
   if (path === "/" || path === "/index.html") {
     body = unblock(withAllowlist(body.toString("utf8"), [...DIRECTORY.map((s) => s.origin), ...AI]), readAdded(req.headers.cookie, { allowLoopback: true }));

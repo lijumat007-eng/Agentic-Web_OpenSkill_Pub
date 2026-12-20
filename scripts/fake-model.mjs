@@ -15,6 +15,7 @@ const basket = (kg) => ({ items: [{ id: "apples", quantity: kg, unit: "kg" }, { 
 export const CASES = {
   "compare": [call("website_shop_quote", basket(2)), report],
   "compare-more": [call("website_shop_quote", basket(4)), report],
+  "compare-one-by-one": [call("website_shop_search", {}), call("website_shop_quote", { shop: SHOP, items: [{ id: "apple-shimla", quantity: 2 }, { id: "banana-nendran", quantity: 1 }], pincode: "682001" }), call("website_shop_quote", { shop: "http://localhost:8093", items: [{ id: "shimla-apples", quantity: 2 }, { id: "nendran", quantity: 1 }], pincode: "682001" }), report],
   "compare-by-weight": [call("website_shop_quote", { items: [{ id: "banana", quantity: 5000, unit: "g" }] }), report],
   "compare-no-unit": [call("website_shop_quote", { items: [{ id: "banana", quantity: 3 }] }), report],
   "compare-search": [call("website_shop_search", { query: "apple" }), report],

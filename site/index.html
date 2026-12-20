@@ -22,12 +22,14 @@
       .fold summary h2 { display: inline; }
       .fold summary span { color: #59636e; }
       #add-controls { margin-top: 12px; }
-      #added-shops { list-style: none; padding: 0; }
-      #added-shops li { border-left: 3px solid #8c959f; margin: 12px 0; overflow-wrap: anywhere; padding-left: 10px; }
-      #added-shops li[data-state="ready"] { border-color: #2e7d32; }
-      #added-shops li[data-state="refused"] { border-color: #b3261e; }
-      #added-shops p { margin: 4px 0 8px; }
-      #added-shops button { background: #fff; border: 1px solid #8c959f; border-radius: 8px; color: #1f2328; cursor: pointer; font: inherit; margin-right: 8px; padding: 4px 12px; }
+      #known-shops { list-style: none; padding: 0; }
+      #known-shops li { border-left: 3px solid #8c959f; margin: 12px 0; overflow-wrap: anywhere; padding-left: 10px; }
+      #known-shops li[data-state="ready"] { border-color: #2e7d32; }
+      #known-shops li[data-state="refused"] { border-color: #b3261e; }
+      #known-shops a, #known-shops span { display: block; }
+      #known-shops span { color: #59636e; }
+      #known-shops p { margin: 4px 0 8px; }
+      #known-shops button { background: #fff; border: 1px solid #8c959f; border-radius: 8px; color: #1f2328; cursor: pointer; font: inherit; margin-right: 8px; padding: 4px 12px; }
       #limit-controls button, #add-controls button { background: #2e7d32; border: 1px solid #2e7d32; border-radius: 8px; color: #fff; cursor: pointer; font: inherit; padding: 8px 14px; }
       #limit-controls #limit-remove { background: #fff; color: #1f2328; border-color: #8c959f; }
       #limit-note:empty, #add-note:empty { display: none; }
@@ -86,15 +88,20 @@
         </section>
         <section aria-labelledby="add-heading">
           <details id="add-section" class="fold">
-          <summary><h2 id="add-heading">Add a shop</h2> <span id="add-count"></span></summary>
-          <div id="add-controls">
-            <label for="add-address">The shop's web address</label>
-            <input id="add-address" type="url" inputmode="url" maxlength="200" placeholder="https://shop.example" autocomplete="off" spellcheck="false" aria-describedby="add-note add-about">
-            <button id="add-save" type="button">Add and check</button>
-          </div>
-          <p id="add-note" role="alert"></p>
-          <ul id="added-shops"></ul>
-          <p id="add-about" class="assistant-note">Your agent reads the shop's contract and checks it before using the shop. The page reloads, so the chat and the list of orders start again. Only your browser remembers the shop.</p>
+          <summary><h2 id="add-heading">Shops your agent knows</h2> <span id="known-count"></span></summary>
+          <p class="assistant-note">Your agent picks from these by itself. You never have to choose a shop or know its address.</p>
+          <ul id="known-shops"></ul>
+          <details id="add-own" class="fold">
+            <summary>For shop owners: test your shop</summary>
+            <div id="add-controls">
+              <label for="add-address">Your shop's web address</label>
+              <input id="add-address" type="url" inputmode="url" maxlength="200" placeholder="https://shop.example" autocomplete="off" spellcheck="false" aria-describedby="add-note add-about">
+              <button id="add-save" type="button">Add and check</button>
+            </div>
+            <p id="add-note" role="alert"></p>
+            <p id="add-example" class="assistant-note" hidden></p>
+            <p id="add-about" class="assistant-note">The agent reads the shop's contract and checks it before using the shop. The page reloads, so the chat and the list of orders start again. Only this browser remembers the shop.</p>
+          </details>
           </details>
         </section>
         <section id="compare" aria-labelledby="compare-heading" hidden>

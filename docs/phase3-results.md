@@ -48,3 +48,14 @@ Tests, with the scripted model: 82 of 82 offline and 42 of 42 in the browser on 
 - **Known limits:** the server sees the addresses a visitor added (it stores nothing). Reloading clears the chat and the list of orders. The shop must be public, use HTTPS, send its contract with `Access-Control-Allow-Origin: *`, and list this site's address to take orders.
 
 Tests, with the scripted model: 89 of 89 offline and 45 of 45 in the browser on the built files. Not online, and not tried with a real model.
+
+## 2026-12-20: price comparison with a real model
+
+- **Groq (`openai/gpt-oss-120b`), run locally by the owner:** "Which shop is cheapest for 2 kg apples and 1 dozen Nendran bananas, delivered to 682001" gave the right answer, Fresh Fruits at ₹550 against Harbour Fruits at ₹565. One question covered three shops. Shady Fruit was refused. An order for ₹550 was blocked by the visitor's ₹100 limit. No order, key or cookie reached a shop.
+- **What was weak, and changed:**
+  - The model searched all shops and then asked each one for a quote, so the page's comparison table never appeared. Now the page also builds the table from separate quotes for the same amounts.
+  - It didn't say that Shady Fruit was left out. The results now ask for that.
+  - It offered to "place it anyway" over the limit, which the page would have refused. The refusal now says that isn't possible.
+- **Owner's decision:** a buyer can't be expected to know a shop's address; finding shops is the agent's job. The page now lists the shops the agent knows, with their addresses and check results, and the address box is only for shop owners testing their shop. How the agent finds new shops by itself is the next open question.
+
+Tests, with the scripted model: 89 of 89 offline and 46 of 46 in the browser on the built files. The three changes above have not been tried again with a real model.

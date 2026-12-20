@@ -30,7 +30,7 @@ export class AssistantMount {
     AssistantMount.watchLifecycle();
     AssistantMount.setUpFolds();
     AssistantMount.setUpLimit();
-    AssistantMount.setUpAddedShops();
+    AssistantMount.setUpShops();
     window.fetch = patientFetch(window.fetch.bind(window), AssistantMount.showWait);
     try {
       const { boot } = await import("./runtime/index.js");
@@ -47,6 +47,7 @@ export class AssistantMount {
       Shops.askToReview = AssistantMount.askToReview;
       ShopActions.onReceipt = AssistantMount.showReceipts;
       ShopActions.onCompare = AssistantMount.showComparison;
+      ShopActions.onQuote = AssistantMount.gatherQuotes;
       AssistantMount.watchReplies();
       AssistantMount.checkJustAdded();
       const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
@@ -287,7 +288,7 @@ export class AssistantMount {
    * The browser blocks every address that wasn't in the page when it loaded, so a new one
    * needs a reload: the server then sends the page with that address unblocked.
    */
-  static setUpAddedShops() {
+  static setUpShops() {
     const input = document.querySelector("#add-address");
     const note = document.querySelector("#add-note");
     const read = () => readAdded(document.cookie, { allowLoopback: DEV });
@@ -315,39 +316,52 @@ export class AssistantMount {
     };
     document.querySelector("#add-save").addEventListener("click", add);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
-    events.addEventListener("settled", ({ detail }) => AssistantMount.showAdded(detail));
-    const count = read().length;
-    document.querySelector("#add-count").textContent = count ? `(${count} added)` : "";
-    const list = document.querySelector("#added-shops");
-    for (const origin of read()) {
-      const row = document.createElement("li");
-      row.dataset.origin = origin;
-      const name = document.createElement("strong");
-      name.textContent = new URL(origin).host;
+    events.addEventListener("settled", ({ detail }) => AssistantMount.showChecked(detail));
+    const button = (text, label, click) => {
+      const element = document.createElement("button");
+      element.type = "button";
+      element.textContent = text;
+      element.setAttribute("aria-label", label);
+      element.addEventListener("click", click);
+      return element;
+    };
+    const row = ({ name, origin, area, added }) => {
+      const item = document.createElement("li");
+      item.dataset.origin = origin;
+      const title = document.createElement("strong");
+      title.textContent = name;
+      const address = document.createElement("a");
+      address.href = origin;
+      address.target = "_blank";
+      address.rel = "noopener noreferrer";
+      address.textContent = origin;
+      const where = document.createElement("span");
+      where.textContent = added ? "Added by you" : area;
       const result = document.createElement("p");
       result.setAttribute("role", "status");
       result.textContent = "Not checked yet on this visit.";
-      const again = document.createElement("button");
-      again.type = "button";
-      again.textContent = "Check now";
-      again.setAttribute("aria-label", `Check ${name.textContent} now`);
-      again.addEventListener("click", () => AssistantMount.checkAdded(origin));
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.textContent = "Remove";
-      remove.setAttribute("aria-label", `Remove ${name.textContent}`);
-      remove.addEventListener("click", () => {
-        if (busy()) return refuse("Wait until the assistant has answered, then remove the shop. The page has to reload.");
-        save(read().filter((o) => o !== origin));
-        location.reload();
-      });
-      row.append(name, result, again, remove);
-      list.append(row);
-    }
+      item.append(title, address, where, result);
+      if (added) {
+        item.append(button("Check now", `Check ${name} now`, () => AssistantMount.checkAdded(origin)), button("Remove", `Remove ${name}`, () => {
+          if (busy()) return refuse("Wait until the assistant has answered, then remove the shop. The page has to reload.");
+          save(read().filter((o) => o !== origin));
+          location.reload();
+        }));
+      }
+      return item;
+    };
+    AssistantMount.shopsListed = Shops.list().catch(() => []).then((shops) => {
+      document.querySelector("#known-count").textContent = `(${shops.length})`;
+      document.querySelector("#known-shops").append(...shops.map(row));
+      const example = document.querySelector("#add-example");
+      example.hidden = !Shops.example;
+      if (Shops.example) example.textContent = `No shop of your own? Try this demo shop, which your agent doesn't know yet: ${Shops.example}`;
+    });
   }
 
   /** After the reload that "Add and check" caused: read and check that shop straight away. */
-  static checkJustAdded() {
+  static async checkJustAdded() {
+    await AssistantMount.shopsListed;
     let origin = null;
     try {
       origin = sessionStorage.getItem(CHECK_KEY);
@@ -357,18 +371,19 @@ export class AssistantMount {
   }
 
   static checkAdded(origin) {
-    const row = document.querySelector(`#added-shops [data-origin="${CSS.escape(origin)}"]`);
+    const row = document.querySelector(`#known-shops [data-origin="${CSS.escape(origin)}"]`);
     row.dataset.state = "checking";
     row.querySelector("p").textContent = "Reading its contract and checking it. If there is a question in the chat, answer it there.";
     row.querySelector("button").disabled = true;
-    Shops.check(origin).catch(() => {}); // showAdded() says how it went
+    Shops.check(origin).catch(() => {}); // showChecked() says how it went
   }
 
-  /** Say in plain words whether the agent will use an added shop, or what the shop must fix. */
-  static showAdded({ origin, bound, error }) {
-    const row = document.querySelector(`#added-shops [data-origin="${CSS.escape(origin)}"]`);
+  /** Say in plain words whether the agent will use a shop, or what the shop must fix. */
+  static showChecked({ origin, bound, error }) {
+    const row = document.querySelector(`#known-shops [data-origin="${CSS.escape(origin)}"]`);
     if (!row) return;
-    row.querySelector("button").disabled = false;
+    const check = row.querySelector("button");
+    if (check) check.disabled = false;
     const say = (state, text) => {
       row.dataset.state = state;
       row.querySelector("p").textContent = text;
@@ -381,9 +396,34 @@ export class AssistantMount {
             : " It doesn't take orders from agents."}`);
     }
     if (error.step === "consent") return say("", "Not checked yet on this visit.");
+    row.querySelector("a").removeAttribute("href"); // no easy way into a shop that was refused
     say("refused", `✗ Not used. ${error.step === "contract"
       ? `Nothing readable at ${origin}/.well-known/openskill-shop.json. The shop must be online, publish its contract there, and send it with the header Access-Control-Allow-Origin: *`
       : (error.reasons || [error.message]).join(" ")}`);
+  }
+
+  static gathered = { message: null, offers: new Map() };
+
+  /**
+   * Models may ask each shop for a quote instead of comparing in one call. Two or more
+   * quotes for the same amounts, for one message, are a comparison too, so show it.
+   */
+  static gatherQuotes(offer, pincode) {
+    const message = AssistantMount.currentMessage();
+    const amounts = (o) => o.lines.map((l) => `${l.quantity} ${l.unit}`).sort().join();
+    const { gathered } = AssistantMount;
+    if (gathered.message !== message || [...gathered.offers.values()].some((o) => amounts(o) !== amounts(offer))) {
+      AssistantMount.gathered = { message, offers: new Map() };
+    }
+    const { offers } = AssistantMount.gathered;
+    offers.set(offer.origin, offer);
+    if (offers.size < 2) return;
+    AssistantMount.showComparison({
+      asked: offer.lines.map((l) => ({ quantity: l.quantity, unit: l.unit, id: l.name })),
+      pincode,
+      offers: [...offers.values()].sort((a, b) => a.total - b.total),
+      others: Shops.directory.filter((s) => Shops.refused.has(s.origin)).map((s) => ({ shop: s.name })),
+    });
   }
 
   /** The last price comparison, from the shops' own quotes. The model can't write here. */
