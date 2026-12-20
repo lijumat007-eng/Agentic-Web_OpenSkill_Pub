@@ -127,6 +127,8 @@ node scripts/build.mjs --shop $SHOP
 
 To include Harbour Fruits, the second shop, add `--harbour https://harbour-fruits-$N.$R.run.app`. That also builds `dist/harbour`, which is deployed like the shop below, as service `harbour-fruits` with its own address as `PUBLIC_ORIGIN`. Not done yet.
 
+Nila Fruits works the same way with `--nila https://nila-fruits-$N.$R.run.app`, `dist/nila` and service `nila-fruits`. It is never listed as a shop: the page only offers its address as an example under "For shop owners: test your shop". Shady Fruit has no build on purpose: a public page asking for a bank password could be reported as a scam.
+
 Since 2026-12-20 each shop's records carry its order prefix. After the next deploy of `fresh-fruits`, demo orders placed before it can no longer be looked up.
 
 🌐 The shop, then the site. These make both public:

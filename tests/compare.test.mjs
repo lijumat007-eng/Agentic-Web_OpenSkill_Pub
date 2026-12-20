@@ -1,7 +1,7 @@
 // Comparing shops: which of a shop's items match what was asked, and what the basket costs.
 // Offline. Run: node --test tests/
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -77,12 +77,18 @@ test("two shops sharing a database never see each other's orders", async () => {
   assert.equal((await send(freshFruits, `/order-status?order_id=${first.order_id}`)).total, 480);
 });
 
-test("the build makes the second shop from its own two data files", async () => {
+test("the build makes the other shops from their own two data files", async () => {
   const out = await mkdtemp(join(tmpdir(), "openskill-"));
   try {
-    await build({ shop: "https://fresh.example", harbour: "https://harbour.example", out });
+    await build({ shop: "https://fresh.example", harbour: "https://harbour.example", nila: "https://nila.example", out });
     const { default: built } = await import(pathToFileURL(join(out, "harbour", "worker.js")).href);
     assert.deepEqual((await read(built, "/.well-known/openskill-shop.json")).shop.name, "Harbour Fruits Kochi");
+    const { default: nila } = await import(pathToFileURL(join(out, "nila", "worker.js")).href);
+    assert.equal((await read(nila, "/.well-known/openskill-shop.json")).shop.name, "Nila Fruits");
+    // Nila is offered as an example, but is not a listed shop and stays blocked until added.
+    const directory = JSON.parse(await readFile(join(out, "site", "public", "directory.json"), "utf8"));
+    assert.deepEqual([directory.shops.map((s) => s.origin), directory.try_shop], [["https://fresh.example", "https://harbour.example"], "https://nila.example"]);
+    assert.doesNotMatch(await readFile(join(out, "site", "public", "index.html"), "utf8"), /nila/);
     assert.deepEqual((await readdir(join(out, "harbour"))).sort(), (await readdir(join(out, "shop"))).sort());
   } finally {
     await rm(out, { recursive: true, force: true });

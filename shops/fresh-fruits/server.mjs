@@ -1,4 +1,4 @@
-// Runs the Fresh Fruits shop on Google Cloud Run. Settings (environment variables):
+// Runs a demo shop on Google Cloud Run. Settings (environment variables):
 //   PUBLIC_ORIGIN      this shop's own address, e.g. https://fresh-fruits-123.asia-south1.run.app
 //   CALLERS            agent sites allowed to order, comma-separated
 //   FIRESTORE_PROJECT  project whose Firestore keeps the orders
@@ -78,5 +78,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!value) throw new Error(`${name} is not set.`);
   }
   const db = firestoreStore({ project: FIRESTORE_PROJECT, keepSeconds: KEEP_SECONDS });
-  shopServer({ origin: PUBLIC_ORIGIN, callers: CALLERS, db }).listen(Number(PORT), () => console.log(`Fresh Fruits on ${PUBLIC_ORIGIN}`));
+  shopServer({ origin: PUBLIC_ORIGIN, callers: CALLERS, db }).listen(Number(PORT), () => console.log(`Shop on ${PUBLIC_ORIGIN}`));
 }

@@ -1,6 +1,7 @@
-// Builds the folders that get uploaded: dist/site, dist/shop and, with --harbour, dist/harbour. Only what is copied
-// here ever leaves the repo, so notes and drafts can't be uploaded by mistake.
-//   node scripts/build.mjs --shop https://fresh-fruits-123.asia-south1.run.app [--harbour https://...]
+// Builds the folders that get uploaded: dist/site, dist/shop and, when their addresses are
+// given, dist/harbour and dist/nila. Only what is copied here ever leaves the repo, so notes
+// and drafts can't be uploaded by mistake.
+//   node scripts/build.mjs --shop https://fresh-fruits-123.asia-south1.run.app [--harbour https://...] [--nila https://...]
 // It calls nothing on the internet.
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, extname, join } from "node:path";
@@ -17,11 +18,13 @@ const SHOP_DATA = ["shop.json", "catalog.json"];
  *
  * :param shop: The shop's public origin.
  * :param harbour: Harbour Fruits' public origin. Without it, that shop is left out.
+ * :param nila: Nila Fruits' public origin. Not listed as a shop: the page offers it as an
+ *   example for the "test your shop" box.
  * :param out: Where to write; emptied first.
  * :param local: Allow loopback addresses, for tests on this computer.
  */
-export async function build({ shop, harbour, out = join(ROOT, "dist"), local = false }) {
-  for (const [option, origin] of Object.entries({ shop, ...(harbour ? { harbour } : {}) })) {
+export async function build({ shop, harbour, nila, out = join(ROOT, "dist"), local = false }) {
+  for (const [option, origin] of Object.entries({ shop, ...(harbour ? { harbour } : {}), ...(nila ? { nila } : {}) })) {
     const problem = addressProblem(origin, { allowLoopback: local });
     if (problem) throw new Error(`--${option}: ${problem}`);
   }
@@ -35,13 +38,14 @@ export async function build({ shop, harbour, out = join(ROOT, "dist"), local = f
     { name: "Fresh Fruits Kochi", origin: shop, area: "Kochi, pincodes 682xxx", about: "Mixed fruit shop (demo)." },
     ...(harbour ? [{ name: "Harbour Fruits Kochi", origin: harbour, area: "Kochi, pincodes 682xxx", about: "Fruit market stall (demo)." }] : []),
   ];
+  if (nila) directory.try_shop = nila;
   await writeFile(join(pages, "directory.json"), JSON.stringify(directory, null, 2) + "\n");
   const index = join(pages, "index.html");
   await writeFile(index, withAllowlist(await readFile(index, "utf8"), [...directory.shops.map((s) => s.origin), ...AI_PROVIDERS]));
   await cp(join(ROOT, "hosting", "site-server.mjs"), join(out, "site", "server.mjs"));
 
   // Every shop runs the same code with its own two data files.
-  const shops = { shop: "fresh-fruits", ...(harbour ? { harbour: "harbour-fruits" } : {}) };
+  const shops = { shop: "fresh-fruits", ...(harbour ? { harbour: "harbour-fruits" } : {}), ...(nila ? { nila: "nila-fruits" } : {}) };
   for (const [folder, source] of Object.entries(shops)) {
     await mkdir(join(out, folder), { recursive: true });
     for (const file of SHOP_FILES) await cp(join(ROOT, "shops", "fresh-fruits", file), join(out, folder, file));
@@ -56,8 +60,8 @@ export async function build({ shop, harbour, out = join(ROOT, "dist"), local = f
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const option = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
-  const [shop, harbour] = [option("--shop"), option("--harbour")];
+  const [shop, harbour, nila] = [option("--shop"), option("--harbour"), option("--nila")];
   if (!shop) throw new Error("Give the shop's address: --shop https://...");
-  await build({ shop, harbour });
-  console.log(`Built dist/site, dist/shop${harbour ? " and dist/harbour" : ""}.`);
+  await build({ shop, harbour, nila });
+  console.log(`Built dist/site, dist/shop${harbour ? ", dist/harbour" : ""}${nila ? ", dist/nila" : ""}.`);
 }
