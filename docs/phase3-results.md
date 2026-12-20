@@ -24,4 +24,4 @@ Tests, with the scripted model: 70 of 70 offline and 26 of 26 in the browser on 
 - **It fails safe:** a saved limit that can't be read blocks every order, and an amount that can't be used leaves the old limit in place.
 - **Known limits:** it covers each order on its own, so several approved orders can add up to more. The order dialog still appears every time. It is kept in this browser only.
 
-Tests, with the scripted model: 75 of 75 offline and 32 of 32 in the browser on the built files. Not tried with a real model, and not online.
+Tests, with the scripted model: 75 of 75 offline and 32 of 32 in the browser on the built files. Online since the same day (see deploy.md). Not tried with a real model.

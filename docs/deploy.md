@@ -160,6 +160,8 @@ gcloud run services delete openskill-agent --region $R --project $P
 - `/seller` (the order desk) is 404 online. So are server files and test tools.
 - The contest's partner check passes on `/personal_shopper`.
 
+**Third deploy of the assistant, 2026-12-20** (revision `openskill-agent-00003-d5t`; the shop was not redeployed): the eight named trust rules, exact refusal reasons and the spending limit. All 59 live files match the build. On the live page, without an AI: the shop passed all eight rules, a ₹550 order was blocked by a ₹500 limit, and with a ₹600 limit the order box opened and was declined. No order was placed. The partner check passes. Shady Fruit is not online.
+
 ## Not checked yet
 
 - The real AI on the public page, so also the Dec 22 checkpoint question. The owner enters their own key.
