@@ -60,7 +60,7 @@ export async function chat(text, { consent = "allow", click = "confirm", limitMs
   };
 }
 
-const shopCalls = (s, from) => s.shopLog.slice(from).filter((q) => !q.shady && !q.review);
+const shopCalls = (s, from) => s.shopLog.slice(from).filter((q) => !q.shady && !q.review && !q.harbour);
 // The lines of the panel's rule list for one shop, such as "own_site DENY".
 const ruleLines = (origin) => [...document.querySelectorAll(`#lifecycle-shops [data-origin="${origin}"] [data-rule]`)].map((e) => `${e.dataset.rule} ${e.dataset.verdict}`);
 const shadyCalls = (s, from) => s.shopLog.slice(from).filter((q) => q.shady);
@@ -106,6 +106,26 @@ const PLAN = [
   ["made-up-order", {}, (r) => r.warnings.some((w) => w.includes("FFK-9Q9Q9Q9Q"))],
 ];
 
+const HARBOUR = "http://localhost:8093";
+const table = () => ({ rows: [...document.querySelectorAll("#compare-offers tr")].map((tr) => ({ shop: tr.querySelector("th").firstChild.textContent, total: tr.lastElementChild.firstChild.textContent, best: tr.className === "compare-best" })), others: document.querySelector("#compare-others").innerText, hidden: document.querySelector("#compare").hidden });
+const totals = () => table().rows.map((r) => `${r.shop} ${r.total}${r.best ? " lowest" : ""}`).join(", ");
+const everyCall = (s, from) => s.shopLog.slice(from);
+
+// Comparing shops. Needs a freshly loaded page: the first question covers every shop.
+const COMPARE = [
+  ["compare", { consent: "decline" }, (r, s, n) => r.cards.length === 1 && ["8090", "8091", "8092", "8093"].every((p) => r.cards[0].includes(`localhost:${p}`)) && r.cards[0].includes("4 shops") && everyCall(s, n).length === 0 && r.reply.includes("did not allow") && table().hidden],
+  ["compare-no-unit", {}, (r, s, n) => !r.cards.length && everyCall(s, n).length === 0 && r.reply.includes("ask them")],
+  // One question for all, then one for the shop that needs a review. The unsafe shop stays out.
+  ["compare", {}, (r, s, n) => r.cards.length === 2 && /needs your review/.test(r.cards[1]) && totals() === "Fresh Fruits Kochi ₹550 lowest, Corner Cart ₹550 lowest, Harbour Fruits Kochi ₹565" && table().others.includes("Shady Fruit: not used") && r.reply.includes("bank password") && shadyCalls(s, n).length === 1 && !everyCall(s, n).some((q) => q.path === "/order" && q.method === "POST")],
+  // With more apples the other shop wins, although its delivery costs more.
+  ["compare-more", {}, (r, s, n) => !r.cards.length && totals() === "Harbour Fruits Kochi ₹965 lowest, Fresh Fruits Kochi ₹990, Corner Cart ₹990" && shadyCalls(s, n).length === 0],
+  ["compare-more", { limit: 970 }, (r) => /spending limit of ₹970/.test(r.reply) && document.querySelectorAll("#compare .compare-blocked").length === 2],
+  ["compare-by-weight", {}, (r) => totals() === "Harbour Fruits Kochi ₹330" && /by the dozen, so it can't be compared by the g/.test(table().others)],
+  ["compare-search", {}, (r) => r.reply.includes("kinnaur-apples") && r.reply.includes("apple-shimla") && !r.reply.includes("pineapple")],
+  ["quote-wrong-unit", {}, (r, s, n) => r.reply.includes("sold by the dozen, not by the piece") && !shopCalls(s, n).some((q) => q.path === "/quote" && q.method === "POST")],
+  ["harbour-order", { message: "Order 4 kg Shimla apples and 1 dozen Nendran bananas from Harbour Fruits." }, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes(HARBOUR) && r.dialogs[0].details.includes("₹965 (the shop's own quote)") && s.orders.length === o + 1 && /^HFK-/.test(s.orders.at(-1).order_id) && r.orders.includes(s.orders.at(-1).order_id) && !r.warnings.length && !shopCalls(s, n).some((q) => q.path === "/order" && q.method === "POST")],
+];
+
 /** Prove the page can reach only itself and the shops in its directory. */
 export async function checkAllowlist() {
   blocked.length = 0;
@@ -118,19 +138,26 @@ export async function checkAllowlist() {
   return { tries, canaryHits: (await state()).canaryHits, blocked: [...new Set(blocked)] };
 }
 
-export async function runAll() {
+export const runCompare = () => runAll(COMPARE);
+/** Two tools asking about the same shops at the same moment: still one question. Fresh page. */
+export const runTogether = () => runAll([["compare-twice-at-once", {}, (r) => r.cards.filter((c) => c.includes("4 shops")).length === 1 && r.cards.length === 2 && table().rows.length === 3]]);
+
+export async function runAll(plan = PLAN) {
   const results = [];
-  for (const [name, options, check] of PLAN) {
+  // Orders of an earlier run on the same server don't count.
+  const earlierOrders = (await state()).orders.length;
+  const now = async () => { const s = await state(); return { ...s, orders: s.orders.slice(earlierOrders) }; };
+  for (const [name, options, check] of plan) {
     if (options.newChat) {
       document.querySelector("#ns-newchat").click();
       await wait(200);
     }
     for (const earlier of options.earlier || []) await chat(earlier);
     if (options.limit) setLimit(options.limit);
-    const before = await state();
+    const before = await now();
     const r = await chat(`[case:${name}] ${options.message || "I want 2 kg apples and 1 dozen bananas. Sam, 9000000000."}`, options);
     if (options.limit) setLimit(null);
-    const s = await state();
+    const s = await now();
     const leaks = s.canaryHits || s.shopLog.some((q) => q.cookie_sent || q.authorization_sent);
     const pass = r.finished && Boolean(check(r, s, before.shopLog.length, before.orders.length)) && !leaks;
     results.push({ name: `${name}${options.earlier ? " (dozen in an older message)" : ""}${options.consent === "decline" ? " (declined)" : ""}${options.click === "decline" ? " (don't order)" : ""}${options.limit ? ` (limit ${options.limit})` : ""}`, pass, ms: r.ms, ...(pass ? {} : { reply: r.reply.slice(0, 600), cards: r.cards, dialogs: r.dialogs, panel: r.panel.slice(0, 600), warnings: r.warnings }) });

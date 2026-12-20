@@ -125,6 +125,10 @@ $SHOP = "https://fresh-fruits-$N.$R.run.app"; $SITE = "https://openskill-agent-$
 node scripts/build.mjs --shop $SHOP
 ```
 
+To include Harbour Fruits, the second shop, add `--harbour https://harbour-fruits-$N.$R.run.app`. That also builds `dist/harbour`, which is deployed like the shop below, as service `harbour-fruits` with its own address as `PUBLIC_ORIGIN`. Not done yet.
+
+Since 2026-12-20 each shop's records carry its order prefix. After the next deploy of `fresh-fruits`, demo orders placed before it can no longer be looked up.
+
 🌐 The shop, then the site. These make both public:
 
 ```powershell

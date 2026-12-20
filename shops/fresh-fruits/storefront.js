@@ -54,7 +54,7 @@ const PAGE_STYLE = `
 .order li{margin-bottom:8px}
 .say{background:var(--ground);border-radius:10px;padding:14px 16px;font-size:17px}`;
 
-function card(item, names) {
+function card(item, names, pictures = {}) {
   const bulk = item.tiers?.[0];
   const swaps = (item.substitutes || []).map((id) => names.get(id)).filter(Boolean);
   const stock = !item.available
@@ -62,7 +62,7 @@ function card(item, names) {
     : item.stock <= 10
       ? `<p class="low">Only ${esc(amount(item.stock, item.unit))} left</p>`
       : `<p class="stock">${esc(amount(item.stock, item.unit))} in stock</p>`;
-  return `<li${item.available ? "" : ' class="off"'}>${art(item.id)}<h3>${esc(item.name)}</h3>
+  return `<li${item.available ? "" : ' class="off"'}>${art(pictures[item.id] || item.id)}<h3>${esc(item.name)}</h3>
 <span class="tag">${rupees(item.price)} <small>per ${esc(item.unit)}</small></span>
 ${bulk ? `<p><strong>${rupees(bulk.price)} per ${esc(item.unit)}</strong> from ${esc(amount(bulk.min_quantity, item.unit))}</p>` : ""}${stock}</li>`;
 }
@@ -70,20 +70,21 @@ ${bulk ? `<p><strong>${rupees(bulk.price)} per ${esc(item.unit)}</strong> from $
 /**
  * The shop's front page.
  *
+ * :param shop: shop.json: the name, delivery rules and page texts. Our own file, not input.
  * :param items: Catalogue items, as agents get them.
- * :param delivery: The contract's delivery rules.
  * :param desk: Show a link to the order desk (only when the shop runs on this computer).
  * :return: HTML.
  */
-export function storefront(items, delivery, { desk = false } = {}) {
+export function storefront({ name, delivery, page = {} }, items, { desk = false } = {}) {
+  const colors = Object.entries(page.colors || {}).map(([key, value]) => `--${key}:${value}`).join(";");
   const names = new Map(items.map((i) => [i.id, i.name]));
   const shelf = [...items].sort((a, b) => Number(b.available) - Number(a.available));
   const areas = delivery.areas.map((a) => a.pincode_prefix).join(", ");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fresh Fruits Kochi</title><meta name="description" content="Fruit delivered across Kochi. A demo shop."><style>${STYLE}${PAGE_STYLE}</style></head>
+<title>${esc(name)}</title><meta name="description" content="Fruit delivered across Kochi. A demo shop."><style>${STYLE}${PAGE_STYLE}${colors ? `:root{${colors}}` : ""}</style></head>
 <body><div class="demo">Demo shop. Nothing is charged and nothing is delivered.</div>
-<header class="sign"><div class="wrap"><div><h1 class="name">Fresh Fruits Kochi</h1><p><span lang="ml">പഴങ്ങൾ</span> &nbsp;Fruit by the kilo, the dozen and the piece</p></div>
+<header class="sign"><div class="wrap"><div><h1 class="name">${esc(name)}</h1><p><span lang="ml">പഴങ്ങൾ</span> &nbsp;${esc(page.tagline || "Fresh fruit, delivered")}</p></div>
 <nav aria-label="Shop"><a href="#fruit">Fruit</a><a href="#order">How to order</a>${desk ? '<a href="/seller">Order desk</a>' : ""}</nav></div></header><div class="awning"></div>
 <main class="wrap"><dl class="facts">
 <div><dt>Delivery</dt><dd>${rupees(delivery.fee)}, free from ${rupees(delivery.free_over)}</dd></div>
@@ -91,9 +92,9 @@ export function storefront(items, delivery, { desk = false } = {}) {
 <div><dt>Smallest order</dt><dd>${rupees(delivery.min_order)} of fruit</dd></div>
 <div><dt>When to order</dt><dd>${esc(delivery.lead_time_hours)} hours ahead</dd></div></dl>
 <section id="fruit" aria-labelledby="fruit-h"><div class="head"><h2 id="fruit-h">Today’s fruit</h2><p>${items.filter((i) => i.available).length} kinds available</p></div>
-<ul class="fruit">${shelf.map((i) => card(i, names)).join("\n")}</ul></section>
+<ul class="fruit">${shelf.map((i) => card(i, names, page.pictures)).join("\n")}</ul></section>
 <section id="order" class="order" aria-labelledby="order-h"><div><h2 id="order-h">Order through your shopping assistant</h2>
-<p>Tell your own assistant what you want. It reads our prices, shows you the full order, and sends it to us only when you say yes.</p><p class="say">“Order 2 kg Shimla apples and 1 dozen Nendran bananas from Fresh Fruits.”</p></div>
+<p>Tell your own assistant what you want. It reads our prices, shows you the full order, and sends it to us only when you say yes.</p>${page.example ? `<p class="say">“${esc(page.example)}”</p>` : ""}</div>
 <ol><li>Your assistant checks <a href="/.well-known/openskill-shop.json">what we publish for assistants</a>.</li><li>We quote the price, with delivery.</li><li>You approve the order and the details you share.</li><li>We give you an order number to follow it.</li></ol></section></main>
-<footer><div class="wrap">Fresh Fruits Kochi is a demo shop for the OpenSkill project. It has no staff, takes no payment and delivers nothing.</div></footer></body></html>`;
+<footer><div class="wrap">${esc(name)} is a demo shop for the OpenSkill project. It has no staff, takes no payment and delivers nothing.</div></footer></body></html>`;
 }

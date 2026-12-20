@@ -1,0 +1,12 @@
+{
+  "items": [
+    { "id": "shimla-apples", "name": "Shimla apples", "category": "apples", "unit": "kg", "step": 1, "max": 20, "price": 200, "stock": 60, "available": true },
+    { "id": "kinnaur-apples", "name": "Kinnaur apples", "category": "apples", "unit": "kg", "step": 1, "max": 20, "price": 260, "stock": 20, "available": true },
+    { "id": "nendran", "name": "Nendran bananas", "category": "bananas", "unit": "dozen", "step": 1, "price": 75, "stock": 40, "available": true },
+    { "id": "robusta", "name": "Robusta bananas", "category": "bananas", "unit": "kg", "step": 0.5, "price": 48, "stock": 35, "available": true },
+    { "id": "totapuri", "name": "Totapuri mangoes", "category": "mangoes", "unit": "kg", "step": 1, "price": 145, "stock": 12, "available": true },
+    { "id": "nagpur-oranges", "name": "Nagpur oranges", "category": "citrus", "unit": "kg", "step": 1, "price": 105, "stock": 50, "available": true },
+    { "id": "green-grapes", "name": "Green grapes", "category": "grapes", "unit": "kg", "step": 0.5, "price": 150, "stock": 18, "available": true },
+    { "id": "pineapple", "name": "Pineapple", "category": "tropical", "unit": "piece", "step": 1, "price": 72, "stock": 24, "available": true }
+  ]
+}

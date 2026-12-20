@@ -10,6 +10,7 @@ export const events = new EventTarget();
 const emit = (origin, step, state, detail = "", rules = null) => events.dispatchEvent(new CustomEvent("step", { detail: { origin, step, state, detail, rules, at: Date.now() } }));
 
 const PAGE = location.origin;
+const MAX_SHOPS = 5; // compared at once
 const DEV = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) || location.hostname.endsWith(".localhost");
 
 export class Shops {
@@ -17,7 +18,11 @@ export class Shops {
   static bound = new Map(); // origin -> {entry, contract, verdict, endpoints}
   static pending = new Map(); // origin -> Promise, so two tool calls bind once
   static refused = new Map(); // origin -> reason, remembered for this visit
-  // Asks the visitor before first contact; set by site.js. Resolves true to go ahead.
+  static allowed = new Set(); // origins the visitor allowed together, before binding them
+  static asking = null; // the question about several shops that is open now
+  static reviewing = Promise.resolve(); // review cards are shown one at a time
+  // Asks the visitor before first contact with a list of shops; set by site.js. Resolves
+  // true to go ahead.
   static askToContact = async () => false;
   static askToReview = async () => false;
 
@@ -30,7 +35,11 @@ export class Shops {
         const problem = addressProblem(s.origin, { allowLoopback: DEV });
         if (problem) console.warn("Directory entry skipped", s.origin, problem);
         return !problem && typeof s.name === "string" && s.name.length <= 80;
-      }).map(({ name, origin, area, about }) => ({ name, origin, area: String(area || "").slice(0, 80), about: String(about || "").slice(0, 200) }));
+      }).map(({ name, origin, area, about, serves }) => ({
+        name, origin, area: String(area || "").slice(0, 80), about: String(about || "").slice(0, 200),
+        // Optional pincode beginnings, to leave a shop alone when it can't deliver anyway.
+        ...(Array.isArray(serves) ? { serves: serves.filter((p) => /^\d{1,6}$/.test(p)) } : {}),
+      }));
     }
     return Shops.directory;
   }
@@ -68,6 +77,38 @@ export class Shops {
     return Shops.pending.get(entry.origin);
   }
 
+  /**
+   * Make every suitable shop callable at once, with one question to the visitor. A shop
+   * that fails its checks doesn't stop the others.
+   *
+   * :param pincode: Optional; leaves out shops listed as serving other areas only.
+   * :return: {shops: [{entry, bound} or {entry, problem}], left_out: number of shops over the limit}.
+   * :raises Error: When the visitor allows none of them.
+   */
+  static async bindAll(pincode) {
+    const suitable = (await Shops.list()).filter((s) => !pincode || !s.serves?.length || s.serves.some((p) => pincode.startsWith(p)));
+    const entries = suitable.slice(0, MAX_SHOPS);
+    let declined = [];
+    while (Shops.asking) await Shops.asking;
+    const fresh = entries.filter(({ origin }) => ![Shops.bound, Shops.refused, Shops.pending, Shops.allowed].some((known) => known.has(origin)));
+    if (fresh.length > 1) {
+      const answer = Shops.askToContact(fresh).catch(() => false);
+      Shops.asking = answer.then(() => { Shops.asking = null; });
+      const yes = await answer;
+      for (const { name, origin } of fresh) {
+        if (yes) { Shops.allowed.add(origin); continue; }
+        emit(origin, "found", "done", `${name}, in this site's directory`);
+        emit(origin, "consent", "failed", "You did not allow it. Nothing was sent to it.");
+      }
+      if (!yes && fresh.length === entries.length) throw new Error("The visitor did not allow contacting the shops. Nothing was sent to them.");
+      if (!yes) declined = fresh;
+    }
+    const shops = await Promise.all(entries.map((entry) => (declined.includes(entry)
+      ? { entry, problem: "The visitor did not allow contacting it." }
+      : Shops.bind(entry.origin).then((bound) => ({ entry, bound }), (error) => ({ entry, problem: error.message })))));
+    return { shops, left_out: suitable.length - entries.length };
+  }
+
   static async run(entry) {
     const { origin } = entry;
     const fail = (step, reason, remember = true, shown = reason) => {
@@ -77,7 +118,7 @@ export class Shops {
     };
     emit(origin, "found", "done", `${entry.name}, in this site's directory`);
     emit(origin, "consent", "running", "Waiting for your OK");
-    if (!await Shops.askToContact(entry)) {
+    if (!Shops.allowed.has(origin) && !await Shops.askToContact([entry])) {
       // Not remembered: the visitor may say yes next time.
       fail("consent", `The visitor did not allow contacting ${entry.name}. Nothing was sent to it.`, false);
     }
@@ -115,7 +156,9 @@ export class Shops {
     emit(origin, "probe", "done", Object.entries(endpoints).map(([k, v]) => `${k}: ${v}`).join(", "));
     if (gate.verdict === "REVIEW") {
       emit(origin, "gate", "running", `Needs your review: ${gate.review.join(" ")}`);
-      if (!await Shops.askToReview(entry, gate.review)) fail("gate", `The visitor did not accept ${entry.name}: ${gate.review.join(" ")}`, false);
+      const answer = Shops.reviewing.then(() => Shops.askToReview(entry, gate.review));
+      Shops.reviewing = answer.catch(() => {});
+      if (!await answer) fail("gate", `The visitor did not accept ${entry.name}: ${gate.review.join(" ")}`, false);
     }
     emit(origin, "gate", "done", gate.verdict === "ALLOW" ? "ALLOW: no concerns" : "REVIEW: you accepted it");
     const bound = { entry, contract, catalog, catalogAt: Date.now(), verdict: gate.verdict, endpoints };

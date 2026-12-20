@@ -274,6 +274,7 @@ A quote is also refused when it is for other items or amounts than were asked fo
 
 At order time:
 - The **runtime-owned approval dialog** names the **shop's origin** (not ours; Phase 1 finding 1), the items, the total, the data shared, and whether the order can be cancelled.
+- A quote request without a shop goes to every allowed shop. Items are matched by whole words, units are only converted within weight, volume or count, and the page sorts the shops' own quotes by total.
 - The visitor's spending limit (`site/spending-limit.js`) blocks an order whose total, with delivery, is over it. It is checked before the dialog opens and again just before sending.
 - The signed receipt binds the approved proposal (origin, arguments, `request_id`, `expected_total`) to the shop's response, as the spec's "user-owned writes" rule requires (§5).
 

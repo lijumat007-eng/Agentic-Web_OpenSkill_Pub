@@ -1,5 +1,6 @@
-// Fresh Fruits Kochi: a demo shop that follows OpenSkill contract v0.1
-// (docs/contract-v0.1.md). It runs no AI. The same code runs on Google Cloud Run (through
+// A demo shop that follows OpenSkill contract v0.1 (docs/contract-v0.1.md). What it sells
+// and how it delivers are two data files, shop.json and catalog.json, so another shop can
+// run the same code (see ../harbour-fruits). It runs no AI. The same code runs on Google Cloud Run (through
 // server.mjs), on this computer (serve-local.mjs) and as a Cloudflare Worker.
 //
 // Settings, passed as env:
@@ -10,6 +11,7 @@
 //   ORDERS   optional KV namespace (Cloudflare); with neither, orders live in memory
 import catalog from "./catalog.json" with { type: "json" };
 import { priceItems } from "./pricing.js";
+import shop from "./shop.json" with { type: "json" };
 import { storefront } from "./storefront.js";
 
 const ITEM_LIST = {
@@ -32,22 +34,19 @@ const ORDER_FIELDS = {
   pincode: { type: "string", minLength: 6, maxLength: 6 },
   expected_total: { type: "number", minimum: 0, description: "The total the buyer approved; the shop refuses with price_changed if its total differs." },
 };
-const DELIVERY = { areas: [{ pincode_prefix: "682" }], fee: 40, free_over: 1000, min_order: 100, lead_time_hours: 24 };
 const QUOTE_MINUTES = 15;
 export const KEEP_SECONDS = 2 * 24 * 3600; // request_ids are kept for at least 24 hours (§5.3)
 const STATUSES = ["received", "confirmed", "out_for_delivery", "delivered", "cancelled", "rejected"];
 
 /** The contract, with this deployment's own origin and allowed callers. */
-function contract(origin, callers) {
+function contract({ name, description, delivery }, origin, callers) {
   return {
     openskill_shop: "0.1",
     shop: {
-      name: "Fresh Fruits Kochi",
-      description: "Mixed fruit shop in Kochi: apples, bananas, mangoes, oranges, grapes, papaya and pineapple. Demo shop: nothing is delivered and nothing is charged.",
-      origin, currency: "INR", locale: "en-IN", demo: true,
+      name, description, origin, currency: "INR", locale: "en-IN", demo: true,
       contact_url: "/contact.html",
     },
-    delivery: DELIVERY,
+    delivery,
     capabilities: {
       search: { method: "GET", url: "/catalog.json", effect: "read" },
       quote: {
@@ -88,15 +87,21 @@ function store(env) {
   };
 }
 
+/** One shop's own part of the store: several shops may share a database, never their orders. */
+function ownRecords(db, shop) {
+  const key = (k) => `${shop.order_prefix}:${k}`;
+  return { get: (k) => db.get(key(k)), create: (k, value) => db.create(key(k), value), drop: (k) => db.drop(key(k)) };
+}
+
 /** For local tests only: the orders held in memory (empty when another store is used). */
 export function localOrders() {
-  return [...memory.entries()].filter(([key]) => key.startsWith("order:")).map(([, value]) => value);
+  return [...memory.entries()].filter(([key]) => key.includes(":order:")).map(([, value]) => value);
 }
 
 // Order numbers can't be guessed, so nobody can read another buyer's order (T3a finding).
-function newOrderId() {
+function newOrderId(prefix) {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
-  return "FFK-" + [...bytes].map((b) => "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"[b % 32]).join("");
+  return `${prefix}-` + [...bytes].map((b) => "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"[b % 32]).join("");
 }
 
 const PUBLIC = { "Access-Control-Allow-Origin": "*" };
@@ -134,7 +139,7 @@ async function repeated(orderId, db) {
   return { ok: true, ...(await db.get(`order:${orderId}`)), code: "duplicate" };
 }
 
-async function order(input, db, onOrder) {
+async function order(input, { shop, catalog, db, onOrder }) {
   const problem = unexpected(input, ORDER_FIELDS);
   if (problem) return no("invalid_input", problem);
   for (const key of ["request_id", "customer_name", "phone", "address", "pincode", "expected_total"]) {
@@ -142,11 +147,11 @@ async function order(input, db, onOrder) {
   }
   const earlier = await db.get(`request:${input.request_id}`);
   if (earlier) return repeated(earlier, db);
-  const priced = priceItems(input.items, catalog, DELIVERY, input.pincode);
+  const priced = priceItems(input.items, catalog, shop.delivery, input.pincode);
   if (!priced.ok) return priced;
   if (priced.total !== input.expected_total) return no("price_changed", `The total is now ${priced.total}, not ${input.expected_total}. Nothing was ordered.`, { total: priced.total });
   const now = new Date().toISOString();
-  const saved = { ok: true, order_id: newOrderId(), request_id: input.request_id, status: "received", ...priced, currency: "INR", placed_at: now, updated_at: now };
+  const saved = { ok: true, order_id: newOrderId(shop.order_prefix), request_id: input.request_id, status: "received", ...priced, currency: "INR", placed_at: now, updated_at: now };
   delete saved.ok;
   if (!await db.create(`order:${saved.order_id}`, saved)) throw new Error("order number already used");
   // The request_id decides: if the same request won a moment earlier, its order is the only one.
@@ -158,16 +163,22 @@ async function order(input, db, onOrder) {
   return { ok: true, ...saved };
 }
 
-export default {
+/**
+ * A shop's web service.
+ *
+ * :param shop: shop.json: {name, description, order_prefix, delivery, page}.
+ * :param catalog: catalog.json: {items}, as in contract §4.
+ */
+export const makeShop = (shop, catalog) => ({
   async fetch(request, env = {}) {
     const url = new URL(request.url);
     const callers = String(env.CALLERS || "").split(",").map((s) => s.trim()).filter(Boolean);
-    const db = store(env);
+    const db = ownRecords(store(env), shop);
     const method = request.method;
     try {
       switch (url.pathname) {
         case "/.well-known/openskill-shop.json":
-          if (method === "GET" || method === "HEAD") return reply(contract(url.origin, callers), 200, PUBLIC);
+          if (method === "GET" || method === "HEAD") return reply(contract(shop, url.origin, callers), 200, PUBLIC);
           break;
         case "/catalog.json":
           if (method === "GET" || method === "HEAD") return reply({ as_of: new Date().toISOString(), valid_for_seconds: 900, items: catalog.items }, 200, PUBLIC);
@@ -178,7 +189,7 @@ export default {
           const input = await readJson(request);
           const problem = unexpected(input, { items: ITEM_LIST, pincode: ORDER_FIELDS.pincode });
           if (problem) return reply(no("invalid_input", problem), 200, PUBLIC);
-          const priced = priceItems(input.items, catalog, DELIVERY, input.pincode);
+          const priced = priceItems(input.items, catalog, shop.delivery, input.pincode);
           if (!priced.ok) return reply(priced, 200, PUBLIC);
           return reply({ ...priced, quote_id: `Q-${crypto.randomUUID()}`, valid_until: new Date(Date.now() + QUOTE_MINUTES * 60000).toISOString(), currency: "INR", unavailable: [] }, 200, PUBLIC);
         }
@@ -192,7 +203,7 @@ export default {
           if (method === "OPTIONS") return reply(null, 204, cors);
           if (method !== "POST") break;
           if (!allowed) return reply(no("caller_not_allowed", "This site may not place orders here."), 403, cors);
-          return reply(await order(await readJson(request), db, env.onOrder), 200, cors);
+          return reply(await order(await readJson(request), { shop, catalog, db, onOrder: env.onOrder }), 200, cors);
         }
         case "/order-status": {
           if (method !== "GET") break;
@@ -206,7 +217,7 @@ export default {
         case "/":
         case "/contact.html":
           if (method !== "GET" && method !== "HEAD") break;
-          return new Response(storefront(catalog.items, DELIVERY, { desk: Boolean(env.onOrder) }),
+          return new Response(storefront(shop, catalog.items, { desk: Boolean(env.onOrder) }),
             { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff" } });
       }
       return reply(no("not_found", "Not found."), 404, PUBLIC);
@@ -216,4 +227,6 @@ export default {
       return reply(no("shop_error", "Shop error."), 500, PUBLIC);
     }
   },
-};
+});
+
+export default makeShop(shop, catalog);

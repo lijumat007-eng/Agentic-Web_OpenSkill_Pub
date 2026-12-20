@@ -20,6 +20,14 @@
       #limit-controls #limit-remove { background: #fff; color: #1f2328; border-color: #8c959f; }
       #limit-note:empty { display: none; }
       #limit-note { color: #b3261e; }
+      #compare table { border-collapse: collapse; width: 100%; }
+      #compare th, #compare td { border-bottom: 1px solid #d0d7de; padding: 8px 6px; text-align: left; vertical-align: top; }
+      #compare td, #compare thead th:not(:first-child) { text-align: right; }
+      #compare small { display: block; font-weight: 400; color: #59636e; }
+      #compare .compare-best { background: #e8f5e9; }
+      #compare .compare-best td:last-child { font-weight: 700; }
+      #compare small.compare-blocked { color: #b3261e; }
+      #compare-others { padding-left: 1.2em; }
       #lifecycle-shops ol { padding-left: 1.2em; margin: 4px 0 12px; }
       #lifecycle-shops [data-state="failed"] { color: #b3261e; }
       #lifecycle-shops ul { list-style: none; padding-left: 0.6em; margin: 4px 0; font-size: 0.9em; }
@@ -60,6 +68,16 @@
           </div>
           <p id="limit-note" role="alert"></p>
           <p class="assistant-note">This page enforces it. The assistant can't change it.</p>
+        </section>
+        <section id="compare" aria-labelledby="compare-heading" hidden>
+          <h2 id="compare-heading">Price comparison</h2>
+          <p id="compare-for" role="status"></p>
+          <table>
+            <thead><tr><th scope="col">Shop</th><th scope="col">Delivery</th><th scope="col">Total</th></tr></thead>
+            <tbody id="compare-offers"></tbody>
+          </table>
+          <ul id="compare-others"></ul>
+          <p class="assistant-note">These are the shops' own quotes, not the assistant's words.</p>
         </section>
         <section aria-labelledby="lifecycle-heading">
           <h2 id="lifecycle-heading">What your agent checked</h2>

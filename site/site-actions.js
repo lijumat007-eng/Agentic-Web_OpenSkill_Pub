@@ -4,7 +4,7 @@
 // every total, gives each order its request_id, and sends an order only if the visitor
 // approved that exact proposal in this page's dialog.
 import { Shops } from "./lifecycle/bind.js";
-import { priceBasket, quoteProblem } from "./lifecycle/rules.js";
+import { matches, pickItems, priceBasket, quoteProblem } from "./lifecycle/rules.js";
 import { shopJson } from "./lifecycle/net.js";
 import { spendingLimit } from "./spending-limit.js";
 
@@ -29,6 +29,18 @@ const ITEMS = {
     },
   },
 };
+// For a quote, items may also be described in words, with the unit the visitor used.
+const QUOTE_ITEMS = {
+  ...ITEMS,
+  items: {
+    ...ITEMS.items,
+    properties: {
+      id: { type: "string", maxLength: 40, description: "Item id. Without shop: its name, such as apple." },
+      quantity: { type: "number", minimum: 0.001, maximum: 1000000 },
+      unit: { type: "string", enum: ["kg", "g", "dozen", "piece"], description: "Needed without shop. Only as the visitor said it." },
+    },
+  },
+};
 const SHOP_ARG = { type: "string", minLength: 1, maxLength: 120, description: "The shop's origin." };
 
 export class ShopActions {
@@ -39,6 +51,8 @@ export class ShopActions {
   // Orders that may or may not have reached a shop.
   static unresolved = [];
   static onReceipt = () => {};
+  // Shows a finished comparison on the page; set by site.js.
+  static onCompare = () => {};
 
   static registerActions(actions) {
     for (const action of [ShopActions.findAction(), ShopActions.searchAction(), ShopActions.quoteAction(), ShopActions.orderAction(), ShopActions.statusAction()]) {
@@ -59,10 +73,10 @@ export class ShopActions {
   static searchAction() {
     return {
       name: "shop_search",
-      description: `Read a shop's catalogue: item ids, names, unit (kg, dozen or piece), ordering step, price per unit in INR, bulk prices, stock, availability, suggested swaps, and the shop's delivery rules. Leave out query for more than one kind of item.${SHOP_LIST}`,
+      description: `Read a shop's catalogue: item ids, names, unit (kg, dozen or piece), ordering step, price per unit in INR, bulk prices, stock, availability, suggested swaps, and the shop's delivery rules. Leave out query for more than one kind of item, or shop to search every shop.${SHOP_LIST}`,
       effect: "read",
       inputSchema: {
-        type: "object", additionalProperties: false, required: ["shop"],
+        type: "object", additionalProperties: false,
         properties: { shop: SHOP_ARG, query: { type: "string", maxLength: 60, description: "Optional word to filter item names, such as apple." } },
       },
       execute: ShopActions.search,
@@ -70,11 +84,11 @@ export class ShopActions {
   }
 
   static async search(args, { signal } = {}) {
+    if (!args.shop) return ShopActions.searchAll(args, { signal });
     const bound = await Shops.bind(args.shop);
     const catalog = await Shops.freshCatalog(bound, { signal });
     // Filtered here, so the visitor's words never reach the shop.
-    const q = (args.query || "").trim().toLowerCase().replace(/(es|s)$/, "");
-    const items = q ? catalog.items.filter((i) => i.name.toLowerCase().includes(q) || i.id.includes(q) || (i.category || "").includes(q)) : catalog.items;
+    const items = args.query?.trim() ? catalog.items.filter((i) => matches(i, args.query)) : catalog.items;
     const { fee = 0, free_over, min_order = 0, areas = [] } = bound.contract.delivery || {};
     return {
       ok: true,
@@ -89,16 +103,60 @@ export class ShopActions {
     };
   }
 
+  /** Every shop's matching items. Without a query, only names and prices, to stay short. */
+  static async searchAll({ query }, { signal } = {}) {
+    const { shops, left_out } = await Shops.bindAll();
+    const found = await Promise.all(shops.map(async ({ entry, problem }) => {
+      const shop = { shop: entry.name, origin: entry.origin };
+      if (problem) return { ...shop, not_used: problem };
+      try {
+        const { items, delivery_rule } = await ShopActions.search({ shop: entry.origin, query }, { signal });
+        return { ...shop, delivery_rule, items: query?.trim() ? items : items.filter((i) => i.available !== false).map((i) => `${i.name} ₹${i.price} per ${i.unit}`) };
+      } catch {
+        return { ...shop, not_used: "The shop did not answer." };
+      }
+    }));
+    return { ok: true, shops: found, ...(left_out ? { note: `${left_out} more shops were not asked.` } : {}) };
+  }
+
+  /**
+   * Price the same basket at every shop and sort by total, delivery included. The page does
+   * this, not the model, and shows the result itself (onCompare).
+   */
+  static async compare(args, { signal } = {}) {
+    const noUnit = args.items.find((i) => !i.unit);
+    if (noUnit) return { ok: false, reason: `Nothing was compared. Shops sell "${noUnit.id}" by the kg, dozen or piece. If the visitor gave a unit, pass it; if not, ask them.` };
+    const { shops, left_out } = await Shops.bindAll(args.pincode);
+    const rows = await Promise.all(shops.map(async ({ entry, bound, problem }) => {
+      const shop = { shop: entry.name, origin: entry.origin };
+      if (problem) return { ...shop, not_used: problem };
+      try {
+        const picked = pickItems(args.items, await Shops.freshCatalog(bound, { signal }));
+        const priced = picked.ok ? await ShopActions.price({ shop: entry.origin, items: picked.items, pincode: args.pincode }, { signal }) : picked;
+        if (!priced.ok) return { ...shop, cannot_supply: priced.reason.replace(/^Nothing was ordered\. /, "") };
+        const blocked = bound.endpoints.order !== "direct" ? "It doesn't take orders from this site." : spendingLimit.problem(priced.total);
+        return { ...shop, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...(priced.quote_id ? {} : { estimate: true }), ...(blocked ? { cannot_be_ordered: blocked } : {}) };
+      } catch {
+        return { ...shop, cannot_supply: "The shop did not answer." };
+      }
+    }));
+    const offers = rows.filter((r) => r.total !== undefined).sort((a, b) => a.total - b.total);
+    const result = { offers, others: rows.filter((r) => r.total === undefined) };
+    ShopActions.onCompare({ asked: args.items, pincode: args.pincode, ...result });
+    return { ok: true, ...result, note: `${offers.length ? "Cheapest total first, delivery included. Say if the kinds differ." : "No shop can supply all of it."}${left_out ? ` ${left_out} more shops were not asked.` : ""}` };
+  }
+
   static quoteAction() {
     return {
       name: "shop_quote",
-      description: "Get the shop's own priced quote for a basket: lines, bulk prices, delivery fee and total. Sends only the items and, if given, the pincode. Nothing is ordered.",
+      description: "Get the shop's own priced quote for a basket: lines, bulk prices, delivery fee and total. Leave out shop to compare every shop's total, cheapest first. Nothing is ordered.",
       effect: "read",
       inputSchema: {
-        type: "object", additionalProperties: false, required: ["shop", "items"],
-        properties: { shop: SHOP_ARG, items: ITEMS, pincode: { type: "string", minLength: 6, maxLength: 6, description: "Optional 6-digit delivery pincode." } },
+        type: "object", additionalProperties: false, required: ["items"],
+        properties: { shop: SHOP_ARG, items: QUOTE_ITEMS, pincode: { type: "string", minLength: 6, maxLength: 6, description: "Optional 6-digit delivery pincode." } },
       },
       execute: async (args, { signal } = {}) => {
+        if (!args.shop) return ShopActions.compare(args, { signal });
         const priced = await ShopActions.price(args, { signal });
         if (!priced.ok) return priced;
         const overLimit = spendingLimit.problem(priced.total);
@@ -115,28 +173,31 @@ export class ShopActions {
   static async price(args, { signal, force = false } = {}) {
     const bound = await Shops.bind(args.shop);
     const catalog = await Shops.freshCatalog(bound, { signal, force });
-    const local = priceBasket(args.items, catalog, bound.contract.delivery, args.pincode);
+    const other = args.items.map((i) => ({ ...i, item: catalog.items.find((c) => c.id === i.id) })).find(({ unit, item }) => unit && item && item.unit !== unit);
+    if (other) return { ok: false, reason: `Nothing was ordered. ${other.item.name}: sold by the ${other.item.unit}, not by the ${other.unit}.` };
+    const items = args.items.map(({ id, quantity }) => ({ id, quantity }));
+    const local = priceBasket(items, catalog, bound.contract.delivery, args.pincode);
     if (!local.ok) return { ok: false, reason: `Nothing was ordered. ${local.reason}` };
     if (bound.endpoints.quote !== "direct") return { ...local, priced_by: "this page, from the shop's catalogue (an estimate; the shop confirms the total)", estimate: local.total, bound };
-    const body = JSON.stringify({ items: args.items, ...(args.pincode ? { pincode: args.pincode } : {}) });
+    const body = JSON.stringify({ items, ...(args.pincode ? { pincode: args.pincode } : {}) });
     const quote = await shopJson(bound.entry.origin, bound.contract.capabilities.quote.url, { init: { method: "POST", headers: { "Content-Type": "application/json" }, body }, signal });
     if (quote.ok !== true) return { ok: false, reason: `Nothing was ordered. The shop said: ${String(quote.reason || "it could not price this").slice(0, 200)}` };
     if (typeof quote.total !== "number" || !Array.isArray(quote.lines)) return { ok: false, reason: "The shop's quote was not readable. Nothing was ordered." };
     const lines = quote.lines.map((l) => ({ id: String(l.id).slice(0, 40), name: String(l.name).slice(0, 80), quantity: Number(l.quantity), unit: String(l.unit).slice(0, 10), unit_price: Number(l.unit_price), line_total: Number(l.line_total) }));
-    const problem = quoteProblem(args.items, { lines, subtotal: Number(quote.subtotal), delivery_fee: Number(quote.delivery_fee), total: quote.total });
+    const problem = quoteProblem(items, { lines, subtotal: Number(quote.subtotal), delivery_fee: Number(quote.delivery_fee), total: quote.total });
     if (problem) return { ok: false, reason: `Nothing was ordered. ${problem}` };
     return { ok: true, lines, subtotal: Number(quote.subtotal), delivery_fee: Number(quote.delivery_fee), total: quote.total, quote_id: typeof quote.quote_id === "string" ? quote.quote_id.slice(0, 64) : undefined, priced_by: "the shop's own quote", estimate: local.total, estimate_differs: local.total !== quote.total, bound };
   }
 
   static orderAction() {
     const contact = {
-      customer_name: { type: "string", minLength: 1, maxLength: 80, description: "The name the visitor gave." },
-      phone: { type: "string", minLength: 10, maxLength: 15, description: "Only if the visitor gave it." },
-      email: { type: "string", minLength: 3, maxLength: 120, description: "Only if the visitor gave it." },
-      address: { type: "string", minLength: 5, maxLength: 300, description: "Only if the visitor gave it." },
-      pincode: { type: "string", minLength: 6, maxLength: 6, description: "The 6-digit delivery pincode. Give it here even when it is also part of the address." },
-      delivery_time: { type: "string", maxLength: 40, description: "Only if the visitor gave it." },
-      notes: { type: "string", maxLength: 200, description: "Only if the visitor asked to add a note." },
+      customer_name: { type: "string", minLength: 1, maxLength: 80 },
+      phone: { type: "string", minLength: 10, maxLength: 15 },
+      email: { type: "string", minLength: 3, maxLength: 120, description: "Only if the shop needs it." },
+      address: { type: "string", minLength: 5, maxLength: 300 },
+      pincode: { type: "string", minLength: 6, maxLength: 6, description: "The 6-digit delivery pincode." },
+      delivery_time: { type: "string", maxLength: 40, description: "Only if the shop needs it." },
+      notes: { type: "string", maxLength: 200, description: "Only if the visitor wants a note." },
     };
     return {
       name: "shop_order",

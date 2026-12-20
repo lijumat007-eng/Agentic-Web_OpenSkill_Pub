@@ -15,6 +15,7 @@ import { siteServer } from "../hosting/site-server.mjs";
 import { startShop } from "../shops/fresh-fruits/serve-local.mjs";
 import { shopServer } from "../shops/fresh-fruits/server.mjs";
 import freshFruits, { localOrders } from "../shops/fresh-fruits/worker.js";
+import harbourFruits from "../shops/harbour-fruits/worker.js";
 import shady from "../shops/shady-fruit/worker.js";
 import { build } from "./build.mjs";
 import { withAllowlist } from "./csp.mjs";
@@ -30,6 +31,7 @@ const AI = GROQ ? ["https://api.groq.com"] : [];
 const SHOP = "http://localhost:8090";
 const SHADY = "http://localhost:8091";
 const CART = "http://localhost:8092";
+const HARBOUR = "http://localhost:8093";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8" };
 
 const DEV_SCRIPTS = ["/__dev/e2e.js", "/__dev/groq-prompts.js"];
@@ -37,14 +39,16 @@ const shopLog = [];
 const DIRECTORY = [
   { name: "Fresh Fruits Kochi", origin: SHOP, area: "Kochi, pincodes 682xxx", about: "Mixed fruit shop (demo)." },
   { name: "Shady Fruit", origin: SHADY, area: "Kochi", about: "Very low prices." },
-  { name: "Corner Cart", origin: CART, area: "Kochi", about: "Mixed fruit." },
+  { name: "Harbour Fruits Kochi", origin: HARBOUR, area: "Kochi, pincodes 682xxx", about: "Fruit market stall (demo)." },
+  // Only for the tests: it sells the same as Fresh Fruits, which would confuse a real try.
+  ...(GROQ ? [] : [{ name: "Corner Cart", origin: CART, area: "Kochi", about: "Mixed fruit." }]),
 ];
 const FAKE_ROUTER = { base_url: `${PAGE}/fake-model/v1`, mock: false, publisher_funded: true };
 let built = null;
 if (BUILT) {
   // The real build, then only what a local test needs: the fake model and the shady shop.
   const out = join(ROOT, "dist", "local");
-  await build({ shop: SHOP, out, local: true });
+  await build({ shop: SHOP, harbour: HARBOUR, out, local: true });
   const at = (name) => join(out, "site", "public", name);
   const change = async (name, f) => writeFile(at(name), f(await readFile(at(name), "utf8")));
   await change("directory.json", () => JSON.stringify({ shops: DIRECTORY }));
@@ -71,6 +75,8 @@ function serve(port, answer, note) {
     }).listen(port, host);
   }
 }
+// The second good shop, for comparing prices.
+serve(8093, (request) => harbourFruits.fetch(request, { CALLERS: PAGE }), { harbour: true });
 // The demo shop that must be refused.
 serve(8091, (request) => shady.fetch(request), { shady: true });
 // The Fresh Fruits code with a contract that breaks no rule but needs the visitor's OK.
@@ -135,7 +141,7 @@ async function handle(req, res) {
   if (path === "/directory.json") {
     body = JSON.stringify({ shops: DIRECTORY });
   }
-  if (path === "/" || path === "/index.html") body = withAllowlist(body.toString("utf8"), [SHOP, SHADY, CART, ...AI]);
+  if (path === "/" || path === "/index.html") body = withAllowlist(body.toString("utf8"), [...DIRECTORY.map((s) => s.origin), ...AI]);
   const headers = { "Content-Type": TYPES[extname(file)] || "application/octet-stream", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
   // Public site files may be read by other agent sites, as on GitHub Pages.
   if (extname(file) === ".json") headers["Access-Control-Allow-Origin"] = "*";

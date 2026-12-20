@@ -1,0 +1,12 @@
+{
+  "name": "Harbour Fruits Kochi",
+  "description": "Fruit market stall in Kochi with low prices per kilo and a higher delivery fee. Demo shop: nothing is delivered and nothing is charged.",
+  "order_prefix": "HFK",
+  "delivery": { "areas": [{ "pincode_prefix": "682" }], "fee": 90, "free_over": 1500, "min_order": 150, "lead_time_hours": 12 },
+  "page": {
+    "tagline": "Market prices by the harbour",
+    "example": "Order 4 kg Shimla apples and 1 dozen Nendran bananas from Harbour Fruits.",
+    "colors": { "sign": "#123f63", "sign-deep": "#0b2c47", "ground": "#edf3f7", "line": "#cfdde7" },
+    "pictures": { "shimla-apples": "apple-shimla", "kinnaur-apples": "apple-shimla", "nendran": "banana-nendran", "robusta": "banana-nendran", "totapuri": "mango-totapuri", "nagpur-oranges": "orange-nagpur", "green-grapes": "grapes-green" }
+  }
+}

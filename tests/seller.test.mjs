@@ -26,7 +26,7 @@ test("the front page shows every item and price agents get", async () => {
     assert.ok(html.includes(`₹${item.price} <small>per ${item.unit}</small>`), item.name);
   }
   assert.match(html, /Try Totapuri mangoes instead/);
-  const nasty = storefront([{ id: "x", name: "<img src=x onerror=alert(1)>", unit: "kg", price: 1, stock: 5, available: true }], { areas: [], fee: 0, free_over: 0, min_order: 0, lead_time_hours: 1 });
+  const nasty = storefront({ name: "<img src=x>", delivery: { areas: [], fee: 0, free_over: 0, min_order: 0, lead_time_hours: 1 } }, [{ id: "x", name: "<img src=x onerror=alert(1)>", unit: "kg", price: 1, stock: 5, available: true }]);
   assert.doesNotMatch(nasty, /<img/);
 });
 

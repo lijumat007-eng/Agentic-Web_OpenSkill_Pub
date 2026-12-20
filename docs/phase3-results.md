@@ -25,3 +25,15 @@ Tests, with the scripted model: 70 of 70 offline and 26 of 26 in the browser on 
 - **Known limits:** it covers each order on its own, so several approved orders can add up to more. The order dialog still appears every time. It is kept in this browser only.
 
 Tests, with the scripted model: 75 of 75 offline and 32 of 32 in the browser on the built files. Online since the same day (see deploy.md). Not tried with a real model.
+
+## 2026-12-20: comparing prices across shops
+
+- **No new tool.** When the visitor names no shop, the search and quote tools ask every shop in the directory, at most five. One question covers all of them, and every address is named. If the visitor declines, no shop is contacted.
+- **The page compares, not the model.** It finds the matching items at each shop, gets each shop's own quote and sorts by total with delivery. A "Price comparison" table shows the result, so a wrong sentence from the assistant can be checked against it.
+- **A second good shop, Harbour Fruits** (`shops/harbour-fruits/`), is two data files on the Fresh Fruits code. It is cheaper per kilo but charges more for delivery: 2 kg apples and 1 dozen bananas cost ₹550 at Fresh Fruits and ₹565 at Harbour; with 4 kg it is ₹990 and ₹965.
+- **Shady Fruit stays out.** It is refused, with its reasons, while the other shops are compared.
+- **Units are never guessed.** Kilos and dozens are not converted into each other. Without a unit, nothing is compared and the assistant is told to ask.
+- **Problems found and fixed:** "apple" also matched "Pineapple"; the question about a shop that needs a review cut its reasons at 140 characters; two shops sharing a database could answer for each other's orders.
+- **Known limits:** the shops don't share one list of fruit kinds, so "apples" means each shop's cheapest matching kind, and the table names it. Splitting one basket over two shops is not offered.
+
+Tests, with the scripted model: 82 of 82 offline and 42 of 42 in the browser on the built files. A three-call order uses 29,859 of 30,000 characters. Not online, and not tried with a real model.

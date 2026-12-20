@@ -1,0 +1,7 @@
+{
+  "name": "Fresh Fruits Kochi",
+  "description": "Mixed fruit shop in Kochi: apples, bananas, mangoes, oranges, grapes, papaya and pineapple. Demo shop: nothing is delivered and nothing is charged.",
+  "order_prefix": "FFK",
+  "delivery": { "areas": [{ "pincode_prefix": "682" }], "fee": 40, "free_over": 1000, "min_order": 100, "lead_time_hours": 24 },
+  "page": { "tagline": "Fruit by the kilo, the dozen and the piece", "example": "Order 2 kg Shimla apples and 1 dozen Nendran bananas from Fresh Fruits." }
+}

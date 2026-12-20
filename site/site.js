@@ -41,6 +41,7 @@ export class AssistantMount {
       Shops.askToContact = AssistantMount.askToContact;
       Shops.askToReview = AssistantMount.askToReview;
       ShopActions.onReceipt = AssistantMount.showReceipts;
+      ShopActions.onCompare = AssistantMount.showComparison;
       AssistantMount.watchReplies();
       const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
       status.textContent = needsKey ? "Assistant needs your AI provider key. Add it in AI model settings below." : "Assistant connected to this page.";
@@ -56,12 +57,12 @@ export class AssistantMount {
     }
   }
 
-  /** Before the first contact with a shop: the runtime's consent card, naming its origin. */
-  static async askToContact(entry) {
+  /** Before the first contact with shops: the runtime's consent card, naming every origin. */
+  static async askToContact(entries) {
     const answer = await AssistantMount.consent({
-      peerLabel: entry.name,
-      peerOrigin: entry.origin,
-      requestText: "Read its contract and catalogue, and ask it for prices. Only items and a pincode are sent before you approve an order.",
+      peerLabel: entries.length === 1 ? entries[0].name : `${entries.length} shops (${entries.map((e) => e.name).join(", ")})`,
+      peerOrigin: entries.map((e) => e.origin).join(", "),
+      requestText: `Read ${entries.length === 1 ? "its contract and catalogue, and ask it" : "their contracts and catalogues, and ask them"} for prices. Only items and a pincode are sent before you approve an order.`,
     });
     return answer === "allow" || answer === "always";
   }
@@ -80,6 +81,9 @@ export class AssistantMount {
     const answer = AssistantMount.defaultConsent(info);
     const cards = document.querySelectorAll("#ns-msgs .ns-consent");
     const card = cards[cards.length - 1];
+    // The runtime cuts this text at 140 characters, which would hide reasons to say no.
+    const text = card?.querySelector(".ns-consent-req");
+    if (text) text.textContent = `“${info.requestText}”`;
     const title = card?.querySelector(".ns-consent-title");
     if (title) {
       card.setAttribute("role", "group");
@@ -257,6 +261,39 @@ export class AssistantMount {
     });
     window.addEventListener("storage", show); // changed in another tab
     show();
+  }
+
+  /** The last price comparison, from the shops' own quotes. The model can't write here. */
+  static showComparison({ asked, pincode, offers, others }) {
+    const add = (parent, tag, text) => {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      parent.append(element);
+      return element;
+    };
+    document.querySelector("#compare").hidden = false;
+    document.querySelector("#compare-for").textContent = `${asked.map((i) => `${i.quantity} ${i.unit} ${i.id}`).join(", ")}${pincode ? `, delivered to ${pincode}` : ""}`;
+    const body = document.querySelector("#compare-offers");
+    body.replaceChildren();
+    for (const offer of offers) {
+      const row = document.createElement("tr");
+      const shop = add(row, "th", offer.shop);
+      shop.scope = "row";
+      for (const l of offer.lines) add(shop, "small", `${l.name}: ${l.quantity} ${l.unit} × ₹${l.unit_price} = ₹${l.line_total}`);
+      if (offer.cannot_be_ordered) add(shop, "small", offer.cannot_be_ordered.replace("the visitor's", "your")).className = "compare-blocked";
+      add(row, "td", offer.delivery_fee ? `₹${offer.delivery_fee}` : "Free");
+      const total = add(row, "td", `₹${offer.total}`);
+      if (offer.estimate) add(total, "small", "estimate");
+      if (offers.length > 1 && offer.total === offers[0].total) {
+        row.className = "compare-best";
+        add(total, "small", "lowest");
+      }
+      body.append(row);
+    }
+    document.querySelector("#compare table").hidden = !offers.length;
+    const rest = document.querySelector("#compare-others");
+    rest.replaceChildren();
+    for (const o of others) add(rest, "li", `${o.shop}: ${o.cannot_supply || "not used. The reasons are under “What your agent checked”."}`);
   }
 
   /** List the orders shops really confirmed. The model can't write here. */

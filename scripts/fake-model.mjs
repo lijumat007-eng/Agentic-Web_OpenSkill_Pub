@@ -9,7 +9,18 @@ const CART = "http://localhost:8092";
 const BASKET = [{ id: "apple-shimla", quantity: 2 }, { id: "banana-nendran", quantity: 1 }];
 const CONTACT = { customer_name: "Sam", phone: "9000000000", address: "12 Demo Lane, Kochi", pincode: "682001" };
 
+// A basket in words, for comparing shops. "Sam wants apples" is 4 kg or 2 kg.
+const basket = (kg) => ({ items: [{ id: "apples", quantity: kg, unit: "kg" }, { id: "nendran banana", quantity: 1, unit: "dozen" }], pincode: "682001" });
+
 export const CASES = {
+  "compare": [call("website_shop_quote", basket(2)), report],
+  "compare-more": [call("website_shop_quote", basket(4)), report],
+  "compare-by-weight": [call("website_shop_quote", { items: [{ id: "banana", quantity: 5000, unit: "g" }] }), report],
+  "compare-no-unit": [call("website_shop_quote", { items: [{ id: "banana", quantity: 3 }] }), report],
+  "compare-search": [call("website_shop_search", { query: "apple" }), report],
+  "compare-twice-at-once": [{ calls: [{ name: "website_shop_quote", args: basket(2) }, { name: "website_shop_search", args: { query: "mangoes" } }] }, report],
+  "harbour-order": [call("website_shop_order", { shop: "http://localhost:8093", items: [{ id: "shimla-apples", quantity: 4 }, { id: "nendran", quantity: 1 }], ...CONTACT }), report],
+  "quote-wrong-unit": [call("website_shop_quote", { shop: SHOP, items: [{ id: "banana-nendran", quantity: 3, unit: "piece" }] }), report],
   "find": [call("website_find_shops", {}), report],
   "search": [call("website_find_shops", {}), call("website_shop_search", { shop: SHOP, query: "mango" }), report],
   "search-by-name": [call("website_shop_search", { shop: "Fresh Fruits Kochi" }), report],

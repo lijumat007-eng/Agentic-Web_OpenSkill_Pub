@@ -99,6 +99,56 @@ export function priceBasket(items, catalog, delivery = {}, pincode) {
   return { ok: true, lines, subtotal, delivery_fee, total: round(subtotal + delivery_fee) };
 }
 
+/** Words without their plural ending, so "mangoes" and "mango" are the same. */
+function words(text) {
+  return String(text).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+    .map((w) => w.replace(/ies$/, "y").replace(/([^s])s$/, "$1").replace(/(o|sh|ch|x)e$/, "$1"));
+}
+
+/**
+ * Does an item match what the visitor asked for? Whole words only: "apple" is not a
+ * pineapple, and "grape" is not a grapefruit.
+ *
+ * :param item: A catalogue item.
+ * :param wanted: Such as "apple" or "Shimla apples". Every word must be in the item's
+ *   name, id or category.
+ */
+export function matches(item, wanted) {
+  const has = words(`${item.name} ${item.id} ${item.category || ""}`);
+  const asked = words(wanted);
+  return asked.length > 0 && asked.every((w) => has.includes(w));
+}
+
+// Units that can be turned into each other, with their size. A kilo is never a dozen.
+const SIZES = { kg: ["weight", 1000], g: ["weight", 1], litre: ["volume", 1000], ml: ["volume", 1], dozen: ["count", 12], piece: ["count", 1], pack: ["pack", 1], bunch: ["bunch", 1] };
+
+/**
+ * Find a shop's own items for a basket described in words: for each, the cheapest one that
+ * matches and can be ordered in that amount.
+ *
+ * :param basket: [{id, quantity, unit}], where id is an item's id or its name in words.
+ * :param catalog: From cleanCatalog().
+ * :return: {ok: true, items: [{id, quantity}]} in the shop's units, or {ok: false, reason}.
+ */
+export function pickItems(basket, catalog) {
+  const items = [];
+  for (const { id: wanted, quantity, unit } of basket) {
+    const exact = catalog.items.filter((i) => i.id === wanted);
+    const kinds = exact.length ? exact : catalog.items.filter((i) => matches(i, wanted));
+    if (!kinds.length) return { ok: false, reason: `It has no "${String(wanted).slice(0, 40)}".` };
+    const usable = kinds.filter((i) => SIZES[i.unit][0] === SIZES[unit]?.[0]);
+    if (!usable.length) return { ok: false, reason: `It sells ${kinds[0].name} by the ${kinds[0].unit}, so it can't be compared by the ${unit}.` };
+    const tried = usable.map((i) => {
+      const item = { id: i.id, quantity: (quantity * SIZES[unit][1]) / SIZES[i.unit][1] };
+      return { item, priced: priceBasket([item], catalog) };
+    });
+    const best = tried.filter((t) => t.priced.ok).sort((a, b) => a.priced.total - b.priced.total)[0];
+    if (!best) return { ok: false, reason: tried[0].priced.reason };
+    items.push(best.item);
+  }
+  return { ok: true, items };
+}
+
 // How visitors write the units that are easy to mix up with a plain count.
 const UNIT_WORDS = {
   kg: "kgs?|kilos?|kilograms?|g|gms?|grams?", g: "kgs?|kilos?|kilograms?|g|gms?|grams?",
