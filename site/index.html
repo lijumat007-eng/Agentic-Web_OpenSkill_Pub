@@ -108,9 +108,11 @@
           <p class="assistant-note">These are the shops' own quotes, not the assistant's words.</p>
         </section>
         <section aria-labelledby="lifecycle-heading">
-          <h2 id="lifecycle-heading">What your agent checked</h2>
+          <details id="lifecycle-section" class="fold">
+          <summary><h2 id="lifecycle-heading">What your agent checked</h2> <span id="lifecycle-short" role="status">(nothing yet)</span></summary>
           <p id="lifecycle-none">No shop contacted yet.</p>
           <ul id="lifecycle-shops" aria-live="polite"></ul>
+          </details>
         </section>
         <section aria-labelledby="orders-heading">
           <h2 id="orders-heading">Orders placed from this page</h2>

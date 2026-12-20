@@ -462,7 +462,21 @@ export class AssistantMount {
       const mark = { done: "✓", failed: "✗", running: "…" }[detail.state] || "";
       step.textContent = `${mark} ${STEPS[detail.step] || detail.step}${detail.detail ? `: ${detail.detail}` : ""}`;
       if (detail.rules) step.append(AssistantMount.ruleList(detail.rules));
+      document.querySelector("#lifecycle-short").textContent = AssistantMount.checkedSoFar(panel);
     });
+  }
+
+  /** The results in a few words, seen with the section closed: "(2 ready, 1 refused)". */
+  static checkedSoFar(panel) {
+    const count = { ready: 0, refused: 0, "not allowed by you": 0, checking: 0 };
+    for (const shop of panel.children) {
+      const has = (step, state) => Boolean(shop.querySelector(`[data-step="${step}"][data-state="${state}"]`));
+      if (has("consent", "failed")) count["not allowed by you"]++;
+      else if (shop.querySelector('[data-state="failed"]')) count.refused++;
+      else if (has("bound", "done")) count.ready++;
+      else count.checking++;
+    }
+    return `(${Object.entries(count).filter(([, n]) => n).map(([what, n]) => `${n} ${what}`).join(", ")})`;
   }
 
   /** One line per trust rule, with the reasons for any the shop didn't pass. */

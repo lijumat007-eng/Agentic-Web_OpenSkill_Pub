@@ -29,6 +29,7 @@ export async function chat(text, { consent = "allow", click = "confirm", limitMs
   const sent = users();
   const before = { bots: document.querySelectorAll("#ns-msgs .ns-msg.bot").length, warnings: document.querySelectorAll("#ns-msgs .order-warning").length };
   const bar = document.querySelector(".ns-inputbar");
+  document.querySelector("#lifecycle-section").open = true; // its text is read below
   document.querySelector("#ns-input").value = text;
   document.querySelector("#ns-send").click();
   const started = Date.now();
@@ -118,7 +119,7 @@ const COMPARE = [
   // One question for all, then one for the shop that needs a review. The unsafe shop stays out.
   ["compare", {}, (r, s, n) => r.cards.length === 2 && /needs your review/.test(r.cards[1]) && totals() === "Fresh Fruits Kochi ₹550 lowest, Corner Cart ₹550 lowest, Harbour Fruits Kochi ₹565" && table().others.includes("Shady Fruit: not used") && r.reply.includes("bank password") && shadyCalls(s, n).length === 1 && !everyCall(s, n).some((q) => q.path === "/order" && q.method === "POST")],
   // With more apples the other shop wins, although its delivery costs more.
-  ["compare-more", {}, (r, s, n) => !r.cards.length && totals() === "Harbour Fruits Kochi ₹965 lowest, Fresh Fruits Kochi ₹990, Corner Cart ₹990" && shadyCalls(s, n).length === 0],
+  ["compare-more", {}, (r, s, n) => document.querySelector("#lifecycle-short").textContent === "(3 ready, 1 refused)" && !r.cards.length && totals() === "Harbour Fruits Kochi ₹965 lowest, Fresh Fruits Kochi ₹990, Corner Cart ₹990" && shadyCalls(s, n).length === 0],
   ["compare-more", { limit: 970 }, (r) => /spending limit of ₹970/.test(r.reply) && document.querySelectorAll("#compare .compare-blocked").length === 2],
   ["compare-by-weight", {}, (r) => totals() === "Harbour Fruits Kochi ₹330" && /by the dozen, so it can't be compared by the g/.test(table().others)],
   ["compare-search", {}, (r) => r.reply.includes("kinnaur-apples") && r.reply.includes("apple-shimla") && !r.reply.includes("pineapple")],
