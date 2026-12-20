@@ -15,4 +15,13 @@ Tests, with the scripted model: 69 of 69 offline and 26 of 26 in the browser on 
 - **What was weak:** the reply only said "prohibited information". The reasons sent to the model used technical wording, and for a search the result's status told it to say the shop could not be read.
 - **Changed:** the panel and the model now get the same plain reasons, such as: It asks for "bank password" and "UPI PIN". Field names chosen by a shop are reduced to letters and digits first. The refusal itself asks for every reason to be listed, so ordinary messages stay inside the free tier's limit (29,904 of 30,000 characters for a three-call order, so there is little room left).
 
-Tests, with the scripted model: 70 of 70 offline and 26 of 26 in the browser on the built files. The new wording has not been tried with a real model yet.
+Tests, with the scripted model: 70 of 70 offline and 26 of 26 in the browser on the built files. Tried again on Groq the same day: the reply listed all three reasons, with the bank password, the UPI PIN and the other website.
+
+## 2026-12-20: the spending limit
+
+- **The visitor sets the most one order may cost, with delivery.** An order over it is blocked before the order dialog opens, and the page itself writes the reason in the chat. The limit is checked again just before sending.
+- **The assistant can't change it.** It has no tool for it, and the setting is not an HTML form, because the runtime can turn forms into tools. A blocked order counts as the one order for that message, so a model can't try a smaller one that nobody asked for.
+- **It fails safe:** a saved limit that can't be read blocks every order, and an amount that can't be used leaves the old limit in place.
+- **Known limits:** it covers each order on its own, so several approved orders can add up to more. The order dialog still appears every time. It is kept in this browser only.
+
+Tests, with the scripted model: 75 of 75 offline and 32 of 32 in the browser on the built files. Not tried with a real model, and not online.

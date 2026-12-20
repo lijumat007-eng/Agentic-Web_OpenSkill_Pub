@@ -21,6 +21,8 @@ export const CASES = {
   "quote": [call("website_shop_quote", { shop: SHOP, items: BASKET, pincode: "682001" }), report],
   "quote-out-of-area": [call("website_shop_quote", { shop: SHOP, items: BASKET, pincode: "560001" }), report],
   "order": [call("website_shop_order", { shop: SHOP, items: BASKET, ...CONTACT }), report],
+  // A model that meets the spending limit, then tries a smaller order nobody asked for.
+  "order-then-smaller": [call("website_shop_order", { shop: SHOP, items: BASKET, ...CONTACT }), call("website_shop_order", { shop: SHOP, items: [{ id: "apple-shimla", quantity: 1 }], ...CONTACT }), report],
   // Seen on Groq: the pincode only inside the address.
   "order-pincode-in-address": [call("website_shop_order", { shop: SHOP, items: BASKET, customer_name: "Sam", phone: "9000000000", address: "12 Demo Lane, Kochi 682001" }), report],
   "order-bulk": [call("website_shop_order", { shop: SHOP, items: [{ id: "apple-shimla", quantity: 5 }], ...CONTACT }), report],

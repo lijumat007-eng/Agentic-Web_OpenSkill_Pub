@@ -5,6 +5,7 @@ import { patientFetch } from "./ai-limit.js";
 import { Shops, events } from "./lifecycle/bind.js";
 import { ShopActions } from "./site-actions.js";
 import { unitNotAgreed, unverifiedOrderIds } from "./lifecycle/rules.js";
+import { spendingLimit } from "./spending-limit.js";
 
 const STEPS = {
   found: "Found in this site's directory",
@@ -24,6 +25,7 @@ export class AssistantMount {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
     AssistantMount.watchLifecycle();
+    AssistantMount.setUpLimit();
     window.fetch = patientFetch(window.fetch.bind(window), AssistantMount.showWait);
     try {
       const { boot } = await import("./runtime/index.js");
@@ -106,9 +108,15 @@ export class AssistantMount {
     // "Don't order" can't nag the visitor or order twice.
     const message = AssistantMount.currentMessage();
     if (AssistantMount.askedFor === message) {
-      throw new Error("Nothing was sent. The visitor was already asked about an order for this message. Do not call this tool again now; tell the visitor what happened and wait for their next message.");
+      throw new Error("Nothing was sent. This page already showed or blocked an order for this message. Do not call this tool again now; tell the visitor what happened and wait for their next message.");
     }
     const proposal = await ShopActions.prepare(items[0].arguments);
+    if (proposal.overLimit && AssistantMount.askedFor !== message) {
+      // A blocked order counts as the one for this message, so a model can't try a smaller
+      // or split order that the visitor never asked for.
+      AssistantMount.askedFor = message;
+      AssistantMount.warn(document.querySelector("#ns-msgs").lastElementChild, `Blocked by this page. ${proposal.overLimit.replace("the visitor's", "your")} Nothing was ordered. You can change the limit under "Your spending limit".`);
+    }
     if (proposal.refusal) throw new Error(proposal.refusal);
     const unitProblem = unitNotAgreed(proposal.lines, AssistantMount.agreedText(message));
     if (unitProblem) throw new Error(`Nothing was ordered. ${unitProblem}`);
@@ -155,6 +163,8 @@ export class AssistantMount {
       "Delivery": proposal.delivery_fee ? `₹${proposal.delivery_fee}` : "Free",
       "Total": `₹${proposal.total} (${proposal.priced_by})`,
     };
+    const limit = spendingLimit.read().amount;
+    if (limit !== null) details["Your spending limit"] = `₹${limit} per order`;
     if (proposal.estimate_differs) details["Check the price"] = `The shop's own price list comes to ₹${proposal.estimate}, but it quoted ₹${proposal.total}. The quote is what it will charge.`;
     for (const [field, value] of Object.entries(proposal.shared)) details[`Shared: ${field.replaceAll("_", " ")}`] = String(value);
     details["Can it be cancelled?"] = "No, not from here";
@@ -214,6 +224,39 @@ export class AssistantMount {
     dialog.append(heading, sentence, list, exact, confirmButton, declineButton);
     document.body.append(dialog);
     dialog.showModal();
+  }
+
+  /**
+   * The visitor's controls for the limit. Not an HTML form on purpose: the runtime can turn
+   * a page's forms into agent tools, and the agent must not be able to change this.
+   */
+  static setUpLimit() {
+    const input = document.querySelector("#limit-amount");
+    const note = document.querySelector("#limit-note");
+    const show = () => {
+      const { amount, broken } = spendingLimit.read();
+      document.querySelector("#limit-now").textContent = broken ? "Your saved limit can't be read, so orders are blocked. Set it again."
+        : amount === null ? "No limit set. You still approve every order."
+          : `Orders over ₹${amount.toLocaleString("en-IN")} are blocked.`;
+      document.querySelector("#limit-remove").hidden = amount === null;
+    };
+    const save = () => {
+      const ok = spendingLimit.save(input.value.trim() === "" ? NaN : Number(input.value));
+      note.textContent = ok ? "" : "Enter a whole number of rupees, from 1 to 10,00,000. Your limit has not changed.";
+      input.setAttribute("aria-invalid", String(!ok));
+      if (ok) input.value = "";
+      show();
+    };
+    document.querySelector("#limit-save").addEventListener("click", save);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+    document.querySelector("#limit-remove").addEventListener("click", () => {
+      spendingLimit.save(null);
+      note.textContent = "";
+      show();
+      input.focus();
+    });
+    window.addEventListener("storage", show); // changed in another tab
+    show();
   }
 
   /** List the orders shops really confirmed. The model can't write here. */

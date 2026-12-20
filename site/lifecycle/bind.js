@@ -94,7 +94,7 @@ export class Shops {
       const broken = gate.rules.filter((r) => r.verdict === "DENY").length;
       emit(origin, "check", "failed", `${broken} ${broken === 1 ? "rule" : "rules"} broken`, gate.rules);
       // The wording guidance is here, not in the instructions, so ordinary messages stay small.
-      fail("gate", `${entry.name} was refused by this page's safety check. Whatever this result's status, list each reason for the visitor, naming what the shop asks for: ${gate.deny.slice(0, 5).join(" ")} Only its contract was read; nothing about the visitor was sent.`, true, "DENY: refused. Only its contract was read; nothing about you was sent.");
+      fail("gate", `${entry.name} was refused by this shopping agent's own safety check. Whatever this result's status, list each reason for the visitor, naming what the shop asks for: ${gate.deny.slice(0, 5).join(" ")} Only its contract was read; nothing about the visitor was sent.`, true, "DENY: refused. Only its contract was read; nothing about you was sent.");
     }
     emit(origin, "check", "done", "No rule broken", gate.rules);
     let catalog;

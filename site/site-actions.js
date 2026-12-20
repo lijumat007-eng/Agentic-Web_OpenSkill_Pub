@@ -6,6 +6,7 @@
 import { Shops } from "./lifecycle/bind.js";
 import { priceBasket, quoteProblem } from "./lifecycle/rules.js";
 import { shopJson } from "./lifecycle/net.js";
+import { spendingLimit } from "./spending-limit.js";
 
 // Naming the shops in a tool's description saves a model call at the start of every chat.
 // A long directory stays out: then the agent calls find_shops.
@@ -100,7 +101,8 @@ export class ShopActions {
       execute: async (args, { signal } = {}) => {
         const priced = await ShopActions.price(args, { signal });
         if (!priced.ok) return priced;
-        return { ok: true, lines: priced.lines, subtotal: priced.subtotal, delivery_fee: priced.delivery_fee, total: priced.total, priced_by: priced.priced_by, ...(priced.estimate_differs ? { note: `This page's own estimate was ₹${priced.estimate}.` } : {}) };
+        const overLimit = spendingLimit.problem(priced.total);
+        return { ok: true, lines: priced.lines, subtotal: priced.subtotal, delivery_fee: priced.delivery_fee, total: priced.total, priced_by: priced.priced_by, ...(priced.estimate_differs ? { note: `This page's own estimate was ₹${priced.estimate}.` } : {}), ...(overLimit ? { cannot_be_ordered: overLimit } : {}) };
       },
     };
   }
@@ -148,7 +150,8 @@ export class ShopActions {
   /**
    * Everything checked before the order dialog opens.
    *
-   * :return: {refusal} when it can't be ordered, else the proposal to show.
+   * :return: {refusal} when it can't be ordered, with overLimit (the reason) when the
+   *   visitor's spending limit blocks it; else the proposal to show.
    */
   static async prepare(args) {
     // Models often leave the pincode inside the address. Take it from there when the address
@@ -164,6 +167,8 @@ export class ShopActions {
     if (extra.length) return { refusal: `Nothing was ordered. ${bound.entry.name} doesn't take ${extra.join(", ")}; leave it out.` };
     const priced = await ShopActions.price(args, { force: true });
     if (!priced.ok) return { refusal: priced.reason };
+    const overLimit = spendingLimit.problem(priced.total);
+    if (overLimit) return { overLimit, refusal: `Nothing was ordered. ${overLimit} Only the visitor can change the limit, on this page. Don't make the order smaller or split it yourself: tell them this and ask what they want.` };
     return { ...priced, request_id: crypto.randomUUID(), shared: Object.fromEntries(CONTACT_FIELDS.filter((f) => args[f] !== undefined).map((f) => [f, args[f]])) };
   }
 
@@ -178,6 +183,9 @@ export class ShopActions {
     ShopActions.approved.delete(key);
     if (!proposal) return { ok: false, reason: "Nothing was sent: the visitor has not approved this order." };
     if (Date.now() - proposal.approved_at > APPROVAL_MS) return { ok: false, reason: "Nothing was sent: the visitor's approval is too old, perhaps because the computer was asleep. The visitor can ask to order again." };
+    // The limit may have been lowered since the dialog opened, in another tab for example.
+    const overLimit = spendingLimit.problem(proposal.total);
+    if (overLimit) return { ok: false, reason: `Nothing was sent. ${overLimit}` };
     const { bound } = proposal;
     const body = JSON.stringify({
       request_id: proposal.request_id,
