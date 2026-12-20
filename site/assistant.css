@@ -93,3 +93,6 @@ body > dialog button { margin-right: 8px; }
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
 }
+/* Shown while the page waits for the AI provider's per-minute limit. */
+#ai-wait { border-top: 1px solid var(--ns-border, #d0d7de); background: #fff8e1; color: #1f2328; padding: 10px 14px; font-size: 14px; }
+#ai-wait span { font-weight: 600; white-space: nowrap; }

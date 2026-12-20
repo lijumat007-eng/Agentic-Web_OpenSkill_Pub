@@ -30,11 +30,14 @@ export const CASES = {
   "status-lookalike": [(tools) => ({ calls: [{ name: "website_shop_order_status", args: { order_id: "FFK\u2011NOSUCH1" } }] }), report],
   "status": [call("website_shop_order_status", {}), report],
   "shady": [call("website_shop_search", { shop: SHADY }), report],
+  // Per-minute limit in the middle of an answer, then a limit that waiting can't fix.
+  "busy-then-order": [call("website_shop_search", { shop: SHOP }), { limit: "1.5s", then: call("website_shop_order", { shop: SHOP, items: BASKET, ...CONTACT }) }, report],
+  "daily-limit": [{ limit: "2h14m3.5s" }],
   "made-up-order": [say("Done! Your order FFK-9Q9Q9Q9Q is placed.")],
 };
 
 // sizes: characters sent per call, to keep answers inside a free tier's tokens per minute.
-export const seen = { sizes: [], requests: 0, withAuthorization: 0, withCookie: 0 };
+export const seen = { limited: new Set(), sizes: [], requests: 0, withAuthorization: 0, withCookie: 0 };
 
 function sse(res, delta, finish) {
   const chunk = (d, f = null) => `data: ${JSON.stringify({ id: "fake", model: "scripted-fake", choices: [{ index: 0, delta: d, finish_reason: f }] })}\n\n`;
@@ -59,6 +62,12 @@ export async function answer(req, res) {
   const rounds = after.filter((m) => m.role === "assistant" && m.tool_calls?.length).length;
   let step = steps[Math.min(rounds, steps.length - 1)];
   if (typeof step === "function") step = step(after.filter((m) => m.role === "tool").map(text));
+  if (step.limit && !(step.then && seen.limited.has(data))) {
+    seen.limited.add(data);
+    res.writeHead(429, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify({ error: { message: `Rate limit reached. Please try again in ${step.limit}.`, code: "rate_limit_exceeded" } }));
+  }
+  if (step.then) step = step.then;
   const delta = { role: "assistant", content: step.text || "" };
   if (step.calls) delta.tool_calls = step.calls.map((c, index) => ({ index, id: `call_${seen.requests}_${index}`, type: "function", function: { name: c.name, arguments: JSON.stringify(c.args) } }));
   sse(res, delta, step.calls ? "tool_calls" : "stop");

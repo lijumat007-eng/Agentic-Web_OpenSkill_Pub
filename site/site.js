@@ -1,6 +1,7 @@
 // Mounts the assistant in the page and owns everything the model must not decide: asking
 // before a shop is first contacted, the order dialog (which names the SHOP's origin), the
 // list of real orders, and the lifecycle panel. Based on the agentify-website template.
+import { patientFetch } from "./ai-limit.js";
 import { Shops, events } from "./lifecycle/bind.js";
 import { ShopActions } from "./site-actions.js";
 import { unitNotAgreed, unverifiedOrderIds } from "./lifecycle/rules.js";
@@ -23,6 +24,7 @@ export class AssistantMount {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
     AssistantMount.watchLifecycle();
+    window.fetch = patientFetch(window.fetch.bind(window), AssistantMount.showWait);
     try {
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
@@ -275,6 +277,25 @@ export class AssistantMount {
         if (unknown.length) AssistantMount.warn(reply, `Not confirmed by any shop: ${unknown.join(", ")}. This page has no such order. See "Orders placed from this page".`);
       }
     }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
+  }
+
+  /** Say that the page is waiting for the AI provider, with a countdown; 0 takes it away. */
+  static showWait(ms) {
+    clearInterval(AssistantMount.waitTimer);
+    document.querySelector("#ai-wait")?.remove();
+    const bar = document.querySelector(".ns-inputbar");
+    if (!ms || !bar) return;
+    const note = document.createElement("div");
+    note.id = "ai-wait";
+    note.setAttribute("role", "status");
+    const left = document.createElement("span");
+    left.setAttribute("aria-hidden", "true"); // read once, not every second
+    bar.before(note);
+    note.append("Your AI provider's limit per minute is used up. The assistant will carry on by itself, so there is no need to send it again. ", left);
+    const until = Date.now() + ms;
+    const tick = () => { left.textContent = `${Math.max(1, Math.ceil((until - Date.now()) / 1000))} s left`; };
+    tick();
+    AssistantMount.waitTimer = setInterval(tick, 1000);
   }
 
   static warn(after, text) {

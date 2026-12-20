@@ -122,3 +122,13 @@ Measured with the scripted model. 22 of 22 browser cases and 25 of 25 offline te
 - **The order desk runs on this computer only.** It has no login and shows customers' details, so it is not among the uploaded files, and the hosted shop answers 404 for it. It refuses other websites. Orders are kept in memory and disappear when the shop stops.
 
 30 of 30 offline tests pass. 22 of 22 browser cases pass on both the development and the built version, with the scripted model. Not yet checked with the real model.
+
+## 2026-12-20: waiting out the AI provider's per-minute limit
+
+On the public page with real Groq, the owner got HTTP 429 and the message stopped. The test runner had always waited for the limit, but the page didn't.
+
+- **Now the page waits** as long as the provider asks, shows a countdown, and sends the same AI request again (`site/ai-limit.js`). At most 3 repeats, each wait at most about 65 seconds.
+- **Longer limits, such as a daily one, still show the error at once.**
+- **Only AI requests are repeated**, never an order or any other request to a shop. The contest runtime is unchanged.
+
+35 of 35 offline tests and 24 of 24 browser cases pass on the built files with the scripted model. Not yet checked with the real Groq, and not yet on the public page.

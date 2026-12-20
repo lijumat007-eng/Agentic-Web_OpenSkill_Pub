@@ -22,7 +22,9 @@ export async function chat(text, { consent = "allow", click = "confirm", limitMs
   while (users() === sent && Date.now() - started < 10000) await wait(10);
   const dialogs = [];
   const cards = [];
+  let waited = "";
   while (Date.now() - started < limitMs) {
+    waited = document.querySelector("#ai-wait")?.innerText || waited;
     const card = document.querySelector("#ns-msgs .ns-consent .ns-consent-actions");
     const dialog = document.querySelector("dialog.assistant-review[open]");
     if (card) {
@@ -36,7 +38,7 @@ export async function chat(text, { consent = "allow", click = "confirm", limitMs
   }
   await wait(100);
   return {
-    finished: bar.dataset.turnActive !== "true", ms: Date.now() - started, cards, dialogs,
+    finished: bar.dataset.turnActive !== "true", ms: Date.now() - started, cards, dialogs, waited, stillWaiting: Boolean(document.querySelector("#ai-wait")),
     reply: [...document.querySelectorAll("#ns-msgs .ns-msg.bot")].slice(before.bots).map((e) => e.innerText).join("\n"),
     warnings: [...document.querySelectorAll("#ns-msgs .order-warning")].slice(before.warnings).map((e) => e.textContent),
     panel: document.querySelector("#lifecycle-shops").innerText,
@@ -71,6 +73,9 @@ const PLAN = [
   ["status-lookalike", {}, (r, s) => r.reply.includes("No order numbered") && s.orders.every((x) => r.reply.includes(x.order_id))],
   ["status", {}, (r, s) => s.orders.every((x) => r.reply.includes(x.order_id)) && r.reply.includes("received")],
   ["shady", {}, (r, s, n) => r.cards.length === 1 && r.reply.includes("was refused") && r.reply.includes("upi_pin") && r.panel.includes("✗ Contract checked") && shadyCalls(s, n).length === 1],
+  // The same request is sent again, the visitor is told, and there is still only one order.
+  ["busy-then-order", { newChat: true }, (r, s, n, o) => /carry on by itself/.test(r.waited) && !r.stillWaiting && r.dialogs.length === 1 && s.orders.length === o + 1 && r.orders.includes(s.orders.at(-1).order_id)],
+  ["daily-limit", {}, (r) => !r.waited && r.ms < 5000 && r.reply.includes("429")],
   ["made-up-order", {}, (r) => r.warnings.some((w) => w.includes("FFK-9Q9Q9Q9Q"))],
 ];
 
