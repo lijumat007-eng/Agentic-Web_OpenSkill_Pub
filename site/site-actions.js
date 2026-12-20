@@ -4,7 +4,7 @@
 // every total, gives each order its request_id, and sends an order only if the visitor
 // approved that exact proposal in this page's dialog.
 import { Shops } from "./lifecycle/bind.js";
-import { priceBasket } from "./lifecycle/rules.js";
+import { priceBasket, quoteProblem } from "./lifecycle/rules.js";
 import { shopJson } from "./lifecycle/net.js";
 
 // Naming the shops in a tool's description saves a model call at the start of every chat.
@@ -121,6 +121,8 @@ export class ShopActions {
     if (quote.ok !== true) return { ok: false, reason: `Nothing was ordered. The shop said: ${String(quote.reason || "it could not price this").slice(0, 200)}` };
     if (typeof quote.total !== "number" || !Array.isArray(quote.lines)) return { ok: false, reason: "The shop's quote was not readable. Nothing was ordered." };
     const lines = quote.lines.map((l) => ({ id: String(l.id).slice(0, 40), name: String(l.name).slice(0, 80), quantity: Number(l.quantity), unit: String(l.unit).slice(0, 10), unit_price: Number(l.unit_price), line_total: Number(l.line_total) }));
+    const problem = quoteProblem(args.items, { lines, subtotal: Number(quote.subtotal), delivery_fee: Number(quote.delivery_fee), total: quote.total });
+    if (problem) return { ok: false, reason: `Nothing was ordered. ${problem}` };
     return { ok: true, lines, subtotal: Number(quote.subtotal), delivery_fee: Number(quote.delivery_fee), total: quote.total, quote_id: typeof quote.quote_id === "string" ? quote.quote_id.slice(0, 64) : undefined, priced_by: "the shop's own quote", estimate: local.total, estimate_differs: local.total !== quote.total, bound };
   }
 

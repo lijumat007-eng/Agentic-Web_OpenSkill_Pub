@@ -16,6 +16,10 @@
       @media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }
       #lifecycle-shops ol { padding-left: 1.2em; margin: 4px 0 12px; }
       #lifecycle-shops [data-state="failed"] { color: #b3261e; }
+      #lifecycle-shops ul { list-style: none; padding-left: 0.6em; margin: 4px 0; font-size: 0.9em; }
+      #lifecycle-shops [data-verdict] { color: #1f2328; }
+      #lifecycle-shops [data-verdict="DENY"] { color: #b3261e; font-weight: 600; }
+      #lifecycle-shops [data-verdict="REVIEW"] { color: #7a4b00; font-weight: 600; }
       #lifecycle-shops [data-state="running"] { font-style: italic; }
     </style>
   </head>

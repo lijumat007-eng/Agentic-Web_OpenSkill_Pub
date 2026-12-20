@@ -155,7 +155,7 @@ export class AssistantMount {
       "Delivery": proposal.delivery_fee ? `₹${proposal.delivery_fee}` : "Free",
       "Total": `₹${proposal.total} (${proposal.priced_by})`,
     };
-    if (proposal.estimate_differs) details["This page's estimate"] = `₹${proposal.estimate}. The shop's quote is the one that counts.`;
+    if (proposal.estimate_differs) details["Check the price"] = `The shop's own price list comes to ₹${proposal.estimate}, but it quoted ₹${proposal.total}. The quote is what it will charge.`;
     for (const [field, value] of Object.entries(proposal.shared)) details[`Shared: ${field.replaceAll("_", " ")}`] = String(value);
     details["Can it be cancelled?"] = "No, not from here";
     return {
@@ -258,7 +258,21 @@ export class AssistantMount {
       step.dataset.state = detail.state;
       const mark = { done: "✓", failed: "✗", running: "…" }[detail.state] || "";
       step.textContent = `${mark} ${STEPS[detail.step] || detail.step}${detail.detail ? `: ${detail.detail}` : ""}`;
+      if (detail.rules) step.append(AssistantMount.ruleList(detail.rules));
     });
+  }
+
+  /** One line per trust rule, with the reasons for any the shop didn't pass. */
+  static ruleList(rules) {
+    const list = document.createElement("ul");
+    for (const { id, title, verdict, reasons } of rules) {
+      const line = document.createElement("li");
+      line.dataset.rule = id;
+      line.dataset.verdict = verdict;
+      line.textContent = `${{ ALLOW: "✓", REVIEW: "!", DENY: "✗" }[verdict]} ${title}${reasons.length ? `: ${reasons.join(" ")}` : ""}`;
+      list.append(line);
+    }
+    return list;
   }
 
   /** When a reply is complete, mark order numbers no shop gave this page. */

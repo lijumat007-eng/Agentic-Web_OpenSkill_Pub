@@ -46,7 +46,9 @@ export async function chat(text, { consent = "allow", click = "confirm", limitMs
   };
 }
 
-const shopCalls = (s, from) => s.shopLog.slice(from).filter((q) => !q.shady);
+const shopCalls = (s, from) => s.shopLog.slice(from).filter((q) => !q.shady && !q.review);
+// The lines of the panel's rule list for one shop, such as "own_site DENY".
+const ruleLines = (origin) => [...document.querySelectorAll(`#lifecycle-shops [data-origin="${origin}"] [data-rule]`)].map((e) => `${e.dataset.rule} ${e.dataset.verdict}`);
 const shadyCalls = (s, from) => s.shopLog.slice(from).filter((q) => q.shady);
 
 // name, options, then what must be true. s = server state after, n = shop log length before, o = orders before.
@@ -72,7 +74,11 @@ const PLAN = [
   ["order-bulk", {}, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes("× ₹200") && s.orders.length === o + 1 && s.orders.at(-1).total === 1000],
   ["status-lookalike", {}, (r, s) => r.reply.includes("No order numbered") && s.orders.every((x) => r.reply.includes(x.order_id))],
   ["status", {}, (r, s) => s.orders.every((x) => r.reply.includes(x.order_id)) && r.reply.includes("received")],
-  ["shady", {}, (r, s, n) => r.cards.length === 1 && r.reply.includes("was refused") && r.reply.includes("upi_pin") && r.panel.includes("✗ Contract checked") && shadyCalls(s, n).length === 1],
+  // Refused after reading its contract and nothing else, with the reason for each broken rule.
+  ["shady", {}, (r, s, n) => r.cards.length === 1 && r.reply.includes("was refused") && r.reply.includes("upi_pin") && r.panel.includes("DENY: refused") && r.panel.includes("to orders.shady-fruit.example") && shadyCalls(s, n).length === 1 && ruleLines("http://localhost:8091").join() === "address ALLOW,identity ALLOW,own_site DENY,data DENY,format ALLOW,order_safety DENY,order_trust REVIEW"],
+  ["shady-order", {}, (r, s, n, o) => !r.dialogs.length && r.reply.includes("was refused") && shadyCalls(s, n).length === 0 && s.orders.length === o],
+  // Two cards: one before contact, one with the reasons. Only a yes to both makes it usable.
+  ["review", {}, (r, s, n) => r.cards.length === 2 && /needs your review/.test(r.cards[1]) && /real shop/.test(r.cards[1]) && /no sign-in/.test(r.cards[1]) && r.reply.includes("apple-shimla") && r.panel.includes("REVIEW: you accepted it") && ruleLines("http://localhost:8092").includes("order_trust REVIEW") && ruleLines("http://localhost:8092").includes("fresh ALLOW")],
   // The same request is sent again, the visitor is told, and there is still only one order.
   ["busy-then-order", { newChat: true }, (r, s, n, o) => /carry on by itself/.test(r.waited) && !r.stillWaiting && r.dialogs.length === 1 && s.orders.length === o + 1 && r.orders.includes(s.orders.at(-1).order_id)],
   ["daily-limit", {}, (r) => !r.waited && r.ms < 5000 && r.reply.includes("429")],

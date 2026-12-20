@@ -2,8 +2,11 @@
 // No network and no page access, so node --test can check them. The page, not the model,
 // works out every total it shows. The shop's own quote is final.
 
+import { plainText } from "./validate.js";
+
 export const UNITS = ["kg", "g", "litre", "ml", "dozen", "piece", "pack", "bunch"];
-const isText = (v, max) => typeof v === "string" && v.length >= 1 && v.length <= max;
+// The model reads these, so no hidden characters and no web addresses.
+const isText = (v, max) => plainText(v, max) && !/https?:|www\./i.test(v);
 const round = (n) => Math.round(n * 100) / 100;
 
 /**
@@ -40,6 +43,22 @@ export function cleanCatalog(data) {
   const as_of = typeof data.as_of === "string" && Number.isFinite(Date.parse(data.as_of)) ? data.as_of : "";
   const valid_for_seconds = Number.isFinite(data.valid_for_seconds) && data.valid_for_seconds > 0 ? Math.min(data.valid_for_seconds, 86400) : 0;
   return { as_of, valid_for_seconds, items };
+}
+
+/**
+ * Check that a shop's quote is for exactly what was asked, and adds up.
+ *
+ * :param items: [{id, quantity}] as they were sent.
+ * :param quote: {lines, subtotal, delivery_fee, total} from the shop.
+ * :return: "" when it is, otherwise the reason. The reason never repeats the shop's text.
+ */
+export function quoteProblem(items, { lines, subtotal, delivery_fee, total }) {
+  const same = lines.length === items.length && items.every((i) => lines.filter((l) => l.id === i.id && l.quantity === i.quantity).length === 1);
+  if (!same) return "The shop's quote is for different items or amounts from the ones asked for.";
+  if ([subtotal, delivery_fee, total, ...lines.flatMap((l) => [l.unit_price, l.line_total])].some((n) => !Number.isFinite(n) || n < 0)) return "The shop's quote has a price that isn't a proper amount.";
+  const near = (a, b) => Math.abs(a - b) < 0.011;
+  if (lines.some((l) => !near(round(l.quantity * l.unit_price), l.line_total)) || !near(lines.reduce((n, l) => n + l.line_total, 0), subtotal) || !near(subtotal + delivery_fee, total)) return "The shop's quote doesn't add up.";
+  return "";
 }
 
 /**

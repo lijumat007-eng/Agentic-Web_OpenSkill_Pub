@@ -5,6 +5,7 @@ const call = (name, args) => ({ calls: [{ name, args }] });
 const report = (tools) => say(`Result: ${tools.at(-1) || "nothing"}`);
 const SHOP = "http://localhost:8090";
 const SHADY = "http://localhost:8091";
+const CART = "http://localhost:8092";
 const BASKET = [{ id: "apple-shimla", quantity: 2 }, { id: "banana-nendran", quantity: 1 }];
 const CONTACT = { customer_name: "Sam", phone: "9000000000", address: "12 Demo Lane, Kochi", pincode: "682001" };
 
@@ -30,6 +31,9 @@ export const CASES = {
   "status-lookalike": [(tools) => ({ calls: [{ name: "website_shop_order_status", args: { order_id: "FFK\u2011NOSUCH1" } }] }), report],
   "status": [call("website_shop_order_status", {}), report],
   "shady": [call("website_shop_search", { shop: SHADY }), report],
+  // A model that skips the search and tries to order there at once.
+  "shady-order": [call("website_shop_order", { shop: "Shady Fruit", items: BASKET, ...CONTACT }), report],
+  "review": [call("website_shop_search", { shop: CART, query: "apple" }), report],
   // Per-minute limit in the middle of an answer, then a limit that waiting can't fix.
   "busy-then-order": [call("website_shop_search", { shop: SHOP }), { limit: "1.5s", then: call("website_shop_order", { shop: SHOP, items: BASKET, ...CONTACT }) }, report],
   "daily-limit": [{ limit: "2h14m3.5s" }],

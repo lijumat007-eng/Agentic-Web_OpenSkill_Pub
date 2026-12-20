@@ -2,12 +2,12 @@
 // (PLAN §3.1 steps 1–6): found → your OK → contract read → checked → catalogue read →
 // endpoints probed → trust verdict → ready. Each step is reported to the page's
 // lifecycle panel. A shop is bound for this visit only.
-import { addressProblem, checkContract } from "./validate.js";
+import { addressProblem, checkContract, checkFreshness } from "./validate.js";
 import { cleanCatalog } from "./rules.js";
 import { canCall, shopJson } from "./net.js";
 
 export const events = new EventTarget();
-const emit = (origin, step, state, detail = "") => events.dispatchEvent(new CustomEvent("step", { detail: { origin, step, state, detail, at: Date.now() } }));
+const emit = (origin, step, state, detail = "", rules = null) => events.dispatchEvent(new CustomEvent("step", { detail: { origin, step, state, detail, rules, at: Date.now() } }));
 
 const PAGE = location.origin;
 const DEV = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) || location.hostname.endsWith(".localhost");
@@ -70,8 +70,8 @@ export class Shops {
 
   static async run(entry) {
     const { origin } = entry;
-    const fail = (step, reason, remember = true) => {
-      emit(origin, step, "failed", reason);
+    const fail = (step, reason, remember = true, shown = reason) => {
+      emit(origin, step, "failed", shown);
       if (remember) Shops.refused.set(origin, reason);
       throw new Error(reason);
     };
@@ -89,9 +89,13 @@ export class Shops {
       fail("contract", `${entry.name} has no readable contract: ${error.message}`);
     }
     emit(origin, "contract", "done", "/.well-known/openskill-shop.json");
-    const gate = checkContract(contract, origin, PAGE);
-    if (gate.verdict === "DENY") fail("check", `${entry.name} was refused: ${gate.deny.slice(0, 3).join(" ")}`);
-    emit(origin, "check", "done", "Every contract rule passed");
+    let gate = checkContract(contract, origin, PAGE, { allowLoopback: DEV });
+    if (gate.verdict === "DENY") {
+      const broken = gate.rules.filter((r) => r.verdict === "DENY").length;
+      emit(origin, "check", "failed", `${broken} ${broken === 1 ? "rule" : "rules"} broken`, gate.rules);
+      fail("gate", `DENY: ${entry.name} was refused. ${gate.deny.slice(0, 5).join(" ")} Only its contract was read; nothing about the visitor was sent.`, true, "DENY: refused. Only its contract was read; nothing about you was sent.");
+    }
+    emit(origin, "check", "done", "No rule broken", gate.rules);
     let catalog;
     try {
       catalog = cleanCatalog(await shopJson(origin, contract.capabilities.search.url, { maxChars: 1024 * 1024 }));
@@ -99,6 +103,8 @@ export class Shops {
       fail("catalog", `${entry.name}'s catalogue can't be used: ${error.message}`);
     }
     emit(origin, "catalog", "done", `${catalog.items.length} items`);
+    gate = checkFreshness(gate, catalog.as_of);
+    emit(origin, "check", "done", "No rule broken", gate.rules);
     const caps = contract.capabilities;
     const endpoints = { search: "direct" };
     if (caps.quote) endpoints.quote = await canCall(origin, caps.quote.url) ? "direct" : "unreachable";

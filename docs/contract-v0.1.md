@@ -257,6 +257,21 @@ Trust gate (PLAN §3.1 step 5; ALLOW / REVIEW / DENY with cited reasons):
 - **REVIEW:** open ordering with no auth (`callers: ["*"]`); no `order_status` with direct ordering; catalogue older than 24 hours; `demo: false` on a shop the buyer hasn't used before.
 - **ALLOW:** everything else.
 
+The gate is eight named rules in `site/lifecycle/validate.js`, shown one by one in the page's panel. Each has its own attack tests in `tests/gate.test.mjs`:
+
+| Rule | Breaking it |
+|---|---|
+| Safe web address: HTTPS, public, not a private address | DENY |
+| Its own contract: `shop.origin` matches | DENY |
+| Uses only its own site: every url is a path | DENY |
+| No secrets asked for: only §8 fields, only `id` and `quantity` inside `items`, no grouped fields, no field description that asks for a password, PIN or OTP | DENY |
+| Readable contract: version, sizes, schema subset, delivery rules, rupees | DENY |
+| Safe ordering: `request_id` and `expected_total` are required | DENY |
+| Usual order terms: who may order, a way to check an order, the declared effect, demo or real | REVIEW |
+| Up-to-date prices: `as_of` within 24 hours | REVIEW |
+
+A quote is also refused when it is for other items or amounts than were asked for, or doesn't add up.
+
 At order time:
 - The **runtime-owned approval dialog** names the **shop's origin** (not ours; Phase 1 finding 1), the items, the total, the data shared, and whether the order can be cancelled.
 - The spending cap (PLAN §3.6) blocks orders over the limit before the dialog opens.

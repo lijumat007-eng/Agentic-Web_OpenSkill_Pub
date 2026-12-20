@@ -20,7 +20,8 @@ test("only HTTPS shops on public addresses may be contacted", () => {
 
 test("the Fresh Fruits shop's own contract is allowed, and this page may order", async () => {
   const result = checkContract(await fetchShop("/.well-known/openskill-shop.json"), "https://fresh-fruits.example", PAGE);
-  assert.deepEqual(result, { verdict: "ALLOW", deny: [], review: [], pageMayOrder: true });
+  assert.deepEqual([result.verdict, result.deny, result.review, result.pageMayOrder], ["ALLOW", [], [], true]);
+  assert.ok(result.rules.length === 7 && result.rules.every((r) => r.verdict === "ALLOW" && r.title));
   assert.equal(checkContract(await fetchShop("/.well-known/openskill-shop.json"), "https://fresh-fruits.example", "https://other.example").pageMayOrder, false);
 });
 
