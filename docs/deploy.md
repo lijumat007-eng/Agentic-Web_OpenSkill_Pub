@@ -1,6 +1,6 @@
 # Putting OpenSkill online (Google Cloud)
 
-Status: prepared and tested on this computer. **First-time setup done 2026-12-20. Not deployed.** Every step marked 🌐 changes something at Google and needs the owner's OK.
+Status: prepared and tested on this computer. **First deployed 2026-12-20:** [assistant](https://openskill-agent-199289338663.asia-south1.run.app/) and [shop](https://fresh-fruits-199289338663.asia-south1.run.app/), both public. Every step marked 🌐 changes something at Google and needs the owner's OK.
 
 ## What runs where
 
@@ -152,9 +152,16 @@ gcloud run services delete fresh-fruits --region $R --project $P
 gcloud run services delete openskill-agent --region $R --project $P
 ```
 
+## Checked online, 2026-12-20
+
+- The contract names the shop's own address and only our site as a caller. An order from another website gets 403.
+- One made-up order went through the live page's consent card, checks and order box: placed once, status `received`, and a second send without approval was refused.
+- The stored record has no name, phone, address or pincode, and an expiry 2 days ahead.
+- `/seller` (the order desk) is 404 online. So are server files and test tools.
+- The contest's partner check passes on `/personal_shopper`.
+
 ## Not checked yet
 
-- The real Firestore, Cloud Build and Cloud Run. Tests use a local stand-in for Firestore, and Docker isn't installed here, so the `Dockerfile` hasn't been built.
-- The commands above haven't been run.
+- The real AI on the public page, so also the Dec 22 checkpoint question. The owner enters their own key.
 - **"Connect with Otari"** will not work on the hosted page: the page's address allowlist leaves Otari out. The button comes from the contest runtime. Hide it or allow it in Phase 5.
 - Cloud Run's own request log records visitors' IP addresses. Say so on the site's privacy note.
