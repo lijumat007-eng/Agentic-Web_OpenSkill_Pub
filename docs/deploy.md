@@ -1,6 +1,6 @@
 # Putting OpenSkill online (Google Cloud)
 
-Status: prepared and tested on this computer. **Not deployed.** Every step marked 🌐 changes something at Google and needs the owner's OK.
+Status: prepared and tested on this computer. **First-time setup done 2026-12-20. Not deployed.** Every step marked 🌐 changes something at Google and needs the owner's OK.
 
 ## What runs where
 
@@ -44,6 +44,8 @@ Google also uses **Cloud Storage** (a bucket for the uploaded source) and **Clou
 ## First-time setup
 
 The project already exists. **Read-only check, 2026-12-19:** the id is `openskill-dev`, billing is on, it belongs to the owner's own organization, the owner is the only person with access, and none of the organization rules checked block a public service. None of the six services in the table was on yet. Name the project in every command: the computer's default `gcloud` project belongs to something else.
+
+**Done 2026-12-20 and read back:** the six services; the `(default)` database (Standard, Native, `asia-south1`, free tier); the auto-delete rule on `shop_records` / `expires_at` (was still being created); `shop-runner`, `site-runner` and `builder` with only the roles below and no downloadable keys. A read of the database without a login is refused (403). Steps 1 to 5 don't need repeating; the two variables below are still needed to deploy.
 
 ```powershell
 $P = "openskill-dev"; $R = "asia-south1"
