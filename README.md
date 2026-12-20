@@ -1,8 +1,8 @@
-# OpenSkill Web
+# OpenSkill: shop contracts for personal agents
 
-**A shop shouldn't need an AI agent to be agent-ready.** A shop publishes a small contract; a personal agent running in the visitor's browser finds it, checks it, and buys through typed calls instead of scraping web pages, asking the human before anything that spends money or shares personal data.
+**A local shop doesn't need an AI agent. It needs a contract.** A shop publishes a small contract; a personal agent running in the visitor's browser finds it, checks it, and buys through typed calls instead of scraping web pages, asking the human before anything that spends money or shares personal data.
 
-> Status: Phase 2, running on this computer; not online yet. Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). See [PLAN.md](PLAN.md).
+> Status: [online as a demo](https://openskill-agent-199289338663.asia-south1.run.app) since 2026-12-20, with three demo shops. Nothing is paid or delivered. Next: the open standards Poppy and UCP, and Buy Together, where neighbours combine orders for a better price. Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). See [PLAN.md](PLAN.md).
 
 ## Run it on your computer
 
@@ -23,9 +23,8 @@ node --test tests/
 | Folder | What goes there |
 |---|---|
 | `site/` | The public personal-agent website (manifest, network, pinned runtime, UI, lifecycle modules) |
-| `shops/` | Demo shops: `fresh-fruits` (good), `shady-fruit` (bad) |
-| `kit/` | Seller kit: product sheet → contract files, endpoint template, checker page |
-| `bench/` | Benchmark: contract tools vs UI automation |
+| `shops/` | Demo shops: `fresh-fruits`, `harbour-fruits` and `nila-fruits` (good), `shady-fruit` (bad, never online) |
+| `kit/` | Empty for now: a generator that makes a shop's published files from its two data files |
 | `tests/` | Unit tests (`node --test`) |
 | `docs/` | Notes, contract spec, architecture, security |
 
