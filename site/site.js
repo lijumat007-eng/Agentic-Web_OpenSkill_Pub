@@ -19,7 +19,6 @@ const STEPS = {
   bound: "Ready to use",
 };
 
-const ADD_OPEN_KEY = "openskill-add-shop-open"; // keeps the section open across its own reloads
 const CHECK_KEY = "openskill-check-shop"; // the address to check after the page has reloaded
 
 export class AssistantMount {
@@ -29,6 +28,7 @@ export class AssistantMount {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
     AssistantMount.watchLifecycle();
+    AssistantMount.setUpFolds();
     AssistantMount.setUpLimit();
     AssistantMount.setUpAddedShops();
     window.fetch = patientFetch(window.fetch.bind(window), AssistantMount.showWait);
@@ -236,6 +236,17 @@ export class AssistantMount {
     dialog.showModal();
   }
 
+  /** Sections that fold start closed, then stay as the visitor left them, in this tab. */
+  static setUpFolds() {
+    for (const section of document.querySelectorAll("details.fold")) {
+      const key = `openskill-open-${section.id}`;
+      try { section.open = sessionStorage.getItem(key) === "yes"; } catch { /* closed */ }
+      section.addEventListener("toggle", () => {
+        try { sessionStorage.setItem(key, section.open ? "yes" : ""); } catch { /* it starts closed next time */ }
+      });
+    }
+  }
+
   /**
    * The visitor's controls for the limit. Not an HTML form on purpose: the runtime can turn
    * a page's forms into agent tools, and the agent must not be able to change this.
@@ -248,6 +259,8 @@ export class AssistantMount {
       document.querySelector("#limit-now").textContent = broken ? "Your saved limit can't be read, so orders are blocked. Set it again."
         : amount === null ? "No limit set. You still approve every order."
           : `Orders over ₹${amount.toLocaleString("en-IN")} are blocked.`;
+      // Seen with the section closed, so a limit is never in force unnoticed.
+      document.querySelector("#limit-short").textContent = broken ? "(can't be read: orders are blocked)" : amount === null ? "(none)" : `(₹${amount.toLocaleString("en-IN")} per order)`;
       document.querySelector("#limit-remove").hidden = amount === null;
     };
     const save = () => {
@@ -277,12 +290,6 @@ export class AssistantMount {
   static setUpAddedShops() {
     const input = document.querySelector("#add-address");
     const note = document.querySelector("#add-note");
-    const section = document.querySelector("#add-section");
-    const remember = () => {
-      try { sessionStorage.setItem(ADD_OPEN_KEY, section.open ? "yes" : ""); } catch { /* it starts closed next time */ }
-    };
-    try { section.open = sessionStorage.getItem(ADD_OPEN_KEY) === "yes"; } catch { /* closed */ }
-    section.addEventListener("toggle", remember);
     const read = () => readAdded(document.cookie, { allowLoopback: DEV });
     const refuse = (text) => {
       note.textContent = text;
