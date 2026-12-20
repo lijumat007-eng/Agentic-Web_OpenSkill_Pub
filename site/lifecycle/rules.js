@@ -149,6 +149,22 @@ export function pickItems(basket, catalog) {
   return { ok: true, items };
 }
 
+/**
+ * What to call a shop the visitor added by address. The shop chose its own name, so the
+ * address always stands next to it, and a name that could pass for a listed shop is dropped.
+ *
+ * :param claimed: The name in the shop's contract.
+ * :param host: Its address without https://.
+ * :param listed: Names of the other shops.
+ */
+export function addedShopName(claimed, host, listed) {
+  const plain = (text) => String(text).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const name = String(claimed).replace(/[^\p{L}\p{M}\p{N}&' -]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 40).trim();
+  const own = plain(name);
+  if (own.length < 3 || listed.some((other) => plain(other).includes(own) || own.includes(plain(other)))) return host;
+  return `${name} (${host})`;
+}
+
 // How visitors write the units that are easy to mix up with a plain count.
 const UNIT_WORDS = {
   kg: "kgs?|kilos?|kilograms?|g|gms?|grams?", g: "kgs?|kilos?|kilograms?|g|gms?|grams?",

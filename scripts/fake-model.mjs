@@ -20,6 +20,7 @@ export const CASES = {
   "compare-search": [call("website_shop_search", { query: "apple" }), report],
   "compare-twice-at-once": [{ calls: [{ name: "website_shop_quote", args: basket(2) }, { name: "website_shop_search", args: { query: "mangoes" } }] }, report],
   "harbour-order": [call("website_shop_order", { shop: "http://localhost:8093", items: [{ id: "shimla-apples", quantity: 4 }, { id: "nendran", quantity: 1 }], ...CONTACT }), report],
+  "nila-order": [call("website_shop_order", { shop: "http://localhost:8094", items: [{ id: "farm-apples", quantity: 2 }, { id: "farm-nendran", quantity: 1 }], ...CONTACT }), report],
   "quote-wrong-unit": [call("website_shop_quote", { shop: SHOP, items: [{ id: "banana-nendran", quantity: 3, unit: "piece" }] }), report],
   "find": [call("website_find_shops", {}), report],
   "search": [call("website_find_shops", {}), call("website_shop_search", { shop: SHOP, query: "mango" }), report],

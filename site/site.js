@@ -2,13 +2,14 @@
 // before a shop is first contacted, the order dialog (which names the SHOP's origin), the
 // list of real orders, and the lifecycle panel. Based on the agentify-website template.
 import { patientFetch } from "./ai-limit.js";
-import { Shops, events } from "./lifecycle/bind.js";
+import { MAX_ADDED, addedCookie, readAdded, typedAddress } from "./added-shops.js";
+import { DEV, Shops, events } from "./lifecycle/bind.js";
 import { ShopActions } from "./site-actions.js";
 import { unitNotAgreed, unverifiedOrderIds } from "./lifecycle/rules.js";
 import { spendingLimit } from "./spending-limit.js";
 
 const STEPS = {
-  found: "Found in this site's directory",
+  found: "Found",
   consent: "Your OK to contact it",
   contract: "Contract read",
   check: "Contract checked",
@@ -18,6 +19,8 @@ const STEPS = {
   bound: "Ready to use",
 };
 
+const CHECK_KEY = "openskill-check-shop"; // the address to check after the page has reloaded
+
 export class AssistantMount {
   static GREETING = "I am your personal shopping agent. I can find fruit shops in this site's directory, compare their prices and place a demo order after you confirm. Nothing is paid or delivered.";
 
@@ -26,6 +29,7 @@ export class AssistantMount {
     const siteBase = new URL("./", import.meta.url).href;
     AssistantMount.watchLifecycle();
     AssistantMount.setUpLimit();
+    AssistantMount.setUpAddedShops();
     window.fetch = patientFetch(window.fetch.bind(window), AssistantMount.showWait);
     try {
       const { boot } = await import("./runtime/index.js");
@@ -43,6 +47,7 @@ export class AssistantMount {
       ShopActions.onReceipt = AssistantMount.showReceipts;
       ShopActions.onCompare = AssistantMount.showComparison;
       AssistantMount.watchReplies();
+      AssistantMount.checkJustAdded();
       const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
       status.textContent = needsKey ? "Assistant needs your AI provider key. Add it in AI model settings below." : "Assistant connected to this page.";
       if (!needsKey) {
@@ -261,6 +266,108 @@ export class AssistantMount {
     });
     window.addEventListener("storage", show); // changed in another tab
     show();
+  }
+
+  /**
+   * The visitor's controls for adding a shop by address. Like the limit, not an HTML form.
+   * The browser blocks every address that wasn't in the page when it loaded, so a new one
+   * needs a reload: the server then sends the page with that address unblocked.
+   */
+  static setUpAddedShops() {
+    const input = document.querySelector("#add-address");
+    const note = document.querySelector("#add-note");
+    const read = () => readAdded(document.cookie, { allowLoopback: DEV });
+    const refuse = (text) => {
+      note.textContent = text;
+      input.setAttribute("aria-invalid", String(Boolean(text)));
+    };
+    const busy = () => document.querySelector(".ns-inputbar")?.dataset.turnActive === "true";
+    const save = (origins) => {
+      document.cookie = addedCookie(origins, { secure: location.protocol === "https:" });
+      return read().join() === origins.join();
+    };
+    const add = async () => {
+      const { origin, problem } = typedAddress(input.value, { allowLoopback: DEV });
+      if (problem) return refuse(problem);
+      if (busy()) return refuse("Wait until the assistant has answered, then add the shop. The page has to reload.");
+      const now = read();
+      if (origin === location.origin) return refuse("That is this site's own address.");
+      if (now.includes(origin)) return refuse("You have already added that shop. Use its Check now button.");
+      if ((await Shops.list()).some((s) => s.origin === origin && !s.added)) return refuse("That shop is already in this site's directory.");
+      if (now.length >= MAX_ADDED) return refuse(`You can add ${MAX_ADDED} shops. Remove one first.`);
+      if (!save([...now, origin])) return refuse("Your browser doesn't let this page remember the shop, so it can't be added.");
+      try { sessionStorage.setItem(CHECK_KEY, origin); } catch { /* then it is checked when first used */ }
+      location.reload();
+    };
+    document.querySelector("#add-save").addEventListener("click", add);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
+    events.addEventListener("settled", ({ detail }) => AssistantMount.showAdded(detail));
+    const list = document.querySelector("#added-shops");
+    for (const origin of read()) {
+      const row = document.createElement("li");
+      row.dataset.origin = origin;
+      const name = document.createElement("strong");
+      name.textContent = new URL(origin).host;
+      const result = document.createElement("p");
+      result.setAttribute("role", "status");
+      result.textContent = "Not checked yet on this visit.";
+      const again = document.createElement("button");
+      again.type = "button";
+      again.textContent = "Check now";
+      again.setAttribute("aria-label", `Check ${name.textContent} now`);
+      again.addEventListener("click", () => AssistantMount.checkAdded(origin));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", `Remove ${name.textContent}`);
+      remove.addEventListener("click", () => {
+        if (busy()) return refuse("Wait until the assistant has answered, then remove the shop. The page has to reload.");
+        save(read().filter((o) => o !== origin));
+        location.reload();
+      });
+      row.append(name, result, again, remove);
+      list.append(row);
+    }
+  }
+
+  /** After the reload that "Add and check" caused: read and check that shop straight away. */
+  static checkJustAdded() {
+    let origin = null;
+    try {
+      origin = sessionStorage.getItem(CHECK_KEY);
+      sessionStorage.removeItem(CHECK_KEY);
+    } catch { /* nothing to check */ }
+    if (origin && readAdded(document.cookie, { allowLoopback: DEV }).includes(origin)) AssistantMount.checkAdded(origin);
+  }
+
+  static checkAdded(origin) {
+    const row = document.querySelector(`#added-shops [data-origin="${CSS.escape(origin)}"]`);
+    row.dataset.state = "checking";
+    row.querySelector("p").textContent = "Reading its contract and checking it. If there is a question in the chat, answer it there.";
+    row.querySelector("button").disabled = true;
+    Shops.check(origin).catch(() => {}); // showAdded() says how it went
+  }
+
+  /** Say in plain words whether the agent will use an added shop, or what the shop must fix. */
+  static showAdded({ origin, bound, error }) {
+    const row = document.querySelector(`#added-shops [data-origin="${CSS.escape(origin)}"]`);
+    if (!row) return;
+    row.querySelector("button").disabled = false;
+    const say = (state, text) => {
+      row.dataset.state = state;
+      row.querySelector("p").textContent = text;
+    };
+    if (bound) {
+      row.querySelector("strong").textContent = bound.entry.name;
+      return say("ready", `✓ Passed the checks. Your agent includes it when it compares shops.${
+        bound.endpoints.order === "direct" ? ""
+          : bound.endpoints.order === "unreachable" ? ` It can't take orders from here yet: the shop must list ${location.origin} in its contract, under capabilities.order.callers, and allow it on its order address.`
+            : " It doesn't take orders from agents."}`);
+    }
+    if (error.step === "consent") return say("", "Not checked yet on this visit.");
+    say("refused", `✗ Not used. ${error.step === "contract"
+      ? `Nothing readable at ${origin}/.well-known/openskill-shop.json. The shop must be online, publish its contract there, and send it with the header Access-Control-Allow-Origin: *`
+      : (error.reasons || [error.message]).join(" ")}`);
   }
 
   /** The last price comparison, from the shops' own quotes. The model can't write here. */

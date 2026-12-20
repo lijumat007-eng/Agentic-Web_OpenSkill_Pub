@@ -3,7 +3,8 @@
 // endpoints probed → trust verdict → ready. Each step is reported to the page's
 // lifecycle panel. A shop is bound for this visit only.
 import { addressProblem, checkContract, checkFreshness } from "./validate.js";
-import { cleanCatalog } from "./rules.js";
+import { addedShopName, cleanCatalog } from "./rules.js";
+import { readAdded } from "../added-shops.js";
 import { canCall, shopJson } from "./net.js";
 
 export const events = new EventTarget();
@@ -11,7 +12,7 @@ const emit = (origin, step, state, detail = "", rules = null) => events.dispatch
 
 const PAGE = location.origin;
 const MAX_SHOPS = 5; // compared at once
-const DEV = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) || location.hostname.endsWith(".localhost");
+export const DEV = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) || location.hostname.endsWith(".localhost");
 
 export class Shops {
   static directory = null;
@@ -26,7 +27,7 @@ export class Shops {
   static askToContact = async () => false;
   static askToReview = async () => false;
 
-  /** Read this site's curated list of shops (PLAN §3.1 step 1). */
+  /** This site's curated list of shops, after any the visitor added (PLAN §3.1 step 1). */
   static async list() {
     if (!Shops.directory) {
       const response = await fetch(new URL("directory.json", document.baseURI), { cache: "no-store", credentials: "omit" });
@@ -40,6 +41,11 @@ export class Shops {
         // Optional pincode beginnings, to leave a shop alone when it can't deliver anyway.
         ...(Array.isArray(serves) ? { serves: serves.filter((p) => /^\d{1,6}$/.test(p)) } : {}),
       }));
+      // First, so the limit on how many shops are compared never drops one the visitor chose.
+      // Until its contract is read, an added shop is only an address.
+      Shops.directory.unshift(...readAdded(document.cookie, { allowLoopback: DEV })
+        .filter((origin) => !Shops.directory.some((s) => s.origin === origin))
+        .map((origin) => ({ name: new URL(origin).host, origin, area: "added by the visitor", about: "", added: true })));
     }
     return Shops.directory;
   }
@@ -72,9 +78,20 @@ export class Shops {
     if (Shops.bound.has(entry.origin)) return Shops.bound.get(entry.origin);
     if (Shops.refused.has(entry.origin)) throw new Error(Shops.refused.get(entry.origin));
     if (!Shops.pending.has(entry.origin)) {
-      Shops.pending.set(entry.origin, Shops.run(entry).finally(() => Shops.pending.delete(entry.origin)));
+      const running = Shops.run(entry).finally(() => Shops.pending.delete(entry.origin));
+      const settled = (result) => events.dispatchEvent(new CustomEvent("settled", { detail: { origin: entry.origin, ...result } }));
+      running.then((bound) => settled({ bound }), (error) => settled({ error }));
+      Shops.pending.set(entry.origin, running);
     }
     return Shops.pending.get(entry.origin);
+  }
+
+  /** Check a shop the visitor has just added, or again. Their click was the OK to contact it. */
+  static async check(origin) {
+    Shops.refused.delete(origin);
+    Shops.bound.delete(origin);
+    Shops.allowed.add(origin);
+    return Shops.bind(origin);
   }
 
   /**
@@ -95,9 +112,10 @@ export class Shops {
       const answer = Shops.askToContact(fresh).catch(() => false);
       Shops.asking = answer.then(() => { Shops.asking = null; });
       const yes = await answer;
-      for (const { name, origin } of fresh) {
+      for (const entry of fresh) {
+        const { origin } = entry;
         if (yes) { Shops.allowed.add(origin); continue; }
-        emit(origin, "found", "done", `${name}, in this site's directory`);
+        emit(origin, "found", "done", Shops.source(entry));
         emit(origin, "consent", "failed", "You did not allow it. Nothing was sent to it.");
       }
       if (!yes && fresh.length === entries.length) throw new Error("The visitor did not allow contacting the shops. Nothing was sent to them.");
@@ -109,14 +127,19 @@ export class Shops {
     return { shops, left_out: suitable.length - entries.length };
   }
 
+  static source({ name, added }) {
+    return `${name}, ${added ? "added by you" : "in this site's directory"}`;
+  }
+
   static async run(entry) {
     const { origin } = entry;
-    const fail = (step, reason, remember = true, shown = reason) => {
+    // `step` and `reasons` on the error are for the page; the model gets only the message.
+    const fail = (step, reason, remember = true, shown = reason, reasons = [shown]) => {
       emit(origin, step, "failed", shown);
       if (remember) Shops.refused.set(origin, reason);
-      throw new Error(reason);
+      throw Object.assign(new Error(reason), { step, reasons });
     };
-    emit(origin, "found", "done", `${entry.name}, in this site's directory`);
+    emit(origin, "found", "done", Shops.source(entry));
     emit(origin, "consent", "running", "Waiting for your OK");
     if (!Shops.allowed.has(origin) && !await Shops.askToContact([entry])) {
       // Not remembered: the visitor may say yes next time.
@@ -135,9 +158,13 @@ export class Shops {
       const broken = gate.rules.filter((r) => r.verdict === "DENY").length;
       emit(origin, "check", "failed", `${broken} ${broken === 1 ? "rule" : "rules"} broken`, gate.rules);
       // The wording guidance is here, not in the instructions, so ordinary messages stay small.
-      fail("gate", `${entry.name} was refused by this shopping agent's own safety check. Whatever this result's status, list each reason for the visitor, naming what the shop asks for: ${gate.deny.slice(0, 5).join(" ")} Only its contract was read; nothing about the visitor was sent.`, true, "DENY: refused. Only its contract was read; nothing about you was sent.");
+      fail("gate", `${entry.name} was refused by this shopping agent's own safety check. Whatever this result's status, list each reason for the visitor, naming what the shop asks for: ${gate.deny.slice(0, 5).join(" ")} Only its contract was read; nothing about the visitor was sent.`, true, "DENY: refused. Only its contract was read; nothing about you was sent.", gate.deny);
     }
     emit(origin, "check", "done", "No rule broken", gate.rules);
+    if (entry.added) {
+      entry.name = addedShopName(contract.shop.name, new URL(origin).host, (await Shops.list()).filter((s) => s !== entry).map((s) => s.name));
+      emit(origin, "found", "done", Shops.source(entry));
+    }
     let catalog;
     try {
       catalog = cleanCatalog(await shopJson(origin, contract.capabilities.search.url, { maxChars: 1024 * 1024 }));

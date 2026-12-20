@@ -37,3 +37,14 @@ Tests, with the scripted model: 75 of 75 offline and 32 of 32 in the browser on 
 - **Known limits:** the shops don't share one list of fruit kinds, so "apples" means each shop's cheapest matching kind, and the table names it. Splitting one basket over two shops is not offered.
 
 Tests, with the scripted model: 82 of 82 offline and 42 of 42 in the browser on the built files. A three-call order uses 29,859 of 30,000 characters. Not online, and not tried with a real model.
+
+## 2026-12-20: adding a shop by address
+
+- **A visitor can add up to 3 shops** in the page's "Add a shop" box. The agent reads the shop's contract, runs the same eight rules and says what it found. A shop that passes joins searches and comparisons; one that doesn't shows its reasons, or what to fix.
+- **Only that address is unblocked, only for that visitor.** The list is a cookie in the visitor's browser. The site's server checks each address and adds it to the page's allowlist as it sends the page, so adding or removing a shop reloads the page. Without the server's help (a plain static host), an added shop stays blocked.
+- **Only the person can add one.** There is no agent tool for it, the box is not an HTML form, and a link can't add a shop.
+- **An added shop can't pass for a listed one.** Its address always stands next to the name it gave itself, and a name too close to a listed shop's is dropped.
+- **Gap found and closed:** the address rule accepted `https://*.com`, which in an allowlist means every .com site. Only plain public names pass now, also for the directory.
+- **Known limits:** the server sees the addresses a visitor added (it stores nothing). Reloading clears the chat and the list of orders. The shop must be public, use HTTPS, send its contract with `Access-Control-Allow-Origin: *`, and list this site's address to take orders.
+
+Tests, with the scripted model: 89 of 89 offline and 45 of 45 in the browser on the built files. Not online, and not tried with a real model.

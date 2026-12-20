@@ -16,7 +16,9 @@ import { startShop } from "../shops/fresh-fruits/serve-local.mjs";
 import { shopServer } from "../shops/fresh-fruits/server.mjs";
 import freshFruits, { localOrders } from "../shops/fresh-fruits/worker.js";
 import harbourFruits from "../shops/harbour-fruits/worker.js";
+import nilaFruits from "../shops/nila-fruits/worker.js";
 import shady from "../shops/shady-fruit/worker.js";
+import { readAdded, unblock } from "../site/added-shops.js";
 import { build } from "./build.mjs";
 import { withAllowlist } from "./csp.mjs";
 import { answer, seen } from "./fake-model.mjs";
@@ -54,7 +56,7 @@ if (BUILT) {
   await change("directory.json", () => JSON.stringify({ shops: DIRECTORY }));
   await change("agent-manifest.json", (t) => JSON.stringify({ ...JSON.parse(t), llm_router: FAKE_ROUTER }));
   await change("index.html", (t) => t.replace("connect-src 'self' ", `connect-src 'self' ${SHADY} ${CART} `));
-  built = siteServer(join(out, "site", "public"));
+  built = siteServer(join(out, "site", "public"), { allowLoopback: true });
   for (const host of ["127.0.0.1", "::1"]) {
     const shop = shopServer({ origin: SHOP, callers: PAGE, db: null });
     shop.prependListener("request", (req, res) => res.on("finish", () => shopLog.push({ method: req.method, path: req.url.split("?")[0], origin: req.headers.origin || null, status: res.statusCode, cookie_sent: Boolean(req.headers.cookie), authorization_sent: Boolean(req.headers.authorization) })));
@@ -77,6 +79,14 @@ function serve(port, answer, note) {
 }
 // The second good shop, for comparing prices.
 serve(8093, (request) => harbourFruits.fetch(request, { CALLERS: PAGE }), { harbour: true });
+// A good shop that is in no directory, to add by hand: http://localhost:8094
+serve(8094, (request) => nilaFruits.fetch(request, { CALLERS: PAGE }), { nila: true });
+if (!GROQ) {
+  // For the tests, also in no directory: a shop to refuse, and one that borrows a listed
+  // shop's name and takes no orders from this page.
+  serve(8095, (request) => shady.fetch(request), { shady: true });
+  serve(8096, (request) => freshFruits.fetch(request, { CALLERS: "https://other.example" }), { copycat: true });
+}
 // The demo shop that must be refused.
 serve(8091, (request) => shady.fetch(request), { shady: true });
 // The Fresh Fruits code with a contract that breaks no rule but needs the visitor's OK.
@@ -141,7 +151,9 @@ async function handle(req, res) {
   if (path === "/directory.json") {
     body = JSON.stringify({ shops: DIRECTORY });
   }
-  if (path === "/" || path === "/index.html") body = withAllowlist(body.toString("utf8"), [...DIRECTORY.map((s) => s.origin), ...AI]);
+  if (path === "/" || path === "/index.html") {
+    body = unblock(withAllowlist(body.toString("utf8"), [...DIRECTORY.map((s) => s.origin), ...AI]), readAdded(req.headers.cookie, { allowLoopback: true }));
+  }
   const headers = { "Content-Type": TYPES[extname(file)] || "application/octet-stream", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
   // Public site files may be read by other agent sites, as on GitHub Pages.
   if (extname(file) === ".json") headers["Access-Control-Allow-Origin"] = "*";

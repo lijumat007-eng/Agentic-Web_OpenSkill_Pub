@@ -28,6 +28,10 @@ export function addressProblem(origin, { allowLoopback = false } = {}) {
     return allowLoopback ? "" : "The shop is on this computer, which only a development page may use.";
   }
   if (url.protocol !== "https:") return "The shop must use HTTPS.";
+  // Plain names only. Others, such as https://*.com, are valid web addresses to a browser,
+  // but would open the page's allowlist to far more than one shop.
+  if (!host.startsWith("[") && !/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]*[a-z0-9]$/.test(host)) return "The shop's address is not a usual web address.";
+  if (/\.(local|internal|intranet|lan|home|corp)$/.test(host) || host.endsWith(".home.arpa")) return "The shop's address is a private network address.";
   // A browser can't look up the address a name points to, so names that point to a private
   // address are not caught here; the browser's own private-network rules are the backstop.
   if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {

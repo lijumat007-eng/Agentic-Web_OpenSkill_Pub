@@ -1,0 +1,8 @@
+{
+  "items": [
+    { "id": "farm-apples", "name": "Shimla apples", "category": "apples", "unit": "kg", "step": 1, "max": 15, "price": 190, "stock": 30, "available": true },
+    { "id": "farm-nendran", "name": "Nendran bananas", "category": "bananas", "unit": "dozen", "step": 1, "price": 72, "stock": 30, "available": true },
+    { "id": "farm-papaya", "name": "Papaya", "category": "tropical", "unit": "piece", "step": 1, "price": 55, "stock": 15, "available": true },
+    { "id": "farm-pineapple", "name": "Pineapple", "category": "tropical", "unit": "piece", "step": 1, "price": 70, "stock": 12, "available": true }
+  ]
+}

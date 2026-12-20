@@ -60,7 +60,7 @@ export async function chat(text, { consent = "allow", click = "confirm", limitMs
   };
 }
 
-const shopCalls = (s, from) => s.shopLog.slice(from).filter((q) => !q.shady && !q.review && !q.harbour);
+const shopCalls = (s, from) => s.shopLog.slice(from).filter((q) => !q.shady && !q.review && !q.harbour && !q.nila && !q.copycat);
 // The lines of the panel's rule list for one shop, such as "own_site DENY".
 const ruleLines = (origin) => [...document.querySelectorAll(`#lifecycle-shops [data-origin="${origin}"] [data-rule]`)].map((e) => `${e.dataset.rule} ${e.dataset.verdict}`);
 const shadyCalls = (s, from) => s.shopLog.slice(from).filter((q) => q.shady);
@@ -125,6 +125,31 @@ const COMPARE = [
   ["quote-wrong-unit", {}, (r, s, n) => r.reply.includes("sold by the dozen, not by the piece") && !shopCalls(s, n).some((q) => q.path === "/quote" && q.method === "POST")],
   ["harbour-order", { message: "Order 4 kg Shimla apples and 1 dozen Nendran bananas from Harbour Fruits." }, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes(HARBOUR) && r.dialogs[0].details.includes("₹965 (the shop's own quote)") && s.orders.length === o + 1 && /^HFK-/.test(s.orders.at(-1).order_id) && r.orders.includes(s.orders.at(-1).order_id) && !r.warnings.length && !shopCalls(s, n).some((q) => q.path === "/order" && q.method === "POST")],
 ];
+
+/** Type an address into "Add a shop" as a visitor would. The page reloads when it is accepted. */
+export async function addShop(address) {
+  document.querySelector("#add-address").value = address;
+  document.querySelector("#add-save").click();
+  await wait(200);
+  return document.querySelector("#add-note").textContent;
+}
+const row = (port) => document.querySelector(`#added-shops [data-origin="http://localhost:${port}"]`);
+/** What the page says about an added shop, once it has been checked. */
+export async function addedShop(port) {
+  for (let i = 0; i < 100 && (!row(port)?.dataset.state || row(port).dataset.state === "checking"); i++) await wait(50);
+  return row(port) && { state: row(port).dataset.state, text: row(port).innerText };
+}
+const reaches = (port, path = "/.well-known/openskill-shop.json") => fetch(`http://localhost:${port}${path}`).then(() => true, () => false);
+export const reachable = async () => Promise.all([8094, 8095, 8096, 8099].map((port) => reaches(port, port === 8099 ? "/alive" : undefined)));
+
+// With Nila Fruits added and already checked, on a page where nothing else was contacted yet.
+const ADDED = [
+  ["compare", {}, (r) => r.cards.length === 2 && r.cards[0].includes("4 shops") && !r.cards[0].includes("8094") && totals() === "Nila Fruits (localhost:8094) ₹502 lowest, Fresh Fruits Kochi ₹550, Corner Cart ₹550, Harbour Fruits Kochi ₹565"],
+  ["nila-order", { message: "Order 2 kg Shimla apples and 1 dozen Nendran bananas from Nila Fruits." }, (r, s, n, o) => !r.cards.length && r.dialogs.length === 1 && r.dialogs[0].details.includes("http://localhost:8094") && r.dialogs[0].details.includes("₹502 (the shop's own quote)") && s.orders.length === o + 1 && /^NFK-/.test(s.orders.at(-1).order_id) && r.orders.includes(s.orders.at(-1).order_id) && !r.warnings.length],
+];
+export const runAdded = () => runAll(ADDED);
+/** With Nila, a refusable shop and a copycat added, none checked: comparing fills in all three. */
+export const runThreeAdded = () => runAll([["compare", {}, (r) => r.cards.length === 1 && r.cards[0].includes("5 shops") && table().rows.length === 3 && table().others.includes("localhost:8095: not used") && totals().startsWith("Nila Fruits (localhost:8094) ₹502 lowest") && totals().includes("localhost:8096 ₹550") && ["8094 ready", "8095 refused", "8096 ready"].every((x) => row(x.slice(0, 4)).dataset.state === x.slice(5)) && document.querySelectorAll("#compare .compare-blocked").length === 1]]);
 
 /** Prove the page can reach only itself and the shops in its directory. */
 export async function checkAllowlist() {

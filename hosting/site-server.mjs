@@ -1,6 +1,7 @@
 // Serves the built agent site on Google Cloud Run. It reads public/ once at start and can
 // answer only with those files, so no address can reach anything else. It never sees an AI
-// key, a chat or an order: the visitor's browser sends those directly.
+// key, a chat or an order: the visitor's browser sends those directly. It does see the
+// addresses of shops a visitor added, and uses them only to unblock them in that visitor's page.
 import { createHash } from "node:crypto";
 import http from "node:http";
 import { readdirSync, readFileSync } from "node:fs";
@@ -32,8 +33,13 @@ function headersFor(path, body) {
   return headers;
 }
 
-/** An http.Server for the files under `folder`, not listening yet. */
-export function siteServer(folder) {
+/**
+ * An http.Server for the files under `folder`, not listening yet.
+ *
+ * :param options.allowLoopback: Let visitors add shops on this computer; for tests only.
+ */
+export function siteServer(folder, { allowLoopback = false } = {}) {
+  const added = import(pathToFileURL(join(folder, "added-shops.js")).href);
   const files = new Map();
   for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
@@ -42,12 +48,25 @@ export function siteServer(folder) {
     const body = readFileSync(full);
     files.set(path, { body, zipped: gzipSync(body), headers: headersFor(path, body) });
   }
+  files.get("/index.html").headers.Vary = "Accept-Encoding, Cookie";
   files.set("/", files.get("/index.html"));
-  return http.createServer((req, res) => {
-    const file = files.get(req.url.split("?")[0]);
+  /** The page for a visitor who added shops: the same, with those addresses unblocked. */
+  const pageFor = async (page, cookies) => {
+    const { readAdded, unblock } = await added;
+    const origins = readAdded(cookies, { allowLoopback });
+    if (!origins.length) return page;
+    const body = Buffer.from(unblock(page.body.toString("utf8"), origins));
+    return { body, zipped: gzipSync(body), headers: { ...page.headers, ETag: headersFor("/index.html", body).ETag } };
+  };
+  return http.createServer(async (req, res) => {
+    let file = files.get(req.url.split("?")[0]);
     if (!["GET", "HEAD"].includes(req.method) || !file) {
       res.writeHead(file ? 405 : 404, { "Content-Type": "text/plain" });
       return res.end(file ? "Method not allowed" : "Not found");
+    }
+    if (file === files.get("/") && req.headers.cookie) {
+      // On any trouble the visitor gets the ordinary page, which blocks more, never less.
+      try { file = await pageFor(file, req.headers.cookie); } catch (error) { console.error("Added shops left out:", error.message); }
     }
     if (req.headers["if-none-match"] === file.headers.ETag) {
       res.writeHead(304, file.headers);
