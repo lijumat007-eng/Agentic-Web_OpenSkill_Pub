@@ -128,6 +128,7 @@ const COMPARE = [
 
 /** Type an address into "Add a shop" as a visitor would. The page reloads when it is accepted. */
 export async function addShop(address) {
+  document.querySelector("#add-section").open = true;
   document.querySelector("#add-address").value = address;
   document.querySelector("#add-save").click();
   await wait(200);

@@ -17,6 +17,11 @@
       #limit-controls label, #add-controls label { display: block; margin-bottom: 4px; }
       #limit-controls input, #add-controls input { box-sizing: border-box; border: 1px solid #8c959f; border-radius: 8px; font: inherit; padding: 8px 10px; width: 9em; }
       #add-controls input { margin-bottom: 8px; width: 100%; }
+      #add-section { margin: 1.2em 0; }
+      #add-section summary { cursor: pointer; }
+      #add-section summary h2 { display: inline; }
+      #add-count { color: #59636e; }
+      #add-controls { margin-top: 12px; }
       #added-shops { list-style: none; padding: 0; }
       #added-shops li { border-left: 3px solid #8c959f; margin: 12px 0; overflow-wrap: anywhere; padding-left: 10px; }
       #added-shops li[data-state="ready"] { border-color: #2e7d32; }
@@ -78,7 +83,8 @@
           <p class="assistant-note">This page enforces it. The assistant can't change it.</p>
         </section>
         <section aria-labelledby="add-heading">
-          <h2 id="add-heading">Add a shop</h2>
+          <details id="add-section">
+          <summary><h2 id="add-heading">Add a shop</h2> <span id="add-count"></span></summary>
           <div id="add-controls">
             <label for="add-address">The shop's web address</label>
             <input id="add-address" type="url" inputmode="url" maxlength="200" placeholder="https://shop.example" autocomplete="off" spellcheck="false" aria-describedby="add-note add-about">
@@ -87,6 +93,7 @@
           <p id="add-note" role="alert"></p>
           <ul id="added-shops"></ul>
           <p id="add-about" class="assistant-note">Your agent reads the shop's contract and checks it before using the shop. The page reloads, so the chat and the list of orders start again. Only your browser remembers the shop.</p>
+          </details>
         </section>
         <section id="compare" aria-labelledby="compare-heading" hidden>
           <h2 id="compare-heading">Price comparison</h2>

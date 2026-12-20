@@ -19,6 +19,7 @@ const STEPS = {
   bound: "Ready to use",
 };
 
+const ADD_OPEN_KEY = "openskill-add-shop-open"; // keeps the section open across its own reloads
 const CHECK_KEY = "openskill-check-shop"; // the address to check after the page has reloaded
 
 export class AssistantMount {
@@ -276,6 +277,12 @@ export class AssistantMount {
   static setUpAddedShops() {
     const input = document.querySelector("#add-address");
     const note = document.querySelector("#add-note");
+    const section = document.querySelector("#add-section");
+    const remember = () => {
+      try { sessionStorage.setItem(ADD_OPEN_KEY, section.open ? "yes" : ""); } catch { /* it starts closed next time */ }
+    };
+    try { section.open = sessionStorage.getItem(ADD_OPEN_KEY) === "yes"; } catch { /* closed */ }
+    section.addEventListener("toggle", remember);
     const read = () => readAdded(document.cookie, { allowLoopback: DEV });
     const refuse = (text) => {
       note.textContent = text;
@@ -302,6 +309,8 @@ export class AssistantMount {
     document.querySelector("#add-save").addEventListener("click", add);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
     events.addEventListener("settled", ({ detail }) => AssistantMount.showAdded(detail));
+    const count = read().length;
+    document.querySelector("#add-count").textContent = count ? `(${count} added)` : "";
     const list = document.querySelector("#added-shops");
     for (const origin of read()) {
       const row = document.createElement("li");
