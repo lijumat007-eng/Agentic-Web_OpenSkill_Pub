@@ -37,3 +37,11 @@ The owner asked two questions on the local page with their own Groq key (`openai
 | Cheapest shop for 2 kg apples and 1 dozen Nendran bananas to 682001 | `shopping_agent` → `price_finder` | 4 (2 each) | 1 quote over all shops | 10.1 s, 5.8 s of it the approval dialog and the shops | Fresh Fruits ₹550, cheapest; the page's table also shows Harbour Fruits ₹565 and Shady Fruit refused |
 
 No waits for the free tier's limit, no time-outs, no errors. The chat answer for the second question named only the winner; the comparison table, built by the page from the shops' quotes, showed all three. No order was placed.
+
+## 2026-12-21: online, and a fix from the owner's live test
+
+Deployed as `openskill-agent-00005-v8z`; the judges' check passes on the live site with 2 agents.
+
+The owner added Nila Fruits on the live page, then asked for green ginger. The answer was correct: none of the three live shops sells ginger. But the contact dialog named only Fresh Fruits and Harbour Fruits, so Nila looked left out. It wasn't: the dialog asks only about shops not yet allowed, and "Add and check" had already allowed Nila. The Cloud Run logs matched this: contracts, catalogues and endpoint checks only, no quote or order, and no errors besides a missing `favicon.ico`.
+
+**Fix:** the dialog now ends with "Also used: Nila Fruits, which you already allowed." The added-shop browser test checks for it. Tests 97/97 offline, 51/51 in the browser. Deployed as `openskill-agent-00006-6wf`; the judges' check passes.

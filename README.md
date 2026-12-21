@@ -2,7 +2,7 @@
 
 **A local shop doesn't need an AI agent. It needs a contract.** A shop publishes a small contract; a personal agent running in the visitor's browser finds it, checks it, and buys through typed calls instead of scraping web pages, asking the human before anything that spends money or shares personal data.
 
-> Status: [online as a demo](https://openskill-agent-199289338663.asia-south1.run.app) since 2026-12-20, with three demo shops. Nothing is paid or delivered. Next: the open standards Poppy and UCP, and Buy Together, where neighbours combine orders for a better price. Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). See [PLAN.md](PLAN.md).
+> Status: [online as a demo](https://openskill-agent-199289338663.asia-south1.run.app) since 2026-12-20, with two agents (`shopping_agent`, and `price_finder`, which compares but can't order) and three demo shops. Nothing is paid or delivered. Next: the open standards Poppy and UCP, and Buy Together, where neighbours combine orders for a better price. Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). See [PLAN.md](PLAN.md).
 
 ## Run it on your computer
 
