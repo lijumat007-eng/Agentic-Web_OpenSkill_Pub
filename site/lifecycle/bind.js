@@ -110,8 +110,10 @@ export class Shops {
     let declined = [];
     while (Shops.asking) await Shops.asking;
     const fresh = entries.filter(({ origin }) => ![Shops.bound, Shops.refused, Shops.pending, Shops.allowed].some((known) => known.has(origin)));
-    if (fresh.length > 1) {
-      const answer = Shops.askToContact(fresh).catch(() => false);
+    // Named in the question too, so the visitor can see every shop this search will use.
+    const already = entries.filter((entry) => !fresh.includes(entry) && !Shops.refused.has(entry.origin));
+    if (fresh.length > 1 || (fresh.length === 1 && already.length)) {
+      const answer = Shops.askToContact(fresh, already).catch(() => false);
       Shops.asking = answer.then(() => { Shops.asking = null; });
       const yes = await answer;
       for (const entry of fresh) {

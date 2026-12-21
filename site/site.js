@@ -64,12 +64,18 @@ export class AssistantMount {
     }
   }
 
-  /** Before the first contact with shops: the runtime's consent card, naming every origin. */
-  static async askToContact(entries) {
+  /**
+   * Before the first contact with shops: the runtime's consent card, naming every origin.
+   *
+   * :param already: Shops this search also uses that the visitor allowed before; named, not asked about.
+   */
+  static async askToContact(entries, already = []) {
+    const names = (list) => list.map((e) => e.name).join(", ");
+    const also = already.length ? ` Also used: ${names(already)}, which you already allowed.` : "";
     const answer = await AssistantMount.consent({
-      peerLabel: entries.length === 1 ? entries[0].name : `${entries.length} shops (${entries.map((e) => e.name).join(", ")})`,
+      peerLabel: entries.length === 1 ? entries[0].name : `${entries.length} shops (${names(entries)})`,
       peerOrigin: entries.map((e) => e.origin).join(", "),
-      requestText: `Read ${entries.length === 1 ? "its contract and catalogue, and ask it" : "their contracts and catalogues, and ask them"} for prices. Only items and a pincode are sent before you approve an order.`,
+      requestText: `Read ${entries.length === 1 ? "its contract and catalogue, and ask it" : "their contracts and catalogues, and ask them"} for prices. Only items and a pincode are sent before you approve an order.${also}`,
     });
     return answer === "allow" || answer === "always";
   }
