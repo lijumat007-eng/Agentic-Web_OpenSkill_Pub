@@ -191,3 +191,7 @@ To go back: `gcloud run services update-traffic openskill-agent --to-revisions o
 - Both agents were tried with Groq on this computer the same day ([results](phase4-results.md)), not yet online.
 
 To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00004-g68=100 --region asia-south1 --project openskill-dev`.
+
+**Sixth deploy of the assistant, 2026-12-21** (revision `openskill-agent-00006-6wf`): the contact dialog also names shops the visitor already allowed ("Also used: Nila Fruits, which you already allowed."), after the owner's live test made an added shop look left out of a search. The shops were not redeployed. No key in the files; the live `site.js` has the change; the judges' check passes with no FAIL or WARN. Tests before deploying: 97/97 offline, 51/51 in the browser.
+
+To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00005-v8z=100 --region asia-south1 --project openskill-dev`.
