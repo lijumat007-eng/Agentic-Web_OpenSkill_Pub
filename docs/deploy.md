@@ -183,3 +183,11 @@ gcloud run services delete openskill-agent --region $R --project $P
 - No order was placed. Not tried online with a real model.
 
 To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00003-d5t=100 --region asia-south1 --project openskill-dev`, and delete the two shop services.
+
+**Fifth deploy of the assistant, 2026-12-21** (revision `openskill-agent-00005-v8z`): Phase 4, the contest runtime at `588a6b1` and the second agent, `price_finder`. The shops were not redeployed. Built with the live shop addresses; no key found in the files. Checked live:
+
+- The network file names `price_finder`, the runtime reads `588a6b1`, and the service still runs at most 1 instance.
+- The judges' check, without a key, passes with no FAIL or WARN and counts 2 agents. Its own questions never reach `price_finder`.
+- Both agents were tried with Groq on this computer the same day ([results](phase4-results.md)), not yet online.
+
+To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00004-g68=100 --region asia-south1 --project openskill-dev`.
