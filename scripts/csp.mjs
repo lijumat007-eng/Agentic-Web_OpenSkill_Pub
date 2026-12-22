@@ -14,14 +14,14 @@ export const AI_PROVIDERS = [
 /**
  * Put the allowed addresses into the page's CSP meta tag.
  *
- * :param html: index.html as written, whose connect-src is exactly 'self'.
+ * :param html: index.html or approve.html as written, whose connect-src is exactly 'self'.
  * :param origins: Shop and AI provider origins to allow.
  * :return: The page with the filled-in policy.
  * :raises Error: When the page's policy is not the expected one, or an origin is not plain.
  */
 export function withAllowlist(html, origins) {
   const marker = "connect-src 'self';";
-  if (html.split(marker).length !== 2) throw new Error("index.html must have exactly one \"connect-src 'self';\"");
+  if (html.split(marker).length !== 2) throw new Error("The page must have exactly one \"connect-src 'self';\"");
   for (const origin of origins) {
     if (new URL(origin).origin !== origin) throw new Error(`Not a plain origin: ${origin}`);
   }

@@ -1,0 +1,68 @@
+# The connector: your own assistant as the buyer
+
+It lets any assistant that speaks the Model Context Protocol (MCP) use our shops. The assistant compares and prepares; the buyer approves on our page. Built 2026-12-22, on this computer only; not deployed.
+
+```
+Your assistant ──MCP──► connector ──► shops' catalogues and quotes
+      │                    │ one-time link (basket and total only)
+      ▼                    ▼
+   shows link ──► you ──► our approval page ──► the shop (your order and details)
+```
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `find_shops` | Lists the shops, with the safety check's result |
+| `search_products` | What they sell |
+| `compare_prices` | The same basket at every shop, delivery included |
+| `prepare_order` | Makes a one-time approval link. Orders nothing |
+| `order_status` | Waiting, declined, expired, or the shop's own order number |
+
+There is no tool, and no code in the connector, that places an order.
+
+## What keeps it safe
+
+- **The order goes from the buyer's browser straight to the shop.** The connector never receives a name, phone or address, and refuses such fields.
+- **The link** holds only a random reference. It works once, for 10 minutes, for one exact basket and total. Of two clicks at the same moment, one wins. Links are kept for a day, so the assistant can ask what happened.
+- **The page checks everything again:** the shop's contract, a fresh quote, the total the assistant was told, and the spending limit saved in that browser.
+- **One set of trust rules.** The connector runs the site's own code (`site/lifecycle/`), so Shady Fruit is refused here too. A shop that needs a person's review is left out.
+- **Only our page** may read or decide a link from a browser. The page itself can reach only the listed shops and the connector, and no AI provider.
+
+## Limits
+
+- **Whoever holds the link can approve it.** There is no sign-in, so the link proves only that someone opened it. An assistant that can browse could open it too; the instructions tell it not to, and the page asks for details it isn't given, but nothing technical stops it.
+- The spending limit applies only in the browser where it was set.
+- No sign-in for assistants either: anyone with the address can compare and prepare. Limits: 120 calls a minute for each caller, 30 links a minute in all.
+- The shops see the connector's address instead of the buyer's when it asks for prices, so all its users together share each shop's limit of 120 calls a minute. Enough for a demo, not for many buyers.
+- Tried with our own test client only. Not yet with a real assistant.
+
+## Run it on this computer
+
+`node scripts/dev.mjs` starts the site, the demo shops and the connector (`http://localhost:8087/mcp`). Then:
+
+- **Neutral test assistant**, without AI: `node scripts/neutral-assistant.mjs http://localhost:8087/mcp "2 kg Shimla apples, 1 dozen Nendran bananas" 682001 --wait`
+- **Claude Desktop**: Settings → Developer → Edit Config, add the entry below next to anything already there, then quit Claude completely and open it again. Keep `dev.mjs` running in its own PowerShell window, because quitting Claude also stops servers it started.
+
+```json
+{
+  "mcpServers": {
+    "openskill": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": ["C:\\Users\\lijum\\OneDrive\\Documents\\Anti-Gravity Projects\\Agentic-Web_OpenSkill\\connector\\stdio.mjs", "http://localhost:8087/mcp"]
+    }
+  }
+}
+```
+
+## Protocol
+
+MCP 2026-07-28 (stateless), and 2025-11-25 and 2025-06-18 for older assistants. Tools only, JSON answers, no streams, no npm packages. Read from the [specification](https://modelcontextprotocol.io/specification/2026-07-28) on 2026-12-22.
+
+## Putting it online (needs the owner's OK)
+
+One Cloud Run service, `openskill-connector`, with its own limited account, and one Firestore collection, `approval_links`, with automatic deletion on `expires_at`. The assistant's site is redeployed with the approval page; the shops need no change. Build with `--connector https://...` added to the usual command.
+
+## Tests
+
+`tests/connector.test.mjs`, 10 tests: both protocol generations, malformed messages, refused and doubtful shops, made-up arguments, ten approvals at once, and used, declined, expired and changed links. In the browser, on the source files: approve with a double click (one order), reload, decline, a changed link, and an order over the limit. On the built files: approval by keyboard at phone size, while the test assistant waited and then reported the order number.

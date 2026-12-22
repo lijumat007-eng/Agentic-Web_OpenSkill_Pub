@@ -28,8 +28,8 @@ function headersFor(path, body) {
   if (extname(path) === ".json") headers["Access-Control-Allow-Origin"] = "*";
   if (path === "/runtime/sandbox-worker.js") headers["Content-Security-Policy"] = "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'";
   // The address allowlist is in the page itself. This adds what a page can't say about
-  // itself: nobody may frame it and trick a click on "Send the order". bridge/ must stay frameable.
-  if (path === "/index.html") headers["Content-Security-Policy"] = "frame-ancestors 'none'";
+  // itself: nobody may frame it and trick a click on "Send the order" or "Place the order". bridge/ must stay frameable.
+  if (["/index.html", "/approve.html"].includes(path)) headers["Content-Security-Policy"] = "frame-ancestors 'none'";
   return headers;
 }
 

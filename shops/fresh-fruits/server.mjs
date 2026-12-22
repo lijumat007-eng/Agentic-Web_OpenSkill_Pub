@@ -6,23 +6,13 @@
 import http from "node:http";
 import { pathToFileURL } from "node:url";
 import { firestoreStore } from "./firestore.mjs";
+import { limiter } from "./limiter.js";
 import worker, { KEEP_SECONDS } from "./worker.js";
+
+export { limiter };
 
 const MAX_BODY = 20000;
 const PER_MINUTE = { visitor: 120, visitorOrders: 10, allOrders: 60 };
-
-/** Counts calls per minute, in memory only. Enough for a demo limited to one instance. */
-export function limiter(now = Date.now) {
-  let minute = 0;
-  let counts = new Map();
-  return (key, limit) => {
-    const current = Math.floor(now() / 60000);
-    if (current !== minute) { minute = current; counts = new Map(); }
-    const n = (counts.get(key) || 0) + 1;
-    counts.set(key, n);
-    return n > limit;
-  };
-}
 
 /**
  * The shop's web server.

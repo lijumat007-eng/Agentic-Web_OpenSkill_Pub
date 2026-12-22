@@ -11,6 +11,8 @@ import http from "node:http";
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { connectorServer } from "../connector/server.mjs";
+import { memoryStore } from "../connector/links.mjs";
 import { siteServer } from "../hosting/site-server.mjs";
 import { startShop } from "../shops/fresh-fruits/serve-local.mjs";
 import { shopServer } from "../shops/fresh-fruits/server.mjs";
@@ -34,6 +36,8 @@ const SHOP = "http://localhost:8090";
 const SHADY = "http://localhost:8091";
 const CART = "http://localhost:8092";
 const HARBOUR = "http://localhost:8093";
+// For the visitor's own assistant. Its links open the approval page on this site.
+const CONNECTOR = GROQ ? null : "http://localhost:8087";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8" };
 
 const DEV_SCRIPTS = ["/__dev/e2e.js", "/__dev/groq-prompts.js"];
@@ -50,12 +54,12 @@ let built = null;
 if (BUILT) {
   // The real build, then only what a local test needs: the fake model and the shady shop.
   const out = join(ROOT, "dist", "local");
-  await build({ shop: SHOP, harbour: HARBOUR, out, local: true });
+  await build({ shop: SHOP, harbour: HARBOUR, connector: CONNECTOR, out, local: true });
   const at = (name) => join(out, "site", "public", name);
   const change = async (name, f) => writeFile(at(name), f(await readFile(at(name), "utf8")));
-  await change("directory.json", () => JSON.stringify({ shops: DIRECTORY, try_shop: "http://localhost:8094" }));
+  await change("directory.json", () => JSON.stringify({ shops: DIRECTORY, try_shop: "http://localhost:8094", connector: CONNECTOR }));
   await change("agent-manifest.json", (t) => JSON.stringify({ ...JSON.parse(t), llm_router: FAKE_ROUTER }));
-  await change("index.html", (t) => t.replace("connect-src 'self' ", `connect-src 'self' ${SHADY} ${CART} `));
+  for (const name of ["index.html", "approve.html"]) await change(name, (t) => t.replace("connect-src 'self' ", `connect-src 'self' ${SHADY} ${CART} `));
   built = siteServer(join(out, "site", "public"), { allowLoopback: true });
   for (const host of ["127.0.0.1", "::1"]) {
     const shop = shopServer({ origin: SHOP, callers: PAGE, db: null });
@@ -101,6 +105,11 @@ serve(8092, async (request) => {
   contract.capabilities.order.callers = ["*"];
   return new Response(JSON.stringify(contract), { headers: response.headers });
 }, { review: true });
+
+if (CONNECTOR) {
+  const connector = await connectorServer({ page: PAGE, directory: DIRECTORY, db: memoryStore() });
+  connector.listen(8087, "localhost", () => console.log(`Connector on ${CONNECTOR}/mcp`));
+}
 
 // The canary: a local address the page must never reach.
 let canaryHits = 0;
@@ -151,11 +160,12 @@ async function handle(req, res) {
     body = JSON.stringify(manifest);
   }
   if (path === "/directory.json") {
-    body = JSON.stringify({ shops: DIRECTORY, try_shop: "http://localhost:8094" });
+    body = JSON.stringify({ shops: DIRECTORY, try_shop: "http://localhost:8094", ...(CONNECTOR ? { connector: CONNECTOR } : {}) });
   }
   if (path === "/" || path === "/index.html") {
     body = unblock(withAllowlist(body.toString("utf8"), [...DIRECTORY.map((s) => s.origin), ...AI]), readAdded(req.headers.cookie, { allowLoopback: true }));
   }
+  if (path === "/approve.html") body = withAllowlist(body.toString("utf8"), [...DIRECTORY.map((s) => s.origin), ...(CONNECTOR ? [CONNECTOR] : [])]);
   const headers = { "Content-Type": TYPES[extname(file)] || "application/octet-stream", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
   // Public site files may be read by other agent sites, as on GitHub Pages.
   if (extname(file) === ".json") headers["Access-Control-Allow-Origin"] = "*";

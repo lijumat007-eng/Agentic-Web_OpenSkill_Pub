@@ -10,12 +10,13 @@ const METADATA = "http://metadata.google.internal/computeMetadata/v1/instance/se
  *
  * :param project: Google Cloud project id.
  * :param keepSeconds: Age after which a record no longer counts (and Firestore may delete it).
+ * :param collection: Where the records go. Expiry needs a TTL policy on it.
  * :param api: Base address of the Firestore API; tests point it at a local stand-in.
  * :param token: Function returning an access token; tests replace it.
  * :return: {get, create, drop}.
  */
-export function firestoreStore({ project, keepSeconds, api = "https://firestore.googleapis.com", token = metadataToken() }) {
-  const collection = `${api}/v1/projects/${encodeURIComponent(project)}/databases/(default)/documents/shop_records`;
+export function firestoreStore({ project, keepSeconds, collection: name = "shop_records", api = "https://firestore.googleapis.com", token = metadataToken() }) {
+  const collection = `${api}/v1/projects/${encodeURIComponent(project)}/databases/(default)/documents/${name}`;
   // Keys contain text chosen by the caller, so the document name is always a hash.
   const id = (key) => createHash("sha256").update(key).digest("hex");
   const call = async (url, method, body) => fetch(url, {
