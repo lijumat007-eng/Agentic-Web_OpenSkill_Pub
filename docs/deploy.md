@@ -195,3 +195,12 @@ To go back: `gcloud run services update-traffic openskill-agent --to-revisions o
 **Sixth deploy of the assistant, 2026-12-21** (revision `openskill-agent-00006-6wf`): the contact dialog also names shops the visitor already allowed ("Also used: Nila Fruits, which you already allowed."), after the owner's live test made an added shop look left out of a search. The shops were not redeployed. No key in the files; the live `site.js` has the change; the judges' check passes with no FAIL or WARN. Tests before deploying: 97/97 offline, 51/51 in the browser.
 
 To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00005-v8z=100 --region asia-south1 --project openskill-dev`.
+
+**Seventh deploy, all four services, 2026-12-22** (Phase 5): `fresh-fruits-00002-v9z`, `harbour-fruits-00002-lbv`, `nila-fruits-00002-fsz`, then `openskill-agent-00007-ltg`. Same settings as before; no key in the files. The shops now publish `poppy.json` and `openapi.json`, and Fresh Fruits and Harbour Fruits are on contract v0.2. Checked live, without any AI:
+
+- The neutral buyer gets ₹550, ₹565 and ₹502 from the three shops' addresses alone, and stops before ordering.
+- All three shops pass the trust rules, refuse an order from another site (403) and can read their order store.
+- All 60 site files match the build; private files give 404; the judges' check passes with no FAIL or WARN.
+- No order was placed.
+
+To go back, for each service: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `openskill-agent-00006-6wf`, `fresh-fruits-00001-99k`, `harbour-fruits-00001-cvc` or `nila-fruits-00001-dwp`.

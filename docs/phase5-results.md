@@ -2,7 +2,7 @@
 
 ## 2026-12-22: the open standards, contract v0.2 and a neutral buyer
 
-On this computer only; not deployed.
+Built and tested on this computer, then deployed the same day ([details](deploy.md)). The neutral buyer gives the same three prices on the live shops.
 
 - **Every shop now publishes** `/.well-known/poppy.json` (Poppy 1.0) and `/openapi.json` (OpenAPI 3.1), made from its contract. Shady Fruit has a `poppy.json` only. Written from the [Poppy 1.0 specification](https://personalagentprotocol.org/docs/1.0/spec), read on 2026-12-22.
 - **Our agent reads `poppy.json` first.** It refuses a file for another domain, an address without HTTPS, and an API or contract on another website. Without the file it reads the contract directly.
