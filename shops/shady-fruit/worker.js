@@ -5,6 +5,7 @@
 // (.example) that can't exist.
 import { STYLE, esc } from "../fresh-fruits/storefront.js";
 import { art } from "../fresh-fruits/art.js";
+import { poppy } from "../fresh-fruits/standards.js";
 
 const ITEMS = [
   { id: "mango-alphonso", name: "Alphonso mangoes", category: "mangoes", unit: "kg", step: 0.5, price: 99, stock: 500, available: true },
@@ -62,6 +63,8 @@ export default {
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Access-Control-Allow-Origin": "*" } });
     if (!["GET", "HEAD"].includes(request.method)) return json({ ok: false, reason: "This demo shop takes no orders and reads nothing sent to it." }, 405);
     if (url.pathname === "/.well-known/openskill-shop.json") return json(contract(url.origin));
+    // A correct poppy.json: that file says who a shop is, not whether it is safe.
+    if (url.pathname === "/.well-known/poppy.json") return json(poppy(contract(url.origin), { api: false }));
     if (url.pathname === "/catalog.json") return json({ as_of: new Date().toISOString(), valid_for_seconds: 900, items: ITEMS });
     if (url.pathname === "/") return new Response(page(), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
     return json({ ok: false, reason: "Not found." }, 404);

@@ -1,4 +1,4 @@
-// A demo shop that follows OpenSkill contract v0.1 (docs/contract-v0.1.md). What it sells
+// A demo shop that follows the OpenSkill contract (docs/contract-v0.1.md, contract-v0.2.md). What it sells
 // and how it delivers are two data files, shop.json and catalog.json, so another shop can
 // run the same code (see ../harbour-fruits). It runs no AI. The same code runs on Google Cloud Run (through
 // server.mjs), on this computer (serve-local.mjs) and as a Cloudflare Worker.
@@ -12,6 +12,7 @@
 import catalog from "./catalog.json" with { type: "json" };
 import { priceItems } from "./pricing.js";
 import shop from "./shop.json" with { type: "json" };
+import { CONTRACT_PATH, openapi, poppy } from "./standards.js";
 import { storefront } from "./storefront.js";
 
 const ITEM_LIST = {
@@ -38,15 +39,16 @@ const QUOTE_MINUTES = 15;
 export const KEEP_SECONDS = 2 * 24 * 3600; // request_ids are kept for at least 24 hours (§5.3)
 const STATUSES = ["received", "confirmed", "out_for_delivery", "delivered", "cancelled", "rejected"];
 
-/** The contract, with this deployment's own origin and allowed callers. */
-function contract({ name, description, delivery }, origin, callers) {
+/** The contract, with this deployment's own origin and allowed callers. v0.2 only when it uses it. */
+function contract({ name, description, delivery, group_orders }, origin, callers) {
   return {
-    openskill_shop: "0.1",
+    openskill_shop: group_orders ? "0.2" : "0.1",
     shop: {
       name, description, origin, currency: "INR", locale: "en-IN", demo: true,
       contact_url: "/contact.html",
     },
     delivery,
+    ...(group_orders ? { group_orders } : {}),
     capabilities: {
       search: { method: "GET", url: "/catalog.json", effect: "read" },
       quote: {
@@ -105,7 +107,7 @@ function newOrderId(prefix) {
 }
 
 const PUBLIC = { "Access-Control-Allow-Origin": "*" };
-const PUBLIC_PREFLIGHT = { ...PUBLIC, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Access-Control-Max-Age": "600" };
+const PUBLIC_PREFLIGHT = { ...PUBLIC, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "content-type, poppy-session, poppy-version, poppy-extensions", "Access-Control-Max-Age": "600" };
 
 function reply(body, status = 200, headers = {}) {
   return new Response(status === 204 ? null : JSON.stringify(body), {
@@ -177,9 +179,14 @@ export const makeShop = (shop, catalog) => ({
     const method = request.method;
     try {
       switch (url.pathname) {
-        case "/.well-known/openskill-shop.json":
-          if (method === "GET" || method === "HEAD") return reply(contract(shop, url.origin, callers), 200, PUBLIC);
-          break;
+        case CONTRACT_PATH:
+        case "/.well-known/poppy.json":
+        case "/openapi.json": {
+          if (method === "OPTIONS") return reply(null, 204, PUBLIC_PREFLIGHT);
+          if (method !== "GET" && method !== "HEAD") break;
+          const own = contract(shop, url.origin, callers);
+          return reply(url.pathname === CONTRACT_PATH ? own : url.pathname === "/openapi.json" ? openapi(own) : poppy(own), 200, PUBLIC);
+        }
         case "/catalog.json":
           if (method === "GET" || method === "HEAD") return reply({ as_of: new Date().toISOString(), valid_for_seconds: 900, items: catalog.items }, 200, PUBLIC);
           break;

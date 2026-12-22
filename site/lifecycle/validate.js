@@ -122,6 +122,47 @@ export function checkContract(doc, fetchOrigin, pageOrigin, options = {}) {
     { pageMayOrder: Array.isArray(order?.callers) && (order.callers.includes(pageOrigin) || order.callers.includes("*")) });
 }
 
+// The same name as in shops/fresh-fruits/standards.js; a test compares them.
+export const CONTRACT_EXTENSION = "openskill-agent-199289338663.asia-south1.run.app/shop-contract";
+export const CONTRACT_PATH = "/.well-known/openskill-shop.json";
+
+/**
+ * Check a shop's poppy.json (Personal Agent Protocol 1.0), the first file this agent reads.
+ * It says who the shop is and where its contract is, never that the shop is safe: the
+ * contract still has to pass every rule.
+ *
+ * :param doc: The parsed file.
+ * :param fetchOrigin: The origin it was fetched from.
+ * :param options.allowLoopback: As in addressProblem().
+ * :return: {usable: false} when this agent can't use it, so it reads the contract directly;
+ *   otherwise {usable: true, contractPath, deny, rules} with the rules it breaks, if any.
+ */
+export function checkPoppy(doc, fetchOrigin, { allowLoopback = false } = {}) {
+  if (!doc || typeof doc !== "object" || Array.isArray(doc) || !/^1\.\d{1,4}$/.test(doc.protocol_version)) return { usable: false };
+  const found = { address: new Set(), identity: new Set(), own_site: new Set() };
+  const host = new URL(fetchOrigin).host;
+  if (typeof doc.organization?.domain !== "string" || doc.organization.domain.toLowerCase() !== host) found.identity.add("Its poppy.json speaks for a different website from the one it came from.");
+  const list = (value) => (Array.isArray(value) ? value.slice(0, 50) : []);
+  const local = (url) => allowLoopback && (LOOPBACK.includes(url.hostname) || url.hostname.endsWith(".localhost"));
+  /** An address in the file, or null after noting what is wrong with it. */
+  const read = (value, what, mustBeOwn) => {
+    let url;
+    try { url = new URL(value); } catch { found.address.add(`Its poppy.json gives no proper address for its ${what}.`); return null; }
+    if (url.protocol !== "https:" && !local(url)) { found.address.add(`Its poppy.json gives an address without HTTPS for its ${what}.`); return null; }
+    if (mustBeOwn && url.origin !== fetchOrigin) { found.own_site.add(`Its poppy.json sends agents to another website for its ${what}${hostOf(value)}.`); return null; }
+    return url;
+  };
+  for (const api of list(doc.apis)) read(api?.url, "ordering service", true);
+  // Never called by this agent, so another site is fine, but Poppy allows only HTTPS.
+  for (const p of list(doc.agent?.protocols)) read(p?.endpoint, "own agent", false);
+  if (doc.tasks?.endpoint !== undefined) read(doc.tasks.endpoint, "task list", false);
+  if (doc.web?.browser_session_endpoint !== undefined) read(doc.web.browser_session_endpoint, "website sign-in", false);
+  const entry = list(doc.extensions?.[CONTRACT_EXTENSION]).find((e) => e?.version === "1");
+  const contract = entry && read(entry.url, "contract", true);
+  const { deny, rules } = verdictOf(Object.entries(found).filter(([, reasons]) => reasons.size).map(([id, reasons]) => ({ id, deny: [...reasons], review: [] })));
+  return { usable: true, contractPath: contract ? contract.pathname + contract.search : CONTRACT_PATH, deny, rules };
+}
+
 /** Add the last rule, which needs the catalogue, to a verdict from checkContract(). */
 export function checkFreshness(gate, asOf, now = Date.now()) {
   const age = now - Date.parse(asOf || "");
@@ -152,10 +193,15 @@ function checkDocument(doc, fetchOrigin, deny, review) {
   else if (doc.shop.currency !== "INR") deny("format", "This agent shows prices in rupees only, and the shop uses another currency.");
   // The page prices baskets with these, so a wrong type must not reach it.
   const { delivery = {} } = doc;
-  const amounts = ["fee", "free_over", "min_order", "lead_time_hours"];
+  const amounts = ["fee", "free_over", "min_order", "max_order", "lead_time_hours"];
   if (!delivery || typeof delivery !== "object" || Array.isArray(delivery)
     || amounts.some((k) => delivery[k] !== undefined && !(typeof delivery[k] === "number" && delivery[k] >= 0))
     || (delivery.areas !== undefined && !(Array.isArray(delivery.areas) && delivery.areas.every((a) => /^\d{1,6}$/.test(a?.pincode_prefix))))) deny("format", "The delivery rules are not written properly.");
+  else if (delivery.max_order < (delivery.min_order ?? 0)) deny("format", "The shop's largest order is below its smallest.");
+  // v0.2: whether neighbours may put their orders together, and until when each day.
+  const group = doc.group_orders;
+  if (group !== undefined && !(group && typeof group === "object" && !Array.isArray(group) && typeof group.accepted === "boolean"
+    && (group.cut_off === undefined || (typeof group.cut_off === "string" && /^([01]\d|2[0-3]):[0-5]\d[+-](0\d|1[0-4]):[0-5]\d$/.test(group.cut_off))))) deny("format", "The group order rules are not written properly.");
   // Every url-like field must be a path on the shop's origin (§3).
   const visit = (value, where) => {
     if (Array.isArray(value)) return value.forEach((v, i) => visit(v, `${where}[${i}]`));

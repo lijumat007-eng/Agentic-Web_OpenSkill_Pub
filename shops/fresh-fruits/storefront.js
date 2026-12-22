@@ -89,7 +89,8 @@ export function storefront({ name, delivery, page = {} }, items, { desk = false 
 <main class="wrap"><dl class="facts">
 <div><dt>Delivery</dt><dd>${rupees(delivery.fee)}, free from ${rupees(delivery.free_over)}</dd></div>
 <div><dt>Where we deliver</dt><dd>Kochi, pincodes starting ${esc(areas)}</dd></div>
-<div><dt>Smallest order</dt><dd>${rupees(delivery.min_order)} of fruit</dd></div>
+<div><dt>Smallest order</dt><dd>${rupees(delivery.min_order)} of fruit</dd></div>${delivery.max_order ? `
+<div><dt>Largest order</dt><dd>${rupees(delivery.max_order)} of fruit</dd></div>` : ""}
 <div><dt>When to order</dt><dd>${esc(delivery.lead_time_hours)} hours ahead</dd></div></dl>
 <section id="fruit" aria-labelledby="fruit-h"><div class="head"><h2 id="fruit-h">Today’s fruit</h2><p>${items.filter((i) => i.available).length} kinds available</p></div>
 <ul class="fruit">${shelf.map((i) => card(i, names, page.pictures)).join("\n")}</ul></section>

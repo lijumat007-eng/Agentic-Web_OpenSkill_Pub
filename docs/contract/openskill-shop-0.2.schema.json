@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "openskill-shop-0.2.schema.json",
+  "title": "OpenSkill shop contract v0.2",
+  "description": "The document a shop publishes at /.well-known/openskill-shop.json. See docs/contract-v0.2.md. Checks that need the fetch context (origin match, address checks, CORS, the runtime's input-schema subset, the data_received list) are done by validate.js, not by this schema alone.",
+  "type": "object",
+  "required": [
+    "openskill_shop",
+    "shop",
+    "capabilities"
+  ],
+  "properties": {
+    "openskill_shop": {
+      "type": "string",
+      "pattern": "^0\\.[0-9]+$"
+    },
+    "shop": {
+      "type": "object",
+      "required": [
+        "name",
+        "origin",
+        "currency"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "origin": {
+          "type": "string",
+          "pattern": "^https?://[^/?#\\s]+$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "locale": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "demo": {
+          "type": "boolean"
+        },
+        "contact_url": {
+          "$ref": "#/$defs/path"
+        },
+        "terms_url": {
+          "$ref": "#/$defs/path"
+        },
+        "privacy_url": {
+          "$ref": "#/$defs/path"
+        }
+      },
+      "patternProperties": {
+        "^x-": true
+      },
+      "additionalProperties": true
+    },
+    "delivery": {
+      "type": "object",
+      "properties": {
+        "areas": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "required": [
+              "pincode_prefix"
+            ],
+            "properties": {
+              "pincode_prefix": {
+                "type": "string",
+                "pattern": "^[0-9]{1,6}$"
+              }
+            }
+          }
+        },
+        "fee": {
+          "type": "number",
+          "minimum": 0
+        },
+        "free_over": {
+          "type": "number",
+          "minimum": 0
+        },
+        "min_order": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_order": {
+          "description": "The largest order, in rupees of items. Not below min_order.",
+          "type": "number",
+          "minimum": 0
+        },
+        "lead_time_hours": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 720
+        }
+      }
+    },
+    "group_orders": {
+      "type": "object",
+      "required": [
+        "accepted"
+      ],
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        },
+        "cut_off": {
+          "description": "Time of day with time zone, such as 18:00+05:30.",
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9][+-](0[0-9]|1[0-4]):[0-5][0-9]$"
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "required": [
+        "search"
+      ],
+      "properties": {
+        "search": {
+          "$ref": "#/$defs/readCapability"
+        },
+        "quote": {
+          "$ref": "#/$defs/writeShapedRead"
+        },
+        "order": {
+          "type": "object",
+          "required": [
+            "mode",
+            "url"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "direct",
+                "handoff"
+              ]
+            },
+            "method": {
+              "enum": [
+                "POST",
+                "GET"
+              ]
+            },
+            "url": {
+              "$ref": "#/$defs/path"
+            },
+            "effect": {
+              "enum": [
+                "irreversible",
+                "write"
+              ]
+            },
+            "data_received": {
+              "$ref": "#/$defs/dataReceived"
+            },
+            "input_schema": {
+              "type": "object"
+            },
+            "auth": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "enum": [
+                    "none",
+                    "demo_token"
+                  ]
+                },
+                "token_url": {
+                  "$ref": "#/$defs/path"
+                }
+              },
+              "additionalProperties": false
+            },
+            "callers": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "pattern": "^(\\*|https?://[^/?#\\s]+)$"
+              }
+            },
+            "cancel": {
+              "type": "object",
+              "required": [
+                "url",
+                "window_minutes"
+              ],
+              "properties": {
+                "method": {
+                  "const": "POST"
+                },
+                "url": {
+                  "$ref": "#/$defs/path"
+                },
+                "window_minutes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1440
+                }
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "const": "direct"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "method",
+                  "effect",
+                  "data_received",
+                  "input_schema",
+                  "auth",
+                  "callers"
+                ]
+              }
+            }
+          ]
+        },
+        "order_status": {
+          "$ref": "#/$defs/readCapability"
+        }
+      },
+      "patternProperties": {
+        "^x-": true
+      },
+      "additionalProperties": true
+    }
+  },
+  "patternProperties": {
+    "^x-": true
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "path": {
+      "description": "A path on the shop's own origin. Absolute URLs are refused, even to the same origin.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^/(?!/)[^\\s\\\\]*$"
+    },
+    "readCapability": {
+      "type": "object",
+      "required": [
+        "method",
+        "url",
+        "effect"
+      ],
+      "properties": {
+        "method": {
+          "const": "GET"
+        },
+        "url": {
+          "$ref": "#/$defs/path"
+        },
+        "effect": {
+          "const": "read"
+        }
+      }
+    },
+    "writeShapedRead": {
+      "description": "A POST that changes nothing (quote).",
+      "type": "object",
+      "required": [
+        "method",
+        "url",
+        "effect",
+        "data_received",
+        "input_schema"
+      ],
+      "properties": {
+        "method": {
+          "const": "POST"
+        },
+        "url": {
+          "$ref": "#/$defs/path"
+        },
+        "effect": {
+          "const": "read"
+        },
+        "data_received": {
+          "$ref": "#/$defs/dataReceived"
+        },
+        "input_schema": {
+          "type": "object"
+        }
+      }
+    },
+    "dataReceived": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 8,
+      "items": {
+        "enum": [
+          "items",
+          "pincode",
+          "customer_name",
+          "phone",
+          "email",
+          "address",
+          "delivery_time",
+          "notes"
+        ]
+      }
+    }
+  }
+}

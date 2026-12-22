@@ -89,6 +89,7 @@ test("the build makes the other shops from their own two data files", async () =
     const directory = JSON.parse(await readFile(join(out, "site", "public", "directory.json"), "utf8"));
     assert.deepEqual([directory.shops.map((s) => s.origin), directory.try_shop], [["https://fresh.example", "https://harbour.example"], "https://nila.example"]);
     assert.doesNotMatch(await readFile(join(out, "site", "public", "index.html"), "utf8"), /nila/);
+    assert.equal((await read(nila, "/.well-known/poppy.json")).organization.name, "Nila Fruits");
     assert.deepEqual((await readdir(join(out, "harbour"))).sort(), (await readdir(join(out, "shop"))).sort());
   } finally {
     await rm(out, { recursive: true, force: true });

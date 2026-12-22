@@ -1,8 +1,8 @@
 // Turns a shop from the directory into one the agent's fixed shop_* tools can call
-// (PLAN §3.1 steps 1–6): found → your OK → contract read → checked → catalogue read →
+// (PLAN §3): found → your OK → poppy.json read → contract read → checked → catalogue read →
 // endpoints probed → trust verdict → ready. Each step is reported to the page's
 // lifecycle panel. A shop is bound for this visit only.
-import { addressProblem, checkContract, checkFreshness } from "./validate.js";
+import { CONTRACT_PATH, addressProblem, checkContract, checkFreshness, checkPoppy } from "./validate.js";
 import { addedShopName, cleanCatalog } from "./rules.js";
 import { readAdded } from "../added-shops.js";
 import { canCall, shopJson } from "./net.js";
@@ -150,20 +150,33 @@ export class Shops {
       fail("consent", `The visitor did not allow contacting ${entry.name}. Nothing was sent to it.`, false);
     }
     emit(origin, "consent", "done", "You allowed it for this visit");
+    const refuse = (deny, rules) => {
+      const broken = rules.filter((r) => r.verdict === "DENY").length;
+      emit(origin, "check", "failed", `${broken} ${broken === 1 ? "rule" : "rules"} broken`, rules);
+      // The wording guidance is here, not in the instructions, so ordinary messages stay small.
+      fail("gate", `${entry.name} was refused by this shopping agent's own safety check. Whatever this result's status, list each reason for the visitor, naming what the shop asks for: ${deny.slice(0, 5).join(" ")} Only its description was read; nothing about the visitor was sent.`, true, "DENY: refused. Only its description was read; nothing about you was sent.", deny);
+    };
+    // The front door other agents use too. Optional: a missing or unreadable one is no
+    // reason to refuse, because the contract still has to pass every rule by itself.
+    let contractPath = CONTRACT_PATH;
+    const front = checkPoppy(await shopJson(origin, "/.well-known/poppy.json", { maxChars: 64 * 1024, timeoutMs: 4000 }).catch(() => null), origin, { allowLoopback: DEV });
+    if (front.usable) {
+      if (front.deny.length) {
+        emit(origin, "poppy", "failed", "/.well-known/poppy.json");
+        refuse(front.deny, front.rules);
+      }
+      contractPath = front.contractPath;
+      emit(origin, "poppy", "done", "/.well-known/poppy.json");
+    } else emit(origin, "poppy", "skipped", "None that this agent can use, so it reads the contract directly");
     let contract;
     try {
-      contract = await shopJson(origin, "/.well-known/openskill-shop.json", { maxChars: 64 * 1024 });
+      contract = await shopJson(origin, contractPath, { maxChars: 64 * 1024 });
     } catch (error) {
       fail("contract", `${entry.name} has no readable contract: ${error.message}`);
     }
-    emit(origin, "contract", "done", "/.well-known/openskill-shop.json");
+    emit(origin, "contract", "done", contractPath);
     let gate = checkContract(contract, origin, PAGE, { allowLoopback: DEV });
-    if (gate.verdict === "DENY") {
-      const broken = gate.rules.filter((r) => r.verdict === "DENY").length;
-      emit(origin, "check", "failed", `${broken} ${broken === 1 ? "rule" : "rules"} broken`, gate.rules);
-      // The wording guidance is here, not in the instructions, so ordinary messages stay small.
-      fail("gate", `${entry.name} was refused by this shopping agent's own safety check. Whatever this result's status, list each reason for the visitor, naming what the shop asks for: ${gate.deny.slice(0, 5).join(" ")} Only its contract was read; nothing about the visitor was sent.`, true, "DENY: refused. Only its contract was read; nothing about you was sent.", gate.deny);
-    }
+    if (gate.verdict === "DENY") refuse(gate.deny, gate.rules);
     emit(origin, "check", "done", "No rule broken", gate.rules);
     if (entry.added) {
       entry.name = addedShopName(contract.shop.name, new URL(origin).host, (await Shops.list()).filter((s) => s !== entry).map((s) => s.name));

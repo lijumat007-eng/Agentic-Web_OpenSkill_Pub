@@ -95,6 +95,7 @@ export function priceBasket(items, catalog, delivery = {}, pincode) {
   }
   const subtotal = round(lines.reduce((sum, l) => sum + l.line_total, 0));
   if (subtotal < (delivery.min_order ?? 0)) return no(`The shop's smallest order is ₹${delivery.min_order} of items; this basket is ₹${subtotal}.`);
+  if (delivery.max_order !== undefined && subtotal > delivery.max_order) return no(`The shop's largest order is ₹${delivery.max_order} of items; this basket is ₹${subtotal}.`);
   const delivery_fee = subtotal >= (delivery.free_over ?? Infinity) ? 0 : delivery.fee ?? 0;
   return { ok: true, lines, subtotal, delivery_fee, total: round(subtotal + delivery_fee) };
 }

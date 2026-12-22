@@ -11,6 +11,7 @@ import { spendingLimit } from "./spending-limit.js";
 const STEPS = {
   found: "Found",
   consent: "Your OK to contact it",
+  poppy: "Shop described itself",
   contract: "Contract read",
   check: "Contract checked",
   catalog: "Catalogue read",
@@ -505,7 +506,7 @@ export class AssistantMount {
         shop.querySelector("ol").append(step);
       }
       step.dataset.state = detail.state;
-      const mark = { done: "✓", failed: "✗", running: "…" }[detail.state] || "";
+      const mark = { done: "✓", failed: "✗", running: "…", skipped: "–" }[detail.state] || "";
       step.textContent = `${mark} ${STEPS[detail.step] || detail.step}${detail.detail ? `: ${detail.detail}` : ""}`;
       if (detail.rules) step.append(AssistantMount.ruleList(detail.rules));
       document.querySelector("#lifecycle-short").textContent = AssistantMount.checkedSoFar(panel);

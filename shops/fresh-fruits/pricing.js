@@ -37,6 +37,7 @@ export function priceItems(items, catalog, delivery, pincode) {
   if (unavailable.length) return no("unavailable", "Some items are not available.", { unavailable });
   const subtotal = round(lines.reduce((sum, l) => sum + l.line_total, 0));
   if (subtotal < delivery.min_order) return no("below_minimum", `The smallest order is ${delivery.min_order} of items.`);
+  if (delivery.max_order !== undefined && subtotal > delivery.max_order) return no("above_maximum", `The largest order is ${delivery.max_order} of items.`);
   const delivery_fee = subtotal >= delivery.free_over ? 0 : delivery.fee;
   return { ok: true, lines, subtotal, delivery_fee, total: round(subtotal + delivery_fee) };
 }

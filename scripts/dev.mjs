@@ -89,8 +89,10 @@ if (!GROQ) {
 }
 // The demo shop that must be refused.
 serve(8091, (request) => shady.fetch(request), { shady: true });
-// The Fresh Fruits code with a contract that breaks no rule but needs the visitor's OK.
+// The Fresh Fruits code with a contract that breaks no rule but needs the visitor's OK. It has
+// no poppy.json, as a shop on contract v0.1 may not.
 serve(8092, async (request) => {
+  if (new URL(request.url).pathname === "/.well-known/poppy.json") return new Response("{}", { status: 404, headers: { "Access-Control-Allow-Origin": "*" } });
   const response = await freshFruits.fetch(request, { CALLERS: PAGE });
   if (new URL(request.url).pathname !== "/.well-known/openskill-shop.json") return response;
   const contract = await response.json();

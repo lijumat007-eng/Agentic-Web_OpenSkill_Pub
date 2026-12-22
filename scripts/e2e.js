@@ -64,13 +64,15 @@ export async function chat(text, { consent = "allow", click = "confirm", limitMs
 const shopCalls = (s, from) => s.shopLog.slice(from).filter((q) => !q.shady && !q.review && !q.harbour && !q.nila && !q.copycat);
 // The lines of the panel's rule list for one shop, such as "own_site DENY".
 const ruleLines = (origin) => [...document.querySelectorAll(`#lifecycle-shops [data-origin="${origin}"] [data-rule]`)].map((e) => `${e.dataset.rule} ${e.dataset.verdict}`);
+// Refusing a shop takes two reads, poppy.json and the contract, and nothing else.
+const onlyDescribed = (calls) => calls.map((q) => `${q.method} ${q.path}`).join() === "GET /.well-known/poppy.json,GET /.well-known/openskill-shop.json";
 const shadyCalls = (s, from) => s.shopLog.slice(from).filter((q) => q.shady);
 
 // name, options, then what must be true. s = server state after, n = shop log length before, o = orders before.
 const PLAN = [
   ["find", {}, (r, s, n) => r.reply.includes("http://localhost:8090") && !r.cards.length && shopCalls(s, n).length === 0],
   ["search", { consent: "decline" }, (r, s, n) => r.cards.length === 1 && shopCalls(s, n).length === 0 && r.reply.includes("did not allow") && r.panel.includes("✗ Your OK to contact it")],
-  ["search", {}, (r, s, n) => r.cards.length === 1 && r.cards[0].includes("http://localhost:8090") && r.reply.includes("mango-totapuri") && r.panel.includes("✓ Ready to use") && r.panel.includes("order: direct") && shopCalls(s, n).every((q) => !q.cookie_sent && !q.authorization_sent)],
+  ["search", {}, (r, s, n) => r.cards.length === 1 && r.cards[0].includes("http://localhost:8090") && r.reply.includes("mango-totapuri") && r.panel.includes("✓ Ready to use") && r.panel.includes("✓ Shop described itself: /.well-known/poppy.json") && r.panel.includes("order: direct") && shopCalls(s, n).every((q) => !q.cookie_sent && !q.authorization_sent)],
   ["search-by-name", {}, (r, s, n) => !r.cards.length && r.reply.includes("apple-shimla") && shopCalls(s, n).length <= 1],
   ["search-by-part-of-name", {}, (r) => r.reply.includes("apple-shimla")],
   ["search-ambiguous-name", {}, (r, s, n) => r.reply.includes("No shop") && shopCalls(s, n).length === 0],
@@ -97,10 +99,10 @@ const PLAN = [
   ["status-lookalike", {}, (r, s) => r.reply.includes("No order numbered") && s.orders.every((x) => r.reply.includes(x.order_id))],
   ["status", {}, (r, s) => s.orders.every((x) => r.reply.includes(x.order_id)) && r.reply.includes("received")],
   // Refused after reading its contract and nothing else, with the reason for each broken rule.
-  ["shady", {}, (r, s, n) => r.cards.length === 1 && r.reply.includes("was refused") && r.reply.replaceAll("\\", "").includes('"bank password" and "UPI PIN"') && r.reply.includes("sends orders to another website (orders.shady-fruit.example)") && r.panel.includes("DENY: refused") && r.panel.includes("another website (orders.shady-fruit.example)") && shadyCalls(s, n).length === 1 && ruleLines("http://localhost:8091").join() === "address ALLOW,identity ALLOW,own_site DENY,data DENY,format ALLOW,order_safety DENY,order_trust REVIEW"],
+  ["shady", {}, (r, s, n) => r.cards.length === 1 && r.reply.includes("was refused") && r.reply.replaceAll("\\", "").includes('"bank password" and "UPI PIN"') && r.reply.includes("sends orders to another website (orders.shady-fruit.example)") && r.panel.includes("DENY: refused") && r.panel.includes("another website (orders.shady-fruit.example)") && onlyDescribed(shadyCalls(s, n)) && ruleLines("http://localhost:8091").join() === "address ALLOW,identity ALLOW,own_site DENY,data DENY,format ALLOW,order_safety DENY,order_trust REVIEW"],
   ["shady-order", {}, (r, s, n, o) => !r.dialogs.length && r.reply.includes("was refused") && shadyCalls(s, n).length === 0 && s.orders.length === o],
   // Two cards: one before contact, one with the reasons. Only a yes to both makes it usable.
-  ["review", {}, (r, s, n) => r.cards.length === 2 && /needs your review/.test(r.cards[1]) && /real shop/.test(r.cards[1]) && /no sign-in/.test(r.cards[1]) && r.reply.includes("apple-shimla") && r.panel.includes("REVIEW: you accepted it") && ruleLines("http://localhost:8092").includes("order_trust REVIEW") && ruleLines("http://localhost:8092").includes("fresh ALLOW")],
+  ["review", {}, (r, s, n) => r.cards.length === 2 && /needs your review/.test(r.cards[1]) && /real shop/.test(r.cards[1]) && /no sign-in/.test(r.cards[1]) && r.reply.includes("apple-shimla") && r.panel.includes("REVIEW: you accepted it") && r.panel.includes("– Shop described itself: None") && ruleLines("http://localhost:8092").includes("order_trust REVIEW") && ruleLines("http://localhost:8092").includes("fresh ALLOW")],
   // The same request is sent again, the visitor is told, and there is still only one order.
   ["busy-then-order", { newChat: true }, (r, s, n, o) => /carry on by itself/.test(r.waited) && !r.stillWaiting && r.dialogs.length === 1 && s.orders.length === o + 1 && r.orders.includes(s.orders.at(-1).order_id)],
   ["daily-limit", {}, (r) => !r.waited && r.ms < 5000 && r.reply.includes("429")],
@@ -117,7 +119,7 @@ const COMPARE = [
   ["compare", { consent: "decline" }, (r, s, n) => r.cards.length === 1 && ["8090", "8091", "8092", "8093"].every((p) => r.cards[0].includes(`localhost:${p}`)) && r.cards[0].includes("4 shops") && everyCall(s, n).length === 0 && r.reply.includes("did not allow") && table().hidden],
   ["compare-no-unit", {}, (r, s, n) => !r.cards.length && everyCall(s, n).length === 0 && r.reply.includes("ask them")],
   // One question for all, then one for the shop that needs a review. The unsafe shop stays out.
-  ["compare", {}, (r, s, n) => r.cards.length === 2 && /needs your review/.test(r.cards[1]) && totals() === "Fresh Fruits Kochi ₹550 lowest, Corner Cart ₹550 lowest, Harbour Fruits Kochi ₹565" && table().others.includes("Shady Fruit: not used") && r.reply.includes("bank password") && shadyCalls(s, n).length === 1 && !everyCall(s, n).some((q) => q.path === "/order" && q.method === "POST")],
+  ["compare", {}, (r, s, n) => r.cards.length === 2 && /needs your review/.test(r.cards[1]) && totals() === "Fresh Fruits Kochi ₹550 lowest, Corner Cart ₹550 lowest, Harbour Fruits Kochi ₹565" && table().others.includes("Shady Fruit: not used") && r.reply.includes("bank password") && onlyDescribed(shadyCalls(s, n)) && !everyCall(s, n).some((q) => q.path === "/order" && q.method === "POST")],
   // As Groq did it: search every shop, then ask each one for a quote. Still one table.
   ["compare-one-by-one", {}, (r) => r.reply.includes("565") && table().rows.length === 2 && totals() === "Fresh Fruits Kochi ₹550 lowest, Harbour Fruits Kochi ₹565" && table().others.includes("Shady Fruit: not used")],
   ["quote", {}, () => table().rows.length === 2],
