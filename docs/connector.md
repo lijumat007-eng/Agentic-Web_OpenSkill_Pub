@@ -66,3 +66,5 @@ One Cloud Run service, `openskill-connector`, with its own limited account, and 
 ## Tests
 
 `tests/connector.test.mjs`, 10 tests: both protocol generations, malformed messages, refused and doubtful shops, made-up arguments, ten approvals at once, and used, declined, expired and changed links. In the browser, on the source files: approve with a double click (one order), reload, decline, a changed link, and an order over the limit. On the built files: approval by keyboard at phone size, while the test assistant waited and then reported the order number.
+
+All 115 offline tests pass, and the 51 earlier browser tests still pass on both the source and the built files. On the built files, leave a minute between the browser suites: together they pass Fresh Fruits' limit of 120 calls a minute, and the shop then answers "too many requests", which looks like a failed test (seen once, 2026-12-22).
