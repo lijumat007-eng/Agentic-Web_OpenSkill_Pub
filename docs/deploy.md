@@ -240,3 +240,12 @@ Before: 128 offline tests, the 51 earlier browser tests, the 12 for the page wit
 - No errors in the logs. **No order was placed.** The auto-delete rule on `approval_links` became active within the hour.
 
 To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00007-ltg=100 --region asia-south1 --project openskill-dev`. To turn the connector off: `gcloud run services delete openskill-connector --region asia-south1 --project openskill-dev`.
+
+**Ninth deploy, 2026-12-23** (Phase 6b): `openskill-agent-00009-bnl` and `openskill-connector-00002-tk2`, with [more for less](buy-page.md#more-for-less) and "Finish without AI". Same settings as before; the shops were not redeployed. Before: 134 offline tests, 65 browser tests and the judges' check, all on the final code. Checked live, without any AI:
+
+- All 67 site files match the build; private files give 404; the judges' check passes with no FAIL or WARN. Both services run at most 1 instance.
+- For 4.5 kg of Shimla apples (₹1,030), the connector, the assistant's price table and the page without AI all say that 5 kg costs ₹30 less. On the page without AI, "Use 5 kg instead" gives ₹1,000 at Fresh Fruits and ₹1,090 at Harbour Fruits.
+- "Finish without AI" links to the same basket. The connector still gives ₹550 and ₹565 for the usual basket and refuses other websites (403).
+- No errors in the logs, only a missing tab icon. **No order was placed.** Not tried online with a real model.
+
+To go back: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `openskill-agent-00008-vnw` or `openskill-connector-00001-sw5`.

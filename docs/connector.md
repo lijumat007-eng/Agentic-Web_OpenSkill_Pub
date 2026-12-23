@@ -15,7 +15,7 @@ Your assistant ──MCP──► connector ──► shops' catalogues and quot
 |---|---|
 | `find_shops` | Lists the shops, with the safety check's result |
 | `search_products` | What they sell |
-| `compare_prices` | The same basket at every shop, delivery included, and [a larger amount that costs less](buy-page.md#more-for-less), if there is one (not online yet) |
+| `compare_prices` | The same basket at every shop, delivery included, and [a larger amount that costs less](buy-page.md#more-for-less), if there is one |
 | `prepare_order` | Makes a one-time approval link. Orders nothing |
 | `order_status` | Waiting, declined, expired, or the shop's own order number |
 

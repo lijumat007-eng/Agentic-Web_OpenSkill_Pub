@@ -9,7 +9,7 @@
 
 ## More for less
 
-*Built 2026-12-23, on this computer only.* Sometimes a larger amount costs less in all: 5 kg of Shimla apples at Fresh Fruits is ₹1,000, and 4.5 kg is ₹1,030, because the bulk price and free delivery both start there. The page then says so, with a button that puts the larger amount in the basket and asks every shop again.
+*Built 2026-12-23, online since the same day.* Sometimes a larger amount costs less in all: 5 kg of Shimla apples at Fresh Fruits is ₹1,000, and 4.5 kg is ₹1,030, because the bulk price and free delivery both start there. The page then says so, with a button that puts the larger amount in the basket and asks every shop again.
 
 - **Only when the total goes down.** "Spend more for free delivery" is never shown.
 - The page finds it in the shop's published rules (`moreForLess` in `site/lifecycle/rules.js`), then asks the shop for a quote. If the shop's own total isn't lower, nothing is shown.
