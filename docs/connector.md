@@ -1,6 +1,6 @@
 # The connector: your own assistant as the buyer
 
-It lets any assistant that speaks the Model Context Protocol (MCP) use our shops. The assistant compares and prepares; the buyer approves on our page. Built 2026-12-22, on this computer only; not deployed.
+It lets any assistant that speaks the Model Context Protocol (MCP) use our shops. The assistant compares and prepares; the buyer approves on our page. Built 2026-12-22, online since 2026-12-23 at `https://openskill-connector-199289338663.asia-south1.run.app/mcp`.
 
 ```
 Your assistant ──MCP──► connector ──► shops' catalogues and quotes
@@ -37,7 +37,7 @@ The thinking happens in the buyer's own assistant: the connector contains no AI.
 - The spending limit applies only in the browser where it was set.
 - No sign-in for assistants either: anyone with the address can compare and prepare. Limits: 120 calls a minute for each caller, 30 links a minute in all.
 - The shops see the connector's address instead of the buyer's when it asks for prices, so all its users together share each shop's limit of 120 calls a minute. Enough for a demo, not for many buyers.
-- Tried with our own test client and, on 2026-12-23, with Claude Desktop on this computer (see Tests). No other assistant yet, and not online.
+- Tried with our own test client and, on 2026-12-23, with Claude Desktop on this computer (see Tests). No other assistant yet, and the online address only with our own test client.
 
 ## Run it on this computer
 
@@ -61,7 +61,11 @@ The thinking happens in the buyer's own assistant: the connector contains no AI.
 
 MCP 2026-07-28 (stateless), and 2025-11-25 and 2025-06-18 for older assistants. Tools only, JSON answers, no streams, no npm packages. Read from the [specification](https://modelcontextprotocol.io/specification/2026-07-28) on 2026-12-22.
 
-## Putting it online (needs the owner's OK)
+## Use it online
+
+In Claude: Settings → Connectors → add a custom connector with the address `https://openskill-connector-199289338663.asia-south1.run.app/mcp`, no sign-in. *Not tried yet.* If the entry for this computer is still set up, turn one of the two off, because both offer the same tools.
+
+## How it was put online (2026-12-23)
 
 One Cloud Run service, `openskill-connector`, with its own limited account, and one Firestore collection, `approval_links`, with automatic deletion on `expires_at`. The assistant's site is redeployed with the approval page; the shops need no change. Build with `--connector https://...` added to the usual command.
 

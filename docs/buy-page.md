@@ -1,6 +1,6 @@
 # The page without AI
 
-`site/buy.html`: one person picks fruit from a list, compares the shops and approves an order. No AI and no key. Built 2026-12-23, on this computer only; not deployed.
+`site/buy.html`: one person picks fruit from a list, compares the shops and approves an order. No AI and no key. Built 2026-12-23 and [online](https://openskill-agent-199289338663.asia-south1.run.app/buy.html) since the same day.
 
 1. The page names the shops it will ask. Nothing is contacted before the click on "See what they sell".
 2. Each shop is checked with the same rules the agent uses. A refused shop, or one that needs a person's review, is left out with the reasons.
@@ -30,5 +30,5 @@
 
 - `tests/basket.test.mjs`, 3 tests, and checks added to the connector and hosting tests. All 118 offline tests pass.
 - In the browser, `scripts/e2e-buy.js` (12 steps) passes on the source and the built files: on a fresh `/buy.html`, run `(await import("/__dev/e2e-buy.js")).runBuy()`.
-- The 51 earlier browser tests pass on the source files. They were not run again on the built ones. The approval page was tried again by hand on both, because it now shares its form.
+- The 51 earlier browser tests pass on the source and the built files. The approval page was tried again by hand on both, because it now shares its form.
 - The judges' check passes on the built site here. Its one warning is about the site's own AI, which on this computer is a stand-in.

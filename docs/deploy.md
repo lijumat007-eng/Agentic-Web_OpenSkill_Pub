@@ -8,6 +8,8 @@ Status: prepared and tested on this computer. **First deployed 2026-12-20:** [as
 |---|---|---|
 | Agent site (`dist/site`) | Cloud Run service `openskill-agent` | Public files only. No AI key, chats or orders |
 | Fresh Fruits shop (`dist/shop`) | Cloud Run service `fresh-fruits` | Contract, catalogue, quotes, orders |
+| Connector (`dist/connector`) | Cloud Run service `openskill-connector`, account `connector-runner` | Our shop rules and the shop list. No AI key |
+| Approval links | Firestore, collection `approval_links` | Shop, fruit, pincode, total and the decision, for a day. **No name, phone or address** |
 | Orders | Firestore, collection `shop_records` | Order number, items, total and status for 2 days. **No name, phone or address** |
 
 The two services have different addresses, so the browser treats the shop as a separate website, as a real shop would be.
@@ -204,3 +206,37 @@ To go back: `gcloud run services update-traffic openskill-agent --to-revisions o
 - No order was placed.
 
 To go back, for each service: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `openskill-agent-00006-6wf`, `fresh-fruits-00001-99k`, `harbour-fruits-00001-cvc` or `nila-fruits-00001-dwp`.
+
+**Eighth deploy, 2026-12-23** (Phase 6): the connector, `openskill-connector-00001-sw5`, new; and the assistant, `openskill-agent-00008-vnw`, with the approval page and the page without AI. The shops were not redeployed.
+
+Set up once, with the owner's OK:
+
+```powershell
+gcloud iam service-accounts create connector-runner --project $P
+```
+
+```powershell
+gcloud projects add-iam-policy-binding $P --member "serviceAccount:connector-runner@$P.iam.gserviceaccount.com" --role roles/datastore.user --condition None
+```
+
+```powershell
+gcloud firestore fields ttls update expires_at --collection-group approval_links --enable-ttl --async --project $P
+```
+
+The role covers the whole database, so this account could also read the shops' order records. The code doesn't, and they hold no personal details.
+
+Build and deploy, after adding `--connector https://openskill-connector-$N.$R.run.app` and the shops' addresses to the build command. The assistant is deployed as before:
+
+```powershell
+gcloud run deploy openskill-connector --source dist/connector --region $R --project $P --service-account "connector-runner@$P.iam.gserviceaccount.com" --set-env-vars "PAGE_ORIGIN=$SITE,FIRESTORE_PROJECT=$P" --build-service-account "projects/$P/serviceAccounts/builder@$P.iam.gserviceaccount.com" --max-instances 1 --allow-unauthenticated
+```
+
+Before: 128 offline tests, the 51 earlier browser tests, the 12 for the page without AI, one approved order and the judges' check, all on the built files. Checked live:
+
+- All 67 site files match the build; private files give 404; the judges' check passes with no FAIL or WARN. All five services run at most 1 instance.
+- The connector gives ₹550 and ₹565 for the usual basket, answers protocol 2025-11-25 too, and refuses other websites (403).
+- One link was opened on the live page and declined: the connector then reported "declined". So links are stored and read in the real database.
+- The link to the page without AI fills in the basket, and that page shows the same two totals.
+- No errors in the logs. **No order was placed.** The auto-delete rule on `approval_links` was still being created; the code ignores expired records either way.
+
+To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00007-ltg=100 --region asia-south1 --project openskill-dev`. To turn the connector off: `gcloud run services delete openskill-connector --region asia-south1 --project openskill-dev`.
