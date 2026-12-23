@@ -2,7 +2,7 @@
 
 **A local shop doesn't need an AI agent. It needs a contract.** A shop publishes a small contract; a personal agent running in the visitor's browser finds it, checks it, and buys through typed calls instead of scraping web pages, asking the human before anything that spends money or shares personal data.
 
-> Status: [online as a demo](https://openskill-agent-199289338663.asia-south1.run.app) since 2026-12-20, with two agents (`shopping_agent`, and `price_finder`, which compares but can't order) and three demo shops. Nothing is paid or delivered. Next: the open standards Poppy and UCP, and Buy Together, where neighbours combine orders for a better price. Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). See [PLAN.md](PLAN.md).
+> Status: [online as a demo](https://openskill-agent-199289338663.asia-south1.run.app) since 2026-12-20, with two agents (`shopping_agent`, and `price_finder`, which compares but can't order) and three demo shops. Nothing is paid or delivered. The shops also publish the open standard files Poppy and OpenAPI, so other assistants can read them. Next: the connector for a buyer's own assistant goes online, then an optional adviser agent run from a bigger shop's site. Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). See [PLAN.md](PLAN.md).
 
 ## Run it on your computer
 
@@ -26,7 +26,7 @@ node --test tests/
 | `shops/` | Demo shops: `fresh-fruits`, `harbour-fruits` and `nila-fruits` (good), `shady-fruit` (bad, never online) |
 | `site/buy.html` | Shopping without AI or a key: pick fruit, compare the shops, approve ([details](docs/buy-page.md)). Not online yet |
 | `connector/` | Lets a buyer's own assistant use the shops, with approval on our page ([details](docs/connector.md)). Not online yet |
-| `kit/` | Empty for now: a generator that makes a shop's published files from its two data files |
+| `kit/` | Empty for now: the contract maker, which makes and checks a shop's published files |
 | `tests/` | Unit tests (`node --test`) |
 | `docs/` | Notes, contract spec, architecture, security |
 

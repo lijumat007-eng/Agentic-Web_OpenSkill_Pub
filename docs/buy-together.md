@@ -1,6 +1,6 @@
 # Buy Together: how the cost is shared
 
-`site/shares.js`: plain code, no AI. Built 2026-12-23. No page uses it yet.
+`site/shares.js`: plain code, no AI. Built 2026-12-23. **Set aside the same day:** group buying is no longer planned for the contest ([why](../PLAN.md)). No page uses this code. The design is in [plan v3 §4](plan-v3.md).
 
 **The rule:** you pay for your own fruit at the group's price, plus a part of the delivery in proportion to your fruit. Delivery parts are whole rupees when the fee is.
 
@@ -25,7 +25,7 @@
 - At most 12 people and 20 kinds of fruit in one order.
 - The shop's own limits apply to the whole group. **Fresh Fruits sells at most 10 kg of Shimla apples in one order**, so a larger group has to choose other fruit too, or Harbour Fruits (20 kg).
 - "Alone" means at the same shop, not at the cheapest one.
-- The private maximum price is not here: it belongs in the person's own browser, on the group page.
+- The private maximum price is not here: it would belong in the person's own browser, on a group page.
 
 ## Tests
 
