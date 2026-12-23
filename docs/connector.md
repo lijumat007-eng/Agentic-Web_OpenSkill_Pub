@@ -65,7 +65,7 @@ One Cloud Run service, `openskill-connector`, with its own limited account, and 
 
 ## Tests
 
-**With a real assistant (2026-12-23):** in a normal Claude Desktop chat, Claude attached the connector (protocol 2025-11-25, 5 tools) and used `find_shops`, `compare_prices` and `prepare_order`. It got Fresh Fruits ₹550 and Harbour ₹565, explained the difference, and said nothing was ordered yet. The shops received only description, catalogue and quote requests, and no order. Not yet done there: approving the link, then asking for the order's status.
+**With a real assistant (2026-12-23):** in a normal Claude Desktop chat, Claude attached the connector (protocol 2025-11-25, 5 tools) and used `find_shops`, `compare_prices` and `prepare_order`. It got Fresh Fruits ₹550 and Harbour ₹565, explained the difference, and said nothing was ordered yet. The shops received only description, catalogue and quote requests, and no order. The owner then approved on our page, and Claude used `order_status` to report the shop's order number (FFK-5VJP9YXX, ₹550, received).
 
 `tests/connector.test.mjs`, 10 tests: both protocol generations, malformed messages, refused and doubtful shops, made-up arguments, ten approvals at once, and used, declined, expired and changed links. In the browser, on the source files: approve with a double click (one order), reload, decline, a changed link, and an order over the limit. On the built files: approval by keyboard at phone size, while the test assistant waited and then reported the order number.
 
