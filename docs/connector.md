@@ -37,7 +37,7 @@ The thinking happens in the buyer's own assistant: the connector contains no AI.
 - The spending limit applies only in the browser where it was set.
 - No sign-in for assistants either: anyone with the address can compare and prepare. Limits: 120 calls a minute for each caller, 30 links a minute in all.
 - The shops see the connector's address instead of the buyer's when it asks for prices, so all its users together share each shop's limit of 120 calls a minute. Enough for a demo, not for many buyers.
-- Tried with our own test client and, on 2026-12-23, with Claude Desktop on this computer (see Tests). No other assistant yet, and the online address only with our own test client.
+- Tried with our own test client and, on 2026-12-23, with Claude, on this computer and through the online address (see Tests). No other assistant yet.
 
 ## Run it on this computer
 
@@ -63,7 +63,7 @@ MCP 2026-07-28 (stateless), and 2025-11-25 and 2025-06-18 for older assistants. 
 
 ## Use it online
 
-In Claude: Settings → Connectors → add a custom connector with the address `https://openskill-connector-199289338663.asia-south1.run.app/mcp`, no sign-in. *Not tried yet.* If the entry for this computer is still set up, turn one of the two off, because both offer the same tools.
+In Claude: Settings → Connectors → add a custom connector with the address `https://openskill-connector-199289338663.asia-south1.run.app/mcp`, no sign-in. Tried 2026-12-23. If the entry for this computer is still set up, turn one of the two off, because both offer the same tools.
 
 ## How it was put online (2026-12-23)
 
@@ -72,6 +72,8 @@ One Cloud Run service, `openskill-connector`, with its own limited account, and 
 ## Tests
 
 **With a real assistant (2026-12-23):** in a normal Claude Desktop chat, Claude attached the connector (protocol 2025-11-25, 5 tools) and used `find_shops`, `compare_prices` and `prepare_order`. It got Fresh Fruits ₹550 and Harbour ₹565, explained the difference, and said nothing was ordered yet. The shops received only description, catalogue and quote requests, and no order. The owner then approved on our page, and Claude used `order_status` to report the shop's order number (FFK-5VJP9YXX, ₹550, received).
+
+**With a real assistant, online (2026-12-23):** the owner added the public address as a custom connector in Claude and asked for the same basket. Claude prepared the order, the owner approved it on our page 40 seconds later, and Claude reported the shop's order number (FFK-92L3HALF, ₹550, received). The shop has one order. Neither the connector's records nor the shop's hold a name, phone or address, and there were no server errors.
 
 `tests/connector.test.mjs`, 10 tests: both protocol generations, malformed messages, refused and doubtful shops, made-up arguments, ten approvals at once, and used, declined, expired and changed links. In the browser, on the source files: approve with a double click (one order), reload, decline, a changed link, and an order over the limit. On the built files: approval by keyboard at phone size, while the test assistant waited and then reported the order number.
 

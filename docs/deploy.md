@@ -237,6 +237,6 @@ Before: 128 offline tests, the 51 earlier browser tests, the 12 for the page wit
 - The connector gives ₹550 and ₹565 for the usual basket, answers protocol 2025-11-25 too, and refuses other websites (403).
 - One link was opened on the live page and declined: the connector then reported "declined". So links are stored and read in the real database.
 - The link to the page without AI fills in the basket, and that page shows the same two totals.
-- No errors in the logs. **No order was placed.** The auto-delete rule on `approval_links` was still being created; the code ignores expired records either way.
+- No errors in the logs. **No order was placed.** The auto-delete rule on `approval_links` became active within the hour.
 
 To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00007-ltg=100 --region asia-south1 --project openskill-dev`. To turn the connector off: `gcloud run services delete openskill-connector --region asia-south1 --project openskill-dev`.
