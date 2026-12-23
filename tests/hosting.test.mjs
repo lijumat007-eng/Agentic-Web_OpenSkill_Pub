@@ -129,6 +129,10 @@ test("the build holds only public files, and the site serves only those", async 
     const html = await page.text();
     assert.match(html, /connect-src 'self' https:\/\/shop\.example https:\/\/api\.groq\.com/);
     assert.match(page.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+    // The page without AI places orders too, so it may not be framed, and it reaches the shops only.
+    const buy = await fetch(`${site}/buy.html`);
+    assert.equal(buy.headers.get("content-security-policy"), "frame-ancestors 'none'");
+    assert.match(await buy.text(), /connect-src 'self' https:\/\/shop\.example;/);
     assert.equal((await (await fetch(`${site}/directory.json`)).json()).shops[0].origin, SHOP);
     assert.match((await fetch(`${site}/runtime/sandbox-worker.js`)).headers.get("content-security-policy"), /script-src blob:/);
     assert.equal((await fetch(`${site}/bridge/action-bridge.html`)).headers.get("content-security-policy"), null);

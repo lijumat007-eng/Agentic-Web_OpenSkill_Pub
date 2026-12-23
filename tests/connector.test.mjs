@@ -14,6 +14,7 @@ import { connectorServer } from "../connector/server.mjs";
 import { build } from "../scripts/build.mjs";
 import freshFruits from "../shops/fresh-fruits/worker.js";
 import harbourFruits from "../shops/harbour-fruits/worker.js";
+import { readBasket } from "../site/basket.js";
 import shady from "../shops/shady-fruit/worker.js";
 
 const PAGE = "http://dev.localhost:8080";
@@ -94,7 +95,10 @@ test("malformed protocol messages get the errors the standard asks for", async (
 });
 
 test("compares the shops, and leaves out the bad and the doubtful one with the reasons", async () => {
-  const { offers, others } = await call("compare_prices", { items: BASKET, pincode: "682001" });
+  const { offers, others, shopping_page } = await call("compare_prices", { items: BASKET, pincode: "682001" });
+  // The buyer may go on alone: the link carries the basket and nothing else.
+  assert.equal(shopping_page.split("#")[0], `${PAGE}/buy.html`);
+  assert.deepEqual(readBasket(new URL(shopping_page).hash), { items: BASKET, pincode: "682001" });
   assert.deepEqual(offers.map((o) => [o.shop, o.total]), [["Fresh Fruits Kochi", 550], ["Harbour Fruits Kochi", 565]]);
   assert.deepEqual(others.map((o) => o.shop), ["Shady Fruit", "Corner Cart"]);
   assert.match(others[0].not_used, /refused by this shopping agent's own safety check/);
@@ -221,6 +225,7 @@ test("the build has the connector only when asked, and the approval page reaches
     await build({ shop, connector: "https://connector.example", out });
     const page = await readFile(join(out, "site", "public", "approve.html"), "utf8");
     assert.match(page, /connect-src 'self' https:\/\/shop\.example https:\/\/connector\.example;/);
+    assert.match(await readFile(join(out, "site", "public", "buy.html"), "utf8"), /connect-src 'self' https:\/\/shop\.example;/);
     const child = spawn(process.execPath, ["server.mjs"], { cwd: join(out, "connector"), env: { ...process.env, PORT: "0", PAGE_ORIGIN: "https://agent.example", FIRESTORE_PROJECT: "none" } });
     const said = await new Promise((r) => { child.stdout.on("data", (d) => r(String(d))); child.stderr.on("data", (d) => r(String(d))); });
     child.kill();

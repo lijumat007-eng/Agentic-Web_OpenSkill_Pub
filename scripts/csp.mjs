@@ -14,7 +14,7 @@ export const AI_PROVIDERS = [
 /**
  * Put the allowed addresses into the page's CSP meta tag.
  *
- * :param html: index.html or approve.html as written, whose connect-src is exactly 'self'.
+ * :param html: A page of ours as written, whose connect-src is exactly 'self'.
  * :param origins: Shop and AI provider origins to allow.
  * :return: The page with the filled-in policy.
  * :raises Error: When the page's policy is not the expected one, or an origin is not plain.

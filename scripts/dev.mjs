@@ -40,7 +40,7 @@ const HARBOUR = "http://localhost:8093";
 const CONNECTOR = GROQ ? null : "http://localhost:8087";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8" };
 
-const DEV_SCRIPTS = ["/__dev/e2e.js", "/__dev/groq-prompts.js"];
+const DEV_SCRIPTS = ["/__dev/e2e.js", "/__dev/e2e-buy.js", "/__dev/groq-prompts.js"];
 const shopLog = [];
 const DIRECTORY = [
   { name: "Fresh Fruits Kochi", origin: SHOP, area: "Kochi, pincodes 682xxx", about: "Mixed fruit shop (demo)." },
@@ -59,7 +59,7 @@ if (BUILT) {
   const change = async (name, f) => writeFile(at(name), f(await readFile(at(name), "utf8")));
   await change("directory.json", () => JSON.stringify({ shops: DIRECTORY, try_shop: "http://localhost:8094", connector: CONNECTOR }));
   await change("agent-manifest.json", (t) => JSON.stringify({ ...JSON.parse(t), llm_router: FAKE_ROUTER }));
-  for (const name of ["index.html", "approve.html"]) await change(name, (t) => t.replace("connect-src 'self' ", `connect-src 'self' ${SHADY} ${CART} `));
+  for (const name of ["index.html", "approve.html", "buy.html"]) await change(name, (t) => t.replace("connect-src 'self' ", `connect-src 'self' ${SHADY} ${CART} `));
   built = siteServer(join(out, "site", "public"), { allowLoopback: true });
   for (const host of ["127.0.0.1", "::1"]) {
     const shop = shopServer({ origin: SHOP, callers: PAGE, db: null });
@@ -165,6 +165,7 @@ async function handle(req, res) {
   if (path === "/" || path === "/index.html") {
     body = unblock(withAllowlist(body.toString("utf8"), [...DIRECTORY.map((s) => s.origin), ...AI]), readAdded(req.headers.cookie, { allowLoopback: true }));
   }
+  if (path === "/buy.html") body = withAllowlist(body.toString("utf8"), DIRECTORY.map((s) => s.origin));
   if (path === "/approve.html") body = withAllowlist(body.toString("utf8"), [...DIRECTORY.map((s) => s.origin), ...(CONNECTOR ? [CONNECTOR] : [])]);
   const headers = { "Content-Type": TYPES[extname(file)] || "application/octet-stream", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
   // Public site files may be read by other agent sites, as on GitHub Pages.

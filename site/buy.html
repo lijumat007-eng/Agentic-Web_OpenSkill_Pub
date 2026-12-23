@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Filled in like index.html, with the listed shops only: this page can reach no AI provider. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>Shop without AI: OpenSkill</title>
+    <link rel="stylesheet" href="order.css">
+    <script type="module" src="buy.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">Compare fruit shops</h1>
+      <p id="status" role="status" tabindex="-1">Loading…</p>
+      <form id="start">
+        <h2>Shops this page will ask</h2>
+        <ul id="shops" class="plain"></ul>
+        <p class="quiet">Each shop is checked before it is used. This reads only what they sell; nothing about you is sent.</p>
+        <button type="submit" id="read" disabled>See what they sell</button>
+      </form>
+      <form id="pick" hidden>
+        <fieldset id="choices">
+          <h2>What do you want?</h2>
+          <div id="fruit"></div>
+          <label for="pincode">Delivery pincode</label>
+          <input id="pincode" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="postal-code" title="6 digits, such as 682001">
+          <div class="buttons"><button type="submit">Compare prices</button></div>
+        </fieldset>
+      </form>
+      <section id="offers" aria-labelledby="offers-title" hidden>
+        <h2 id="offers-title" tabindex="-1">Prices</h2>
+        <ul id="offer-list" class="plain"></ul>
+        <ul id="cannot"></ul>
+      </section>
+      <section id="order" aria-labelledby="order-title" hidden>
+        <h2 id="order-title" tabindex="-1">Your order</h2>
+        <p>Shop: <strong id="shop"></strong><br><span class="quiet" id="origin"></span></p>
+        <table>
+          <tbody id="lines"></tbody>
+          <tfoot id="sums"></tfoot>
+        </table>
+        <form id="details" autocomplete="on">
+          <h2>Where should it go?</h2>
+          <p class="quiet" id="privacy"></p>
+          <div id="fields"></div>
+          <div class="buttons"><button type="submit" id="approve"></button></div>
+          <p class="quiet">Nothing is sent to the shop until you click. Orders can't be cancelled from here.</p>
+        </form>
+      </section>
+      <section id="left-out" aria-labelledby="left-out-title" hidden>
+        <h2 id="left-out-title">Shops not used</h2>
+        <ul id="left-out-list"></ul>
+      </section>
+      <button type="button" id="again" hidden>Shop again</button>
+      <p class="quiet"><a href="./">Ask the AI shopping agent instead</a> (needs your own AI key)</p>
+      <noscript>This page needs JavaScript.</noscript>
+    </main>
+  </body>
+</html>

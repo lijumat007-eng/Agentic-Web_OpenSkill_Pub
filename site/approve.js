@@ -3,18 +3,10 @@
 // shop's own quote, applies the spending limit, and sends the order from here straight to the
 // shop. The buyer's name, phone and address go nowhere else.
 import { Shops } from "./lifecycle/bind.js";
+import { $, placed, plain, say, showOrder, typed } from "./order-form.js";
 import { ShopActions } from "./site-actions.js";
 import { spendingLimit } from "./spending-limit.js";
 
-const $ = (id) => document.getElementById(id);
-const FIELDS = {
-  customer_name: { label: "Name", autocomplete: "name", minLength: 1, maxLength: 80 },
-  phone: { label: "Phone", autocomplete: "tel", type: "tel", minLength: 10, maxLength: 15 },
-  email: { label: "Email", autocomplete: "email", type: "email", minLength: 3, maxLength: 120 },
-  address: { label: "Address", autocomplete: "street-address", minLength: 5, maxLength: 300 },
-  pincode: { label: "Pincode", readOnly: true },
-  delivery_time: { label: "Delivery time", maxLength: 40 },
-};
 const CLOSED = {
   unknown: "This link isn't valid. It may have been cut off or changed, or it is more than a day old. Nothing was ordered.",
   expired: "This link has expired. Links work for 10 minutes. Nothing was ordered. Ask your assistant to prepare the order again.",
@@ -23,13 +15,10 @@ const CLOSED = {
 };
 const AGAIN = "Nothing was ordered. Ask your assistant to prepare it again.";
 
-function say(text, kind = "", title = "") {
-  $("status").textContent = text;
-  $("status").dataset.kind = kind;
-  if (title) $("title").textContent = title;
-}
 function close(text, kind = "", title = "") {
   $("order").hidden = true;
+  // Another way to go on, but never next to an order that may have been placed.
+  $("elsewhere").hidden = !text.includes("Nothing was ordered");
   say(text, kind, title);
   $("status").focus();
 }
@@ -41,35 +30,6 @@ async function connector(path, body) {
   const response = await fetch(`${origin}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store", signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
-}
-
-function row(name, amount, note = "") {
-  const tr = document.createElement("tr");
-  const th = document.createElement("th");
-  th.scope = "row";
-  th.textContent = name;
-  if (note) th.append(Object.assign(document.createElement("small"), { textContent: note }));
-  tr.append(th, Object.assign(document.createElement("td"), { textContent: amount }));
-  return tr;
-}
-
-function show(link, bound, priced) {
-  $("shop").textContent = bound.entry.name;
-  $("origin").textContent = bound.entry.origin;
-  $("lines").replaceChildren(...priced.lines.map((l) => row(l.name, `₹${l.line_total}`, `${l.quantity} ${l.unit}${l.unit === "dozen" ? ` (${l.quantity * 12} pieces)` : ""} × ₹${l.unit_price}`)));
-  $("sums").replaceChildren(row("Delivery", priced.delivery_fee ? `₹${priced.delivery_fee}` : "Free"), row("Total", `₹${priced.total}`));
-  const demo = bound.contract.shop.demo === true;
-  $("privacy").textContent = `These details go only to the shop, not to your assistant.${demo ? " This is a demo shop: nothing is paid or delivered, so use made-up details." : ""}`;
-  const wanted = bound.contract.capabilities.order.input_schema.required.filter((f) => f in FIELDS);
-  $("fields").replaceChildren(...wanted.flatMap((name) => {
-    const { label, ...rest } = FIELDS[name];
-    const input = Object.assign(document.createElement("input"), { id: `f-${name}`, name, required: true, ...rest });
-    if (name === "pincode") input.value = link.pincode;
-    return [Object.assign(document.createElement("label"), { htmlFor: input.id, textContent: label }), input];
-  }));
-  $("approve").textContent = `Place the order for ₹${priced.total}`;
-  $("until").textContent = `Orders can't be cancelled from here. This link works once, until ${new Date(link.expires_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`;
-  $("order").hidden = false;
 }
 
 async function open() {
@@ -98,9 +58,10 @@ async function open() {
   const moved = (total) => `The total is now ₹${total}, not the ₹${link.total} your assistant told you. ${AGAIN}`;
   if (priced.total !== link.total) return close(moved(priced.total), "bad");
   const overLimit = spendingLimit.problem(priced.total);
-  if (overLimit) return close(`${overLimit.replace("the visitor's", "your")} Nothing was ordered. You can change the limit on the assistant page of this site.`, "bad");
+  if (overLimit) return close(`${plain(overLimit)} Nothing was ordered. You can change the limit on the assistant page of this site.`, "bad");
 
-  show(link, bound, priced);
+  showOrder(bound, priced, link.pincode, "your assistant");
+  $("until").textContent = `Orders can't be cancelled from here. This link works once, until ${new Date(link.expires_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`;
   say("Check the items, the shop and the total.");
 
   const busy = (on) => { for (const b of [$("approve"), $("decline")]) b.disabled = on; };
@@ -123,8 +84,7 @@ async function open() {
     if ($("approve").disabled) return;
     busy(true);
     say("Checking the price once more…");
-    const typed = Object.fromEntries([...new FormData(event.target)].map(([k, v]) => [k, v.trim()]));
-    const args = { shop: link.origin, items: link.items, ...typed, pincode: link.pincode };
+    const args = { shop: link.origin, items: link.items, ...typed(event.target), pincode: link.pincode };
     let proposal;
     try {
       proposal = await ShopActions.prepare(args);
@@ -144,9 +104,9 @@ async function open() {
     try {
       const result = await ShopActions.order(args);
       if (!result.ok) return close(`${result.reason} This link is used up. ${AGAIN}`, "bad");
-      close(`${bound.entry.name} has your order. Order number ${result.order_id}, total ₹${result.total}.${bound.contract.shop.demo === true ? " This is a demo: nothing is paid or delivered." : ""} You can close this page and go back to your assistant.`, "good", "Order placed");
+      close(`${placed(bound, result)} You can close this page and go back to your assistant.`, "good", "Order placed");
     } catch (error) {
-      close(error.message.replace("The visitor should", "Please").replace("the visitor", "you"), "bad", "Please check with the shop");
+      close(plain(error.message), "bad", "Please check with the shop");
     }
   });
 }

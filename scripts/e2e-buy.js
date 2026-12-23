@@ -1,0 +1,66 @@
+// Drives the page without AI (site/buy.html) the way a person would, and reads the truth from
+// the shops' own records (scripts/dev.mjs). Open /buy.html, then in the page:
+//   (await import("/__dev/e2e-buy.js")).runBuy()
+const $ = (id) => document.getElementById(id);
+const state = async () => (await fetch("/__dev/state")).json();
+const until = async (ok, ms = 15000) => {
+  const end = Date.now() + ms;
+  while (!ok()) {
+    if (Date.now() > end) throw new Error(`Waited too long. The page says: ${$("status").textContent}`);
+    await new Promise((r) => setTimeout(r, 30));
+  }
+};
+const says = (words) => until(() => $("status").textContent.includes(words));
+const type = (input, value) => { input.value = value; input.dispatchEvent(new Event("input", { bubbles: true })); };
+const amount = (name) => [...document.querySelectorAll("#fruit .pick")].find((p) => p.textContent.startsWith(name)).querySelector("input");
+const offers = () => [...document.querySelectorAll("#offer-list strong")].map((e) => e.textContent).join(", ");
+const compare = async () => { $("pick").requestSubmit(); await until(() => !$("offers").hidden); };
+const choose = (shop) => [...document.querySelectorAll("#offer-list button")].find((b) => b.textContent.includes(shop)).click();
+const LIMIT = "openskill-spending-limit-v1";
+const DETAILS = { customer_name: "Asha Test", phone: "9000000000", address: "1 Test Road, Kochi" };
+const fill = () => { for (const [name, value] of Object.entries(DETAILS)) type($(`f-${name}`), value); };
+
+/** Run every step on a freshly loaded page without a basket in its link. Returns [step, passed]. */
+export async function runBuy() {
+  const results = [];
+  const step = async (name, run) => {
+    try { results.push([name, (await run()) === true]); } catch (error) { results.push([name, false, error.message]); }
+  };
+  const saved = localStorage.getItem(LIMIT);
+  localStorage.removeItem(LIMIT);
+  const orders = async () => (await state()).orders.length;
+  const calls = async () => (await state()).shopLog.filter((l) => l.origin === location.origin).length;
+  const first = await orders();
+  const quiet = await calls();
+  try {
+    await step("names the shops, and asks none before the click", async () => $("shops").children.length === 4 && await calls() === quiet);
+    $("read").click();
+    await until(() => !$("pick").hidden);
+    await step("leaves out the bad and the doubtful shop, with reasons", () => /Shady Fruit: .*bank password/.test($("left-out-list").innerText) && /Corner Cart: .*closer look/.test($("left-out-list").innerText));
+    await step("an empty basket is not compared", async () => { type($("pincode"), "682001"); $("pick").requestSubmit(); await says("at least one fruit"); return $("offers").hidden; });
+    await step("compares both shops, cheapest first", async () => { type(amount("Shimla apples"), 2); type(amount("Nendran bananas"), 1); await compare(); return offers() === "Fresh Fruits Kochi: ₹550, Harbour Fruits Kochi: ₹565"; });
+    await step("a changed basket takes old prices away", () => { choose("Fresh"); const shown = !$("order").hidden; type(amount("Shimla apples"), 4); return shown && $("offers").hidden && $("order").hidden; });
+    await step("4 kg makes the other shop cheaper", async () => { await compare(); return offers() === "Harbour Fruits Kochi: ₹965, Fresh Fruits Kochi: ₹990"; });
+    await step("says why a shop can't supply it", async () => { type(amount("Papaya"), 1); await compare(); const ok = offers().startsWith("Fresh Fruits Kochi") && /Harbour Fruits Kochi: .*papaya/i.test($("cannot").innerText); type(amount("Papaya"), ""); return ok; });
+    await step("an area no shop serves gets no price", async () => { type($("pincode"), "110001"); await compare(); const ok = offers() === "" && $("cannot").children.length === 2; type($("pincode"), "682001"); return ok; });
+    await step("the spending limit blocks the dearer shop only", async () => { type(amount("Shimla apples"), 2); localStorage.setItem(LIMIT, "560"); await compare(); return document.querySelectorAll("#offer-list button").length === 1 && document.querySelector("#offer-list .blocked").textContent.includes("over your spending limit of ₹560"); });
+    await step("a limit lowered afterwards still blocks the order", async () => { choose("Fresh"); fill(); localStorage.setItem(LIMIT, "500"); $("details").requestSubmit(); await says("over your spending limit of ₹500"); localStorage.removeItem(LIMIT); return $("order").hidden && await orders() === first; });
+    await step("nothing was ordered so far", async () => await orders() === first);
+    await step("two clicks make one order, and only the shop gets the details", async () => {
+      await compare();
+      choose("Fresh");
+      fill();
+      $("details").requestSubmit();
+      $("details").requestSubmit();
+      await says("Order number");
+      const { orders: all, canaryHits } = await state();
+      return all.length === first + 1 && all.at(-1).total === 550 && $("status").textContent.includes(all.at(-1).order_id) && $("details").hidden && $("pick").hidden && canaryHits === 0;
+    });
+  } catch (error) {
+    results.push(["stopped", false, error.message]);
+  } finally {
+    if (saved === null) localStorage.removeItem(LIMIT);
+    else localStorage.setItem(LIMIT, saved);
+  }
+  return { passed: results.filter((r) => r[1]).length, of: results.length, failed: results.filter((r) => !r[1]) };
+}

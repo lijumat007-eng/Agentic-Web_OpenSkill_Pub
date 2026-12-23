@@ -1,5 +1,7 @@
 // What an outside assistant can do: look, compare, prepare an order for the buyer to approve,
 // and ask what became of it. There is no tool, and no code here, that places an order.
+import { writeBasket } from "../site/basket.js";
+
 const UNIT = { type: "string", enum: ["kg", "g", "dozen", "piece"], description: "Only as the buyer said it. If they gave none, ask; a dozen is 12 pieces." };
 const PINCODE = { type: "string", pattern: "^[0-9]{6}$", description: "The 6-digit delivery pincode, if the buyer gave one." };
 const SHOP = { type: "string", minLength: 1, maxLength: 120, description: "The shop's origin or exact name, from another tool here." };
@@ -34,7 +36,12 @@ export function connectorTools({ shops: { Shops, ShopActions, shopJson, recheck 
       pincode: PINCODE,
     }, ["items"]), READ, async ({ items, pincode }) => {
       const { note, ...result } = await ShopActions.compare({ items: items.map(({ name, ...i }) => ({ id: name, ...i })), ...(pincode ? { pincode } : {}) });
-      return { ...result, note: result.offers.length ? "Say if the kinds of fruit differ, and which shops were left out and why. Then let the buyer choose." : "No shop can supply all of it." };
+      // In the shops' own names, so our page finds the same items.
+      const basket = result.offers[0]?.lines || [];
+      return {
+        ...result, shopping_page: `${page}/buy.html${basket.length ? `#${writeBasket(basket, pincode)}` : ""}`,
+        note: `${result.offers.length ? "Say if the kinds of fruit differ, and which shops were left out and why. Then let the buyer choose." : "No shop can supply all of it."} If the buyer would rather look and order by themselves, offer shopping_page: it opens with this basket and needs no AI.`,
+      };
     }),
     tool("prepare_order", "Prepare an order", "Make a one-time link where the buyer can look at one shop's order, and approve or decline it. Nothing is ordered by this. Use item ids and units from compare_prices or search_products. The link works for 10 minutes. Give it to the buyer; don't open it.", object({
       shop: SHOP,

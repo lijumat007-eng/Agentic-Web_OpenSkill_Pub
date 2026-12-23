@@ -24,6 +24,7 @@ node --test tests/
 |---|---|
 | `site/` | The public personal-agent website (manifest, network, pinned runtime, UI, lifecycle modules) |
 | `shops/` | Demo shops: `fresh-fruits`, `harbour-fruits` and `nila-fruits` (good), `shady-fruit` (bad, never online) |
+| `site/buy.html` | Shopping without AI or a key: pick fruit, compare the shops, approve ([details](docs/buy-page.md)). Not online yet |
 | `connector/` | Lets a buyer's own assistant use the shops, with approval on our page ([details](docs/connector.md)). Not online yet |
 | `kit/` | Empty for now: a generator that makes a shop's published files from its two data files |
 | `tests/` | Unit tests (`node --test`) |
