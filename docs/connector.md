@@ -35,14 +35,14 @@ There is no tool, and no code in the connector, that places an order.
 - The spending limit applies only in the browser where it was set.
 - No sign-in for assistants either: anyone with the address can compare and prepare. Limits: 120 calls a minute for each caller, 30 links a minute in all.
 - The shops see the connector's address instead of the buyer's when it asks for prices, so all its users together share each shop's limit of 120 calls a minute. Enough for a demo, not for many buyers.
-- Tried with our own test client only. Not yet with a real assistant.
+- Tried with our own test client and, on 2026-12-23, with Claude Desktop on this computer (see Tests). No other assistant yet, and not online.
 
 ## Run it on this computer
 
 `node scripts/dev.mjs` starts the site, the demo shops and the connector (`http://localhost:8087/mcp`). Then:
 
 - **Neutral test assistant**, without AI: `node scripts/neutral-assistant.mjs http://localhost:8087/mcp "2 kg Shimla apples, 1 dozen Nendran bananas" 682001 --wait`
-- **Claude Desktop**: Settings → Developer → Edit Config, add the entry below next to anything already there, then quit Claude completely and open it again. Keep `dev.mjs` running in its own PowerShell window, because quitting Claude also stops servers it started.
+- **Claude Desktop**: Settings → Developer → Edit Config, add the entry below next to anything already there, start `dev.mjs`, then quit Claude completely and open it again. If Claude starts first, it reports "The OpenSkill connector is not running". Keep `dev.mjs` running in its own PowerShell window, because quitting Claude also stops servers it started.
 
 ```json
 {
@@ -64,6 +64,8 @@ MCP 2026-07-28 (stateless), and 2025-11-25 and 2025-06-18 for older assistants. 
 One Cloud Run service, `openskill-connector`, with its own limited account, and one Firestore collection, `approval_links`, with automatic deletion on `expires_at`. The assistant's site is redeployed with the approval page; the shops need no change. Build with `--connector https://...` added to the usual command.
 
 ## Tests
+
+**With a real assistant (2026-12-23):** in a normal Claude Desktop chat, Claude attached the connector (protocol 2025-11-25, 5 tools) and used `find_shops`, `compare_prices` and `prepare_order`. It got Fresh Fruits ₹550 and Harbour ₹565, explained the difference, and said nothing was ordered yet. The shops received only description, catalogue and quote requests, and no order. Not yet done there: approving the link, then asking for the order's status.
 
 `tests/connector.test.mjs`, 10 tests: both protocol generations, malformed messages, refused and doubtful shops, made-up arguments, ten approvals at once, and used, declined, expired and changed links. In the browser, on the source files: approve with a double click (one order), reload, decline, a changed link, and an order over the limit. On the built files: approval by keyboard at phone size, while the test assistant waited and then reported the order number.
 
