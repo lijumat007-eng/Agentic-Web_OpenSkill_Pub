@@ -40,7 +40,7 @@ export function connectorTools({ shops: { Shops, ShopActions, shopJson, recheck 
       const basket = result.offers[0]?.lines || [];
       return {
         ...result, shopping_page: `${page}/buy.html${basket.length ? `#${writeBasket(basket, pincode)}` : ""}`,
-        note: `${result.offers.length ? "Say if the kinds of fruit differ, and which shops were left out and why. Then let the buyer choose." : "No shop can supply all of it."} If the buyer would rather look and order by themselves, offer shopping_page: it opens with this basket and needs no AI.`,
+        note: `${result.offers.length ? "Say if the kinds of fruit differ, and which shops were left out and why. Then let the buyer choose." : "No shop can supply all of it."}${result.offers.some((o) => o.more_for_less) ? " more_for_less: that larger amount makes the whole order cheaper, by the shop's own quote. Tell the buyer, and use it only if they say so." : ""} If the buyer would rather look and order by themselves, offer shopping_page: it opens with this basket and needs no AI.`,
       };
     }),
     tool("prepare_order", "Prepare an order", "Make a one-time link where the buyer can look at one shop's order, and approve or decline it. Nothing is ordered by this. Use item ids and units from compare_prices or search_products. The link works for 10 minutes. Give it to the buyer; don't open it.", object({

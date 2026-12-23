@@ -1,7 +1,7 @@
 // Shopping without an AI and without a key. The buyer picks fruit from a list; the same code the
 // agent uses checks the shops, compares their quotes and sends the one order the buyer approves.
 // A link may carry a basket (basket.js). It only fills in the form: it contacts and orders nothing.
-import { fruitList, readBasket } from "./basket.js";
+import { fruitList, readBasket, tipText } from "./basket.js";
 import { Shops } from "./lifecycle/bind.js";
 import { $, placed, plain, say, showOrder, typed } from "./order-form.js";
 import { ShopActions } from "./site-actions.js";
@@ -80,6 +80,7 @@ async function compare(event) {
     return element("li", { className: i === 0 && offers.length > 1 ? "best" : "" },
       element("p", {}, element("strong", { textContent: `${offer.shop}: ₹${offer.total}` }), i === 0 && offers.length > 1 ? " (cheapest)" : ""),
       element("p", { className: "quiet", textContent: `${offer.lines.map((l) => `${l.name} ₹${l.line_total}`).join(", ")}, delivery ${offer.delivery_fee ? `₹${offer.delivery_fee}` : "free"}${offer.estimate ? ". An estimate from its price list" : ""}` }),
+      ...tip(offer),
       blocked ? element("p", { className: "blocked", textContent: `${blocked}${blocked.includes("limit") ? " You can change it on the assistant page." : ""}` }) : button);
   }));
   // A shop that failed its checks is already named above, with its reasons.
@@ -87,6 +88,16 @@ async function compare(event) {
   show("offers", true);
   say(offers.length ? "These are the shops' own prices, delivery included. Choose a shop." : "No shop can supply all of it. The reasons are below; change the amounts and compare again.", offers.length ? "" : "bad");
   goTo("offers-title");
+}
+
+/** A larger amount that costs less, with a button that puts it in the basket and asks every shop again. */
+function tip(offer) {
+  const more = offer.more_for_less;
+  if (!more) return [];
+  const input = $(`q-${fruit.findIndex((f) => f.name.toLowerCase() === more.name.toLowerCase() && f.unit === more.unit)}`);
+  const button = element("button", { type: "button", className: "second", textContent: `Use ${more.quantity} ${more.unit} instead` });
+  button.addEventListener("click", () => { input.value = more.quantity; $("pick").requestSubmit(); });
+  return [element("p", { className: "tip", textContent: tipText(offer) }), ...(input ? [element("p", {}, button)] : [])];
 }
 
 function choose(offer, pincode) {

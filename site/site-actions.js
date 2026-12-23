@@ -4,7 +4,7 @@
 // every total, gives each order its request_id, and sends an order only if the visitor
 // approved that exact proposal in this page's dialog.
 import { Shops } from "./lifecycle/bind.js";
-import { matches, pickItems, priceBasket, quoteProblem } from "./lifecycle/rules.js";
+import { matches, moreForLess, pickItems, priceBasket, quoteProblem } from "./lifecycle/rules.js";
 import { shopJson } from "./lifecycle/net.js";
 import { spendingLimit } from "./spending-limit.js";
 
@@ -138,7 +138,7 @@ export class ShopActions {
         const priced = picked.ok ? await ShopActions.price({ shop: entry.origin, items: picked.items, pincode: args.pincode }, { signal }) : picked;
         if (!priced.ok) return { ...shop, cannot_supply: priced.reason.replace(/^Nothing was ordered\. /, "") };
         const blocked = bound.endpoints.order !== "direct" ? "It doesn't take orders from this site." : spendingLimit.problem(priced.total);
-        return { ...shop, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...(priced.quote_id ? {} : { estimate: true }), ...(blocked ? { cannot_be_ordered: blocked } : {}) };
+        return { ...shop, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...(priced.quote_id ? {} : { estimate: true }), ...(blocked ? { cannot_be_ordered: blocked } : {}), ...await ShopActions.tip(priced, args.pincode, signal) };
       } catch {
         return { ...shop, cannot_supply: "The shop did not answer." };
       }
@@ -146,7 +146,27 @@ export class ShopActions {
     const offers = rows.filter((r) => r.total !== undefined).sort((a, b) => a.total - b.total);
     const result = { offers, others: rows.filter((r) => r.total === undefined) };
     ShopActions.onCompare({ asked: args.items, pincode: args.pincode, ...result });
-    return { ok: true, ...result, note: `${offers.length ? "Cheapest total first, delivery included. Say if the kinds differ, and which shops were not used and why." : "No shop can supply all of it."}${left_out ? ` ${left_out} more shops were not asked.` : ""}` };
+    return { ok: true, ...result, note: `${offers.length ? "Cheapest total first, delivery included. Say if the kinds differ, and which shops were not used and why." : "No shop can supply all of it."}${offers.some((o) => o.more_for_less) ? " more_for_less: that larger amount makes the whole order cheaper. Say so, and let the visitor choose." : ""}${left_out ? ` ${left_out} more shops were not asked.` : ""}` };
+  }
+
+  /**
+   * When a larger amount of one item makes the whole basket cheaper, say so. The page finds it in
+   * the shop's published rules, and the shop's own quote has to agree before anyone sees it.
+   *
+   * :return: {more_for_less: {id, name, quantity, unit, total, saves}}, or {} when there is none.
+   */
+  static async tip(priced, pincode, signal) {
+    try {
+      const { bound, lines, total } = priced;
+      const found = moreForLess(lines.map(({ id, quantity }) => ({ id, quantity })), await Shops.freshCatalog(bound, { signal }), bound.contract.delivery, pincode);
+      if (!found) return {};
+      const larger = await ShopActions.price({ shop: bound.entry.origin, items: found.items, pincode }, { signal });
+      if (!larger.ok || larger.total >= total) return {};
+      const { id, name, quantity, unit } = larger.lines.find((l) => l.id === found.id);
+      return { more_for_less: { id, name, quantity, unit, total: larger.total, saves: Math.round((total - larger.total) * 100) / 100 } };
+    } catch {
+      return {}; // a tip is never worth losing the price it belongs to
+    }
   }
 
   static quoteAction() {
@@ -164,8 +184,9 @@ export class ShopActions {
         if (!priced.ok) return priced;
         const overLimit = spendingLimit.problem(priced.total);
         const { entry } = priced.bound;
-        ShopActions.onQuote({ shop: entry.name, origin: entry.origin, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...(priced.quote_id ? {} : { estimate: true }), ...(overLimit ? { cannot_be_ordered: overLimit } : {}) }, args.pincode);
-        return { ok: true, lines: priced.lines, subtotal: priced.subtotal, delivery_fee: priced.delivery_fee, total: priced.total, priced_by: priced.priced_by, ...(priced.estimate_differs ? { note: `This page's own estimate was ₹${priced.estimate}.` } : {}), ...(overLimit ? { cannot_be_ordered: overLimit } : {}) };
+        const tip = await ShopActions.tip(priced, args.pincode, signal);
+        ShopActions.onQuote({ shop: entry.name, origin: entry.origin, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...(priced.quote_id ? {} : { estimate: true }), ...(overLimit ? { cannot_be_ordered: overLimit } : {}), ...tip }, args.pincode);
+        return { ok: true, lines: priced.lines, subtotal: priced.subtotal, delivery_fee: priced.delivery_fee, total: priced.total, priced_by: priced.priced_by, ...(priced.estimate_differs ? { note: `This page's own estimate was ₹${priced.estimate}.` } : {}), ...(overLimit ? { cannot_be_ordered: overLimit } : {}), ...tip };
       },
     };
   }

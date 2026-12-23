@@ -42,6 +42,18 @@ export async function runBuy() {
     await step("a changed basket takes old prices away", () => { choose("Fresh"); const shown = !$("order").hidden; type(amount("Shimla apples"), 4); return shown && $("offers").hidden && $("order").hidden; });
     await step("4 kg makes the other shop cheaper", async () => { await compare(); return offers() === "Harbour Fruits Kochi: ₹965, Fresh Fruits Kochi: ₹990"; });
     await step("says why a shop can't supply it", async () => { type(amount("Papaya"), 1); await compare(); const ok = offers().startsWith("Fresh Fruits Kochi") && /Harbour Fruits Kochi: .*papaya/i.test($("cannot").innerText); type(amount("Papaya"), ""); return ok; });
+    await step("half a kilo more costs less, and one click takes it", async () => {
+      const bananas = amount("Nendran bananas");
+      type(bananas, "");
+      type(amount("Shimla apples"), 4.5);
+      await compare();
+      const said = $("offer-list").querySelector(".tip").textContent.includes("₹1000 in all, ₹30 less") && /4.5 kg is not possible\.$/.test($("cannot").innerText.trim());
+      [...$("offer-list").querySelectorAll("button")].find((b) => b.textContent === "Use 5 kg instead").click();
+      await until(() => offers().startsWith("Fresh Fruits Kochi: ₹1000"));
+      const ok = said && amount("Shimla apples").value === "5" && !$("offer-list").querySelector(".tip") && await orders() === first;
+      type(bananas, 1);
+      return ok;
+    });
     await step("an area no shop serves gets no price", async () => { type($("pincode"), "110001"); await compare(); const ok = offers() === "" && $("cannot").children.length === 2; type($("pincode"), "682001"); return ok; });
     await step("the spending limit blocks the dearer shop only", async () => { type(amount("Shimla apples"), 2); localStorage.setItem(LIMIT, "560"); await compare(); return document.querySelectorAll("#offer-list button").length === 1 && document.querySelector("#offer-list .blocked").textContent.includes("over your spending limit of ₹560"); });
     await step("a limit lowered afterwards still blocks the order", async () => { choose("Fresh"); fill(); localStorage.setItem(LIMIT, "500"); $("details").requestSubmit(); await says("over your spending limit of ₹500"); localStorage.removeItem(LIMIT); return $("order").hidden && await orders() === first; });

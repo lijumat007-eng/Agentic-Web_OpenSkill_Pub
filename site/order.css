@@ -11,7 +11,7 @@ input { border: 1px solid #8c959f; border-radius: 8px; box-sizing: border-box; f
 input[readonly] { background: #f6f8fa; }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
 button { background: #2e7d32; border: 1px solid #2e7d32; border-radius: 8px; color: #fff; cursor: pointer; font: inherit; padding: 10px 16px; }
-button#decline { background: #fff; border-color: #8c959f; color: #1f2328; }
+button#decline, button.second { background: #fff; border-color: #8c959f; color: #1f2328; }
 button:disabled { cursor: default; opacity: .6; }
 /* Stays in view, because the buttons that change it are further down. */
 #status { background: #f6f8fa; border-left: 4px solid #8c959f; padding: 8px 12px; position: sticky; top: 0; z-index: 1; }
@@ -31,4 +31,5 @@ fieldset { border: 0; margin: 0; min-width: 0; padding: 0; }
 #offer-list li.best { background: #e8f5e9; border-color: #2e7d32; }
 #offer-list p { margin: 8px 0; }
 .blocked { color: #b3261e; }
+.tip { border-left: 4px solid #b26a00; padding-left: 12px; }
 [hidden] { display: none !important; }

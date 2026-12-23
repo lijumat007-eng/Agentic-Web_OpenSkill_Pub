@@ -126,6 +126,8 @@ const COMPARE = [
   // With more apples the other shop wins, although its delivery costs more.
   ["compare-more", {}, (r, s, n) => document.querySelector("#lifecycle-short").textContent === "(3 ready, 1 refused)" && !r.cards.length && totals() === "Harbour Fruits Kochi ₹965 lowest, Fresh Fruits Kochi ₹990, Corner Cart ₹990" && shadyCalls(s, n).length === 0],
   ["compare-more", { limit: 970 }, (r) => /spending limit of ₹970/.test(r.reply) && document.querySelectorAll("#compare .compare-blocked").length === 2],
+  // Half a kilo more costs less. The model is told, the table says so, and the basket can go to the page without AI.
+  ["compare-tip", {}, (r) => totals().startsWith("Fresh Fruits Kochi ₹1030 lowest") && r.reply.includes("more_for_less") && document.querySelector("#compare .compare-tip").textContent === "More for less: 5 kg of Shimla apples instead of 4.5 makes it ₹1000 in all, ₹30 less." && document.querySelector("#compare-finish a").getAttribute("href") === "buy.html#item=4.5+kg+Shimla+apples&pincode=682001" && !document.querySelector("#compare-finish").hidden && table().others.includes("so 4.5 kg is not possible.") && !/ask/i.test(table().others)],
   ["compare-by-weight", {}, (r) => totals() === "Harbour Fruits Kochi ₹330" && /by the dozen, so it can't be compared by the g/.test(table().others)],
   ["compare-search", {}, (r) => r.reply.includes("kinnaur-apples") && r.reply.includes("apple-shimla") && !r.reply.includes("pineapple")],
   ["quote-wrong-unit", {}, (r, s, n) => r.reply.includes("sold by the dozen, not by the piece") && !shopCalls(s, n).some((q) => q.path === "/quote" && q.method === "POST")],

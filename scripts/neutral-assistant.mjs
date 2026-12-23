@@ -29,7 +29,7 @@ const items = basket.split(",").map((part) => {
 
 console.log(`Tools: ${(await ask("tools/list")).tools.map((t) => t.name).join(", ")}`);
 const { offers, others } = await use("compare_prices", { items, pincode });
-for (const o of offers) console.log(`  ₹${o.total}  ${o.shop} (delivery ₹${o.delivery_fee})`);
+for (const o of offers) console.log(`  ₹${o.total}  ${o.shop} (delivery ₹${o.delivery_fee})${o.more_for_less ? `. ${o.more_for_less.quantity} ${o.more_for_less.unit} of ${o.more_for_less.name} would cost ₹${o.more_for_less.saves} less` : ""}`);
 for (const o of others) console.log(`  --    ${o.shop}: ${o.not_used || o.cannot_supply}`);
 const pick = offers.find((o) => !o.cannot_be_ordered && o.shop.toLowerCase().includes(wantedShop));
 if (!pick) throw new Error("No shop can take this order.");

@@ -1,5 +1,6 @@
 // The order as the buyer sees it before deciding, and the form for their details. Shared by the
 // approval page and the page without AI, so both show and ask the same.
+import { forPeople } from "./basket.js";
 const FIELDS = {
   customer_name: { label: "Name", autocomplete: "name", minLength: 1, maxLength: 80 },
   phone: { label: "Phone", autocomplete: "tel", type: "tel", minLength: 10, maxLength: 15 },
@@ -11,7 +12,7 @@ const FIELDS = {
 export const $ = (id) => document.getElementById(id);
 
 /** The shared code words its reasons for an AI to pass on. Here the reader is the buyer. */
-export const plain = (reason) => reason
+export const plain = (reason) => forPeople(reason)
   .replace(/^Nothing was ordered\. /, "")
   .replaceAll("The visitor should", "Please").replaceAll("The visitor", "You").replaceAll("the visitor's", "your").replaceAll("the visitor", "you");
 

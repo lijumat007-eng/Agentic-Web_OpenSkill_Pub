@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { build } from "../scripts/build.mjs";
 import freshFruits from "../shops/fresh-fruits/worker.js";
 import harbourFruits from "../shops/harbour-fruits/worker.js";
-import { cleanCatalog, matches, pickItems, priceBasket } from "../site/lifecycle/rules.js";
+import { cleanCatalog, matches, moreForLess, pickItems, priceBasket } from "../site/lifecycle/rules.js";
 import { checkContract } from "../site/lifecycle/validate.js";
 
 const PAGE = "https://agent.example";
@@ -59,6 +59,61 @@ test("says why a shop can't supply something, and never turns kilos into dozens"
   assert.match(why(fresh, "alphonso mango", 1, "kg"), /out of season/);
   assert.match(why(fresh, "apples", 200, "kg"), /at most 10 kg/);
   for (const unit of [undefined, "constructor", "box"]) assert.equal(pickItems([{ id: "apple", quantity: 1, unit }], fresh.catalog).ok, false, String(unit));
+});
+
+const more = ({ contract, catalog }, items, delivery = contract.delivery) => moreForLess(items, catalog, delivery, "682001");
+
+test("more for less: half a kilo more brings the bulk price and free delivery", () => {
+  assert.deepEqual(more(fresh, [{ id: "apple-shimla", quantity: 4.5 }]), { id: "apple-shimla", items: [{ id: "apple-shimla", quantity: 5 }], total: 1000 });
+  assert.equal(priceBasket([{ id: "apple-shimla", quantity: 4.5 }], fresh.catalog, fresh.contract.delivery).total, 1030);
+  assert.equal(more(harbour, [{ id: "nendran", quantity: 19 }]).total, 1500);
+  // Free delivery that costs more than it saves is not a tip, and neither is an amount the shop won't sell.
+  assert.equal(more(fresh, [{ id: "apple-shimla", quantity: 2 }, { id: "banana-nendran", quantity: 1 }]), null);
+  assert.equal(more(fresh, [{ id: "apple-shimla", quantity: 4.5 }], { ...fresh.contract.delivery, max_order: 995 }), null);
+  assert.equal(more(fresh, [{ id: "apple-shimla", quantity: 11 }]), null);
+  assert.equal(more(fresh, [{ id: "alphonso", quantity: 1 }]), null);
+  // Without any delivery rules, 5 kg at the bulk price is ₹1,000 against ₹990: no tip.
+  assert.equal(moreForLess([{ id: "apple-shimla", quantity: 4.5 }], fresh.catalog), null);
+});
+
+test("more for less needs a lower total, and counts a bulk price together with free delivery", () => {
+  const shop = (item, delivery) => ({ contract: { delivery }, catalog: { items: [{ id: "a", name: "A", unit: "kg", step: 1, available: true, ...item }] } });
+  // 9 kg + ₹10 delivery and 10 kg delivered free both cost ₹100: more fruit, but no saving.
+  assert.equal(more(shop({ price: 10 }, { fee: 10, free_over: 100 }), [{ id: "a", quantity: 9 }]), null);
+  // The bulk price starts at 5 kg and is free from 12 kg (₹96), which the usual price would put at 10.
+  assert.deepEqual(more(shop({ price: 10, tiers: [{ min_quantity: 5, price: 8 }] }, { fee: 30, free_over: 96 }), [{ id: "a", quantity: 10 }]), { id: "a", items: [{ id: "a", quantity: 12 }], total: 96 });
+});
+
+test("more for less finds exactly what trying every larger amount finds", () => {
+  let found = 0;
+  let tried = 0;
+  let seed = 7;
+  const random = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n); };
+  const madeUp = Array.from({ length: 30 }, () => ({
+    contract: { delivery: { fee: 10 * random(12), free_over: 100 + 50 * random(20) } },
+    catalog: { items: ["a", "b", "c"].map((id) => { const price = 20 + 5 * random(40); const first = 2 + random(6); return { id, name: id, unit: "kg", step: [0.5, 1][random(2)], price, available: true, tiers: [{ min_quantity: first, price: price - random(10) }, { min_quantity: first + 1 + random(6), price: price - 10 - random(10) }] }; }) },
+  }));
+  for (const { contract: { delivery }, catalog } of [fresh, harbour, ...madeUp]) {
+    const goods = catalog.items.filter((i) => i.available);
+    for (let n = 0; n < (madeUp[0].catalog.items.length === goods.length ? 40 : 600); n++) {
+      const items = [...new Set([random(goods.length), random(goods.length), random(goods.length)])].slice(0, 1 + random(3)).map((k) => ({ id: goods[k].id, quantity: goods[k].step * (1 + random(24)) }));
+      const now = priceBasket(items, catalog, delivery, "682001");
+      if (!now.ok) { assert.equal(moreForLess(items, catalog, delivery, "682001"), null); continue; }
+      tried++;
+      let best = now.total;
+      for (const { id, quantity } of items) {
+        const { step } = goods.find((g) => g.id === id);
+        for (let k = 1; k <= 120; k++) {
+          const larger = priceBasket(items.map((i) => (i.id === id ? { id, quantity: quantity + k * step } : i)), catalog, delivery, "682001");
+          if (larger.ok) best = Math.min(best, larger.total);
+        }
+      }
+      const tip = moreForLess(items, catalog, delivery, "682001");
+      assert.equal(tip ? tip.total : now.total, best, JSON.stringify(items));
+      if (tip) { found++; assert.ok(tip.total < now.total && tip.items.length === items.length); }
+    }
+  }
+  assert.ok(tried > 1500 && found > 100, `${tried} baskets, ${found} tips`);
 });
 
 test("two shops sharing a database never see each other's orders", async () => {

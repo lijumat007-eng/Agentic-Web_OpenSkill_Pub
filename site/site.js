@@ -2,6 +2,7 @@
 // before a shop is first contacted, the order dialog (which names the SHOP's origin), the
 // list of real orders, and the lifecycle panel. Based on the agentify-website template.
 import { patientFetch } from "./ai-limit.js";
+import { forPeople, tipText, writeBasket } from "./basket.js";
 import { MAX_ADDED, addedCookie, readAdded, typedAddress } from "./added-shops.js";
 import { DEV, Shops, events } from "./lifecycle/bind.js";
 import { ShopActions } from "./site-actions.js";
@@ -451,6 +452,7 @@ export class AssistantMount {
       shop.scope = "row";
       for (const l of offer.lines) add(shop, "small", `${l.name}: ${l.quantity} ${l.unit} × ₹${l.unit_price} = ₹${l.line_total}`);
       if (offer.cannot_be_ordered) add(shop, "small", offer.cannot_be_ordered.replace("the visitor's", "your")).className = "compare-blocked";
+      if (offer.more_for_less) add(shop, "small", tipText(offer)).className = "compare-tip";
       add(row, "td", offer.delivery_fee ? `₹${offer.delivery_fee}` : "Free");
       const total = add(row, "td", `₹${offer.total}`);
       if (offer.estimate) add(total, "small", "estimate");
@@ -461,9 +463,14 @@ export class AssistantMount {
       body.append(row);
     }
     document.querySelector("#compare table").hidden = !offers.length;
+    // The same basket on the page without AI, for when the AI is out of reach or not wanted. That
+    // page knows this site's own shops only, so the names come from one of them.
+    const listed = offers.find((o) => !Shops.directory.find((s) => s.origin === o.origin)?.added);
+    document.querySelector("#compare-finish").hidden = !listed;
+    if (listed) document.querySelector("#compare-finish a").href = `buy.html#${writeBasket(listed.lines, pincode)}`;
     const rest = document.querySelector("#compare-others");
     rest.replaceChildren();
-    for (const o of others) add(rest, "li", `${o.shop}: ${o.cannot_supply || "not used. The reasons are under “What your agent checked”."}`);
+    for (const o of others) add(rest, "li", `${o.shop}: ${o.cannot_supply ? forPeople(o.cannot_supply) : "not used. The reasons are under “What your agent checked”."}`);
   }
 
   /** List the orders shops really confirmed. The model can't write here. */

@@ -100,6 +100,34 @@ export function priceBasket(items, catalog, delivery = {}, pincode) {
   return { ok: true, lines, subtotal, delivery_fee, total: round(subtotal + delivery_fee) };
 }
 
+/**
+ * More fruit for less money: does a larger amount of one item make the whole basket cheaper,
+ * through a bulk price, free delivery or both? Asking a buyer to spend more is never a tip.
+ *
+ * :param items: [{id, quantity}] in the shop's units.
+ * :param catalog, delivery, pincode: As for priceBasket().
+ * :return: {id, items, total} for the cheapest such basket, or null.
+ */
+export function moreForLess(items, catalog, delivery = {}, pincode) {
+  const now = priceBasket(items, catalog, delivery, pincode);
+  if (!now.ok) return null;
+  let best = null;
+  for (const line of now.lines) {
+    const { price, step, tiers = [] } = catalog.items.find((c) => c.id === line.id);
+    const others = now.subtotal - line.line_total;
+    // Between these points a larger amount only ever costs more.
+    const points = [...tiers.map((t) => t.min_quantity), ...[price, ...tiers.map((t) => t.price)].map((p) => ((delivery.free_over ?? 0) - others) / p)];
+    for (const point of points) {
+      const quantity = Math.round(Math.ceil(point / step - 1e-9) * step * 1000) / 1000;
+      if (!Number.isFinite(quantity) || quantity <= line.quantity) continue;
+      const larger = items.map((i) => (i.id === line.id ? { ...i, quantity } : i));
+      const { ok, total } = priceBasket(larger, catalog, delivery, pincode);
+      if (ok && total < (best || now).total) best = { id: line.id, items: larger, total };
+    }
+  }
+  return best;
+}
+
 /** Words without their plural ending, so "mangoes" and "mango" are the same. */
 function words(text) {
   return String(text).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)

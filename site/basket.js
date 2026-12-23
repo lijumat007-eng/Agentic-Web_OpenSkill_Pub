@@ -1,5 +1,5 @@
 // A basket as plain data: the list of fruit to choose from, and a basket carried in a link.
-// Used by the page without AI (buy.js) and by the connector, which makes such links.
+// Used by both shopping pages, and by the connector, which makes such links.
 const UNITS = ["kg", "g", "dozen", "piece"];
 const MAX_ITEMS = 20;
 
@@ -32,6 +32,16 @@ export function writeBasket(items, pincode = "") {
   const parts = new URLSearchParams(items.map(({ name, quantity, unit }) => ["item", `${quantity} ${unit} ${name}`]));
   if (pincode) parts.set("pincode", pincode);
   return parts.toString();
+}
+
+/** A reason without its instruction to the AI ("Ask the visitor which amount they want"). */
+export const forPeople = (reason) => reason.replace(/[.;] ask the visitor[^.]*\./gi, ".");
+
+/** A larger amount that makes the order cheaper, in words; "" when the offer has none. */
+export function tipText({ lines, more_for_less: tip }) {
+  if (!tip) return "";
+  const asked = lines.find((l) => l.id === tip.id);
+  return `More for less: ${tip.quantity} ${tip.unit} of ${tip.name} instead of ${asked.quantity} makes it ₹${tip.total} in all, ₹${tip.saves} less.`;
 }
 
 /**

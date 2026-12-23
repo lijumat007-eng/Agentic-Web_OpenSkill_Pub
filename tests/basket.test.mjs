@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { fruitList, readBasket, writeBasket } from "../site/basket.js";
+import { forPeople, fruitList, readBasket, tipText, writeBasket } from "../site/basket.js";
 import { cleanCatalog } from "../site/lifecycle/rules.js";
 
 const catalog = async (shop) => cleanCatalog(JSON.parse(await readFile(new URL(`../shops/${shop}/catalog.json`, import.meta.url), "utf8")));
@@ -24,6 +24,18 @@ test("a basket survives the trip through a link", () => {
   const items = [{ name: "Shimla apples", quantity: 2.5, unit: "kg" }, { name: "A&B = 50% #1 നേന്ത്ര", quantity: 1, unit: "dozen" }];
   assert.deepEqual(readBasket(`#${writeBasket(items, "682001")}`), { items, pincode: "682001" });
   assert.deepEqual(readBasket(""), { items: [], pincode: "" });
+});
+
+test("a tip says what changes and what it saves", () => {
+  const lines = [{ id: "a", quantity: 4.5 }];
+  assert.equal(tipText({ lines, more_for_less: { id: "a", name: "Shimla apples", quantity: 5, unit: "kg", total: 1000, saves: 30 } }), "More for less: 5 kg of Shimla apples instead of 4.5 makes it ₹1000 in all, ₹30 less.");
+  assert.equal(tipText({ lines }), "");
+});
+
+test("what a person reads leaves out the instructions to the AI", () => {
+  assert.equal(forPeople("Shimla apples: sold in steps of 1 kg, so 4.5 kg is not possible. Ask the visitor which amount they want."), "Shimla apples: sold in steps of 1 kg, so 4.5 kg is not possible.");
+  assert.equal(forPeople("Alphonso mangoes: can't be ordered now. The shop suggests Totapuri mangoes; ask the visitor before swapping."), "Alphonso mangoes: can't be ordered now. The shop suggests Totapuri mangoes.");
+  assert.equal(forPeople("It has no papaya."), "It has no papaya.");
 });
 
 test("whatever doesn't fit in a link's basket is left out", () => {

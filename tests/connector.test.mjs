@@ -40,7 +40,11 @@ const serve = async (worker, change = (x) => x) => {
   }));
   return origin;
 };
-const FRESH = await serve(freshFruits);
+let dearer = false; // the shop then quotes 5 kg of apples without the bulk price its catalogue promises
+const FRESH = await serve(freshFruits, (text, url) => {
+  const quote = dearer && url === "/quote" ? JSON.parse(text) : {};
+  return quote.lines?.[0].quantity === 5 ? JSON.stringify({ ...quote, lines: [{ ...quote.lines[0], unit_price: 220, line_total: 1100 }], subtotal: 1100, total: 1100 }) : text;
+});
 const HARBOUR = await serve(harbourFruits);
 const SHADY = await serve(shady);
 const DOUBTFUL = await serve(freshFruits, (text, url) => (url === "/.well-known/openskill-shop.json" ? text.replace('"demo":true', '"demo":false').replace(/"callers":\[[^\]]*\]/, '"callers":["*"]') : text));
@@ -92,6 +96,20 @@ test("malformed protocol messages get the errors the standard asks for", async (
   assert.deepEqual(await code(send("/mcp", [])), [400, -32600]);
   assert.equal((await fetch(`${connector}/mcp`)).status, 405);
   assert.equal((await modern("tools/call", { name: "find_shops", arguments: {} }, { "Mcp-Name": `=?base64?${Buffer.from("find_shops").toString("base64")}?=` })).status, 200);
+});
+
+test("a larger amount that costs less is passed on, once the shop's own quote agrees", async () => {
+  const from = asked.length;
+  const { offers, note } = await call("compare_prices", { items: [{ name: "Shimla apples", quantity: 4.5, unit: "kg" }], pincode: "682001" });
+  assert.deepEqual(offers.map((o) => [o.shop, o.total, o.more_for_less]), [["Fresh Fruits Kochi", 1030, { id: "apple-shimla", name: "Shimla apples", quantity: 5, unit: "kg", total: 1000, saves: 30 }]]);
+  assert.match(note, /only if they say so/);
+  assert.equal(asked.slice(from).filter((a) => a.origin === FRESH && a.path === "/quote" && a.method === "POST").length, 2);
+  dearer = true;
+  const unsure = await call("compare_prices", { items: [{ name: "Shimla apples", quantity: 4.5, unit: "kg" }], pincode: "682001" });
+  dearer = false;
+  assert.deepEqual(unsure.offers.map((o) => [o.total, o.more_for_less]), [[1030, undefined]], "the shop's quote doesn't bear it out");
+  const usual = await call("compare_prices", { items: BASKET, pincode: "682001" });
+  assert.ok(!usual.offers.some((o) => o.more_for_less) && !usual.note.includes("more_for_less"));
 });
 
 test("compares the shops, and leaves out the bad and the doubtful one with the reasons", async () => {
