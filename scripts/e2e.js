@@ -181,7 +181,7 @@ export const reachable = async () => Promise.all([8094, 8095, 8096, 8099].map((p
 
 // With Nila Fruits added and already checked, on a page where nothing else was contacted yet.
 const ADDED = [
-  ["compare", {}, (r) => r.cards.length === 2 && r.cards[0].includes("4 shops") && !r.cards[0].split("\n")[1].includes("8094") && r.cards[0].includes("Also used: Nila Fruits") && totals() === "Nila Fruits (localhost:8094) ₹502 lowest, Fresh Fruits Kochi ₹550, Corner Cart ₹550, Harbour Fruits Kochi ₹565"],
+  ["compare", {}, (r) => r.cards.length === 2 && r.cards[0].includes("4 shops") && !r.cards[0].split("Also used")[0].includes("8094") && r.cards[0].includes("Also used: Nila Fruits") && totals() === "Nila Fruits (localhost:8094) ₹502 lowest, Fresh Fruits Kochi ₹550, Corner Cart ₹550, Harbour Fruits Kochi ₹565"],
   ["nila-order", { message: "Order 2 kg Shimla apples and 1 dozen Nendran bananas from Nila Fruits." }, (r, s, n, o) => !r.cards.length && r.dialogs.length === 1 && r.dialogs[0].details.includes("http://localhost:8094") && r.dialogs[0].details.includes("₹502 (the shop's own quote)") && s.orders.length === o + 1 && /^NFK-/.test(s.orders.at(-1).order_id) && r.orders.includes(s.orders.at(-1).order_id) && !r.warnings.length],
 ];
 export const runAdded = () => runAll(ADDED);

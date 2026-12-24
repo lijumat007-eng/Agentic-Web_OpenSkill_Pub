@@ -11,18 +11,20 @@
     <link rel="stylesheet" href="assistant.css">
     <script type="module" src="site.js"></script>
     <style>
-      body { margin: 0 auto; max-width: 1100px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; }
+      body { background: #f7f8f5; color: #1b1f1d; margin: 0 auto; max-width: 1180px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; }
+      a { color: inherit; }
       .order-warning { align-self: flex-start; border: 2px solid #b3261e; border-radius: 8px; color: #b3261e; padding: 8px 12px; }
       header h1 { margin: 0; }
       .lead { font-size: 1.2em; margin: 4px 0 20px; }
       .ways { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .ways a { border: 1px solid #8c959f; border-radius: 12px; color: #1f2328; padding: 14px 16px; text-decoration: none; }
-      .ways a:hover, .ways a:focus-visible { background: #e8f5e9; border-color: #2e7d32; }
-      .ways strong { color: #2e7d32; display: block; font-size: 1.05em; }
+      .ways a { background: #fff; border: 1px solid #1b1f1d; border-radius: 4px; padding: 14px 16px; text-decoration: none; }
+      .ways a:hover, .ways a:focus-visible { background: #1b1f1d; color: #fff; }
+      .ways a:is(:hover, :focus-visible) span { color: #dfe3dc; }
+      .ways strong { display: block; font-size: 1.05em; }
       .ways span { color: #59636e; }
       /* For another reader than the rest of the page, so it stands apart. */
-      .owners { background: #f6f8fa; border-left: 4px solid #8c959f; margin: 20px 0 0; padding: 10px 16px; }
-      .owners a { color: #2e7d32; font-weight: 700; }
+      .owners { border-bottom: 1px dashed #7b837d; border-top: 1px dashed #7b837d; margin: 20px 0 0; padding: 10px 0; }
+      .owners a { font-weight: 700; }
       .steps { columns: 2; column-gap: 40px; margin: 20px 0; padding-left: 1.4em; }
       .steps li { break-inside: avoid; margin-bottom: 6px; }
       @media (max-width: 700px) { .ways { grid-template-columns: 1fr; } .steps { columns: 1; } }
@@ -38,36 +40,41 @@
       #add-controls { margin-top: 12px; }
       #known-shops { list-style: none; padding: 0; }
       #known-shops li { border-left: 3px solid #8c959f; margin: 12px 0; overflow-wrap: anywhere; padding-left: 10px; }
-      #known-shops li[data-state="ready"] { border-color: #2e7d32; }
+      #known-shops li[data-state="ready"] { border-color: #1e6b2a; }
       #known-shops li[data-state="refused"] { border-color: #b3261e; }
       #known-shops a, #known-shops span { display: block; }
       #known-shops span { color: #59636e; }
       #known-shops p { margin: 4px 0 8px; }
-      #known-shops button { background: #fff; border: 1px solid #8c959f; border-radius: 8px; color: #1f2328; cursor: pointer; font: inherit; margin-right: 8px; padding: 4px 12px; }
-      #limit-controls button, #add-controls button { background: #2e7d32; border: 1px solid #2e7d32; border-radius: 8px; color: #fff; cursor: pointer; font: inherit; padding: 8px 14px; }
-      #limit-controls #limit-remove { background: #fff; color: #1f2328; border-color: #8c959f; }
+      #known-shops button { background: #fff; border: 1px solid #1b1f1d; border-radius: 4px; color: #1b1f1d; cursor: pointer; font: inherit; margin-right: 8px; padding: 4px 12px; }
+      #limit-controls button, #add-controls button { background: #1b1f1d; border: 1px solid #1b1f1d; border-radius: 4px; color: #fff; cursor: pointer; font: inherit; padding: 8px 14px; }
+      #limit-controls #limit-remove { background: #fff; color: #1b1f1d; }
       #limit-note:empty, #add-note:empty { display: none; }
       #limit-note, #add-note { color: #b3261e; }
+      /* The shops' own answer, on the same torn paper as the agent's question. */
+      #compare { background: #fff; margin: 24px 0 32px; padding: 0 16px 12px; position: relative; }
+      #compare::after { background: conic-gradient(from -45deg at bottom, #0000, #fff 1deg 89deg, #0000 90deg) 0 0 / 14px 100%; content: ""; height: 7px; left: 0; position: absolute; right: 0; top: 100%; }
+      #compare h2 { background: #1b1f1d; color: #fff; font-size: 1.1em; margin: 0 -16px; padding: 8px 16px; }
+      #compare table { font-variant-numeric: tabular-nums; }
       #compare tbody th { overflow-wrap: anywhere; }
       #compare table { border-collapse: collapse; width: 100%; }
-      #compare th, #compare td { border-bottom: 1px solid #d0d7de; padding: 8px 6px; text-align: left; vertical-align: top; }
+      #compare th, #compare td { border-bottom: 1px dashed #c3c8c0; padding: 8px 6px; text-align: left; vertical-align: top; }
       #compare td, #compare thead th:not(:first-child) { text-align: right; }
       #compare small { display: block; font-weight: 400; color: #59636e; }
-      #compare .compare-best { background: #e8f5e9; }
+      #compare .compare-best { background: #e6f0e3; }
       #compare .compare-best td:last-child { font-weight: 700; }
       #compare small.compare-blocked { color: #b3261e; }
-      #compare small.compare-tip { color: #1f2328; border-left: 4px solid #b26a00; padding-left: 8px; margin-top: 4px; }
+      #compare small.compare-tip { color: #1b1f1d; border-left: 4px solid #b26a00; padding-left: 8px; margin-top: 4px; }
       #compare-others { padding-left: 1.2em; }
-      #compare-others .compare-refused { border: 2px solid #b3261e; border-radius: 8px; color: #b3261e; list-style: none; margin: 10px 0 10px -1.2em; padding: 8px 12px; }
+      #compare-others .compare-refused { border: 2px solid #b3261e; border-radius: 4px; color: #b3261e; list-style: none; margin: 10px 0 10px -1.2em; padding: 8px 12px; }
       /* Only where the table is below the chat instead of next to it. */
-      #see-prices { background: #e8f5e9; border-top: 1px solid #d0d7de; color: #2e7d32; display: none; font-weight: 600; padding: 10px 14px; }
+      #see-prices { background: #fff; border-top: 1px solid #1b1f1d; display: none; font-weight: 600; padding: 10px 14px; }
       .back { display: none; }
       @media (max-width: 800px) { #see-prices, .back { display: block; } }
-      #orders-clear { background: #fff; border: 1px solid #8c959f; border-radius: 8px; color: #1f2328; cursor: pointer; font: inherit; padding: 4px 12px; }
+      #orders-clear { background: #fff; border: 1px solid #1b1f1d; border-radius: 4px; color: #1b1f1d; cursor: pointer; font: inherit; padding: 4px 12px; }
       #lifecycle-shops ol { padding-left: 1.2em; margin: 4px 0 12px; }
       #lifecycle-shops [data-state="failed"], #lifecycle-shops [data-state="missed"] { color: #b3261e; }
       #lifecycle-shops ul { list-style: none; padding-left: 0.6em; margin: 4px 0; font-size: 0.9em; }
-      #lifecycle-shops [data-verdict] { color: #1f2328; }
+      #lifecycle-shops [data-verdict] { color: #1b1f1d; }
       #lifecycle-shops [data-verdict="DENY"] { color: #b3261e; font-weight: 600; }
       #lifecycle-shops [data-verdict="REVIEW"] { color: #7a4b00; font-weight: 600; }
       #lifecycle-shops [data-state="running"] { font-style: italic; }

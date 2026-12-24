@@ -93,6 +93,7 @@ export class AssistantMount {
     const answer = await AssistantMount.consent({
       peerLabel: entries.length === 1 ? entries[0].name : `${entries.length} shops (${names(entries)})`,
       peerOrigin: entries.map((e) => e.origin).join(", "),
+      shops: entries.map(({ name, origin }) => ({ name, origin })),
       requestText: `Read ${entries.length === 1 ? "its contract and catalogue, and ask it" : "their contracts and catalogues, and ask them"} for prices. Only items and a pincode are sent before you approve an order.${also}${advice ? ` If a shop has its own adviser, it runs in this page, on your AI, and gets only these words: ‘${advice}’` : ""}`,
     });
     return answer === "allow" || answer === "always";
@@ -112,19 +113,36 @@ export class AssistantMount {
     const answer = AssistantMount.defaultConsent(info);
     const cards = document.querySelectorAll("#ns-msgs .ns-consent");
     const card = cards[cards.length - 1];
-    // The runtime cuts this text at 140 characters, which would hide reasons to say no.
-    const text = card?.querySelector(".ns-consent-req");
-    if (text) text.textContent = `“${info.requestText}”`;
-    const title = card?.querySelector(".ns-consent-title");
-    if (title) {
-      card.setAttribute("role", "group");
-      card.setAttribute("aria-label", title.textContent);
-      title.tabIndex = -1;
-      title.focus();
-    }
+    if (card) AssistantMount.writeSlip(card, info);
     const decision = await answer;
+    if (card) {
+      card.dataset.answer = decision === "decline" ? "no" : "yes";
+      const done = card.querySelector(".ns-consent-done");
+      if (done) done.textContent = decision === "decline" ? "✕ You said no" : "✓ You allowed it";
+    }
     AssistantMount.keepFocusInChat();
     return decision;
+  }
+
+  /**
+   * Put our own words on the runtime's consent card: who would be contacted, line by line, and
+   * what for. The runtime cuts the reason at 140 characters, which would hide reasons to say no.
+   */
+  static writeSlip(card, { peerLabel, peerOrigin, requestText = "", shops, est }) {
+    const make = (tag, ...content) => { const el = document.createElement(tag); el.append(...content); return el; };
+    const title = card.querySelector(".ns-consent-title");
+    title.textContent = `Contact ${shops?.length > 1 ? `${shops.length} shops` : peerLabel}?`;
+    const list = make("ul", ...(shops?.length > 1 ? shops.map((s) => make("li", make("strong", s.name), " ", make("span", s.origin))) : [make("li", peerOrigin)]));
+    card.querySelector(".ns-consent-sub").replaceChildren(list);
+    // Words that would be sent to a shop's own adviser stand apart from ours.
+    const [, ours, sent] = requestText.match(/^(.*only these words: )(‘.*’)$/s) || [null, requestText, ""];
+    card.querySelector(".ns-consent-req")?.replaceChildren(ours, ...(sent ? [make("q", sent)] : []), ...(est?.totalTokens ? [make("small", ` About ${Number(est.totalTokens).toLocaleString("en-IN")} tokens of your AI plan.`)] : []));
+    card.setAttribute("role", "group");
+    card.setAttribute("aria-label", `Your agent asks first. ${title.textContent}`);
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+    // The runtime scrolled to the end before the card had these words. Its buttons must be in view.
+    card.parentElement.scrollTop = card.parentElement.scrollHeight;
   }
 
   /**
@@ -617,7 +635,13 @@ export class AssistantMount {
   /** When a reply is complete, mark order numbers no shop gave this page. */
   static watchReplies() {
     const bar = document.querySelector(".ns-inputbar");
+    const input = bar.querySelector("input");
+    // The runtime writes its own words here at the start and end of each turn.
+    const hint = () => { input.placeholder = bar.dataset.turnActive === "true" ? "Add to your request" : "Which fruit, and how much?"; };
+    hint();
+    document.querySelector(".ns-agents h3").textContent = "Working for you:";
     new MutationObserver(() => {
+      hint();
       if (bar.dataset.turnActive === "true") return;
       const last = AssistantMount.currentMessage();
       if (last !== document.body && !last.nextElementSibling) {

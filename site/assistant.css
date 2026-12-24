@@ -8,21 +8,23 @@
    --ns-accent also underlines the chat header. */
 #agent-app {
   --ns-font: system-ui, sans-serif;
-  --ns-bg: #ffffff;
-  --ns-fg: #1f2328;
-  --ns-primary: #2563eb;
-  --ns-accent: #2563eb;
-  --ns-border: #d0d7de;
+  --ns-bg: #eceee9;
+  --ns-fg: #1b1f1d;
+  --ns-primary: #1b1f1d;
+  --ns-accent: #1b1f1d;
+  --ns-border: #c3c8c0;
   --ns-panelbg: #ffffff;
-  --ns-msgbg: #f6f8fa;
-  --ns-muted: #59636e;
+  --ns-msgbg: transparent;
+  --ns-muted: #535a55;
+  --ns-user-bg: #ffffff;
+  --ns-user-fg: #1b1f1d;
 }
 
 .assistant-panels {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
-  gap: 16px;
-  margin-top: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
 }
 
 /* Set the height once the runtime has mounted the chat, so a failed load leaves no
@@ -31,8 +33,7 @@
 /* Before a key is set, the settings below the chat matter more than an empty chat.
    480px is the least the runtime's chat fits in. */
 #assistant.needs-key #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 480px; }
-/* The runtime gives the chat no background of its own. Keep --ns-msgbg different from
-   --ns-bg, or bot replies lose their bubble. */
+/* The runtime gives the chat no background of its own. */
 #agent-app .ns-chat { background: var(--ns-bg); }
 
 /* Site-wide form rules often stretch the runtime's own controls. Undo them here. */
@@ -61,9 +62,52 @@
 #agent-app .ns-devtoggle:not(.on):hover,
 #agent-app .ns-modal-close:hover { background: transparent; }
 #agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
-/* The runtime's message rule hides the partner consent card's own background, and its
-   Decline label then has too little contrast. */
-#agent-app .ns-consent { background: #fffbeb; }
+/* OpenSkill's own look: paper and ink. The runtime draws the same chat on every site that uses
+   it, so all of this is ours: the talk is plain text with a name above it, and whatever needs
+   the visitor's OK is a slip of paper with a torn edge. Green only ever means "passed" and red
+   only "refused", so neither is used for buttons. */
+#agent-app .ns-chat { border: 1px solid var(--ns-fg); border-radius: 4px; }
+#agent-app .ns-msgs { gap: 18px; padding: 18px; }
+#agent-app .ns-msg { border-radius: 2px; }
+#agent-app .ns-msg.user { border: 1px solid var(--ns-fg); padding: 10px 14px; }
+#agent-app .ns-msg.bot:not(.ns-consent) { align-self: stretch; border-left: 3px solid var(--ns-fg); max-width: 100%; padding: 0 0 0 14px; }
+#agent-app .ns-msg.user::before,
+#agent-app .ns-msg.bot:not(.ns-consent, .ns-turn-status)::before { color: var(--ns-muted); content: "Your agent"; display: block; font-size: 13px; font-weight: 700; }
+#agent-app .ns-msg.user::before { content: "You"; }
+#agent-app .ns-msg table { background: #fff; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#agent-app .ns-msg :is(th, td) { border: 0; border-bottom: 1px solid var(--ns-border); padding: 8px 12px 8px 8px; }
+#agent-app .ns-msg thead th { background: none; border-bottom: 2px solid var(--ns-fg); }
+
+#agent-app .ns-consent { align-self: stretch; background: #fff; border: 0; border-radius: 0; margin-bottom: 8px; max-width: 100%; padding: 0 18px 16px; position: relative; white-space: normal; }
+#agent-app .ns-consent::before { background: var(--ns-fg); color: #fff; content: "Your agent asks first"; display: block; font-size: 14px; font-weight: 700; margin: 0 -18px 14px; padding: 7px 18px; }
+#agent-app .ns-consent::after { background: conic-gradient(from -45deg at bottom, #0000, #fff 1deg 89deg, #0000 90deg) 0 0 / 14px 100%; content: ""; height: 7px; left: 0; position: absolute; right: 0; top: 100%; }
+#agent-app .ns-consent-title { font-size: 19px; font-weight: 700; line-height: 1.3; margin: 0 0 8px; }
+#agent-app .ns-consent-title:focus { outline: 0; }
+#agent-app .ns-consent-title:focus-visible { outline: 2px solid var(--ns-fg); outline-offset: 4px; }
+#agent-app .ns-consent-sub { color: var(--ns-muted); font: inherit; font-size: 14px; margin: 0 0 10px; }
+#agent-app .ns-consent-sub ul { list-style: none; margin: 0; padding: 0; }
+#agent-app .ns-consent-sub li { border-top: 1px dashed var(--ns-border); display: flex; flex-wrap: wrap; gap: 0 12px; justify-content: space-between; overflow-wrap: anywhere; padding: 6px 0; }
+#agent-app .ns-consent-sub li:last-child { border-bottom: 1px dashed var(--ns-border); }
+#agent-app .ns-consent-sub strong { color: var(--ns-fg); }
+#agent-app .ns-consent-req { color: var(--ns-fg); font-size: 15px; font-style: normal; margin: 0 0 14px; }
+#agent-app .ns-consent-req q { border-left: 3px solid var(--ns-fg); display: block; font-weight: 600; margin-top: 8px; padding-left: 12px; quotes: none; }
+#agent-app .ns-consent-actions button { border: 1px solid var(--ns-fg); border-radius: 4px; font-size: 15px; min-height: 40px; padding: 6px 18px; }
+#agent-app .ns-consent-actions button:not([data-d="allow"]) { background: #fff; color: var(--ns-fg); }
+/* The answer, stamped on the slip. */
+#agent-app .ns-consent-done { border: 2px solid currentColor; border-radius: 4px; color: #1e6b2a; display: inline-block; font-size: 15px; padding: 3px 12px; transform: rotate(-2deg); }
+#agent-app .ns-consent[data-answer="no"] .ns-consent-done { color: #b3261e; }
+
+/* Who is working, in one line above the chat, so the chat gets the full width. */
+#agent-app .ns-agents { align-items: center; background: none; border: 0; flex-direction: row; flex-wrap: wrap; gap: 6px 16px; overflow: visible; padding: 0; }
+#agent-app .ns-agents h3 { color: var(--ns-fg); font-size: 14px; letter-spacing: 0; text-transform: none; }
+#agent-app #ns-anodes { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+#agent-app .ns-anode { background: #fff; border-radius: 4px; box-shadow: none; gap: 8px; margin: 0; padding: 4px 10px; }
+#agent-app .ns-anode .ns-arole { display: none; }
+#agent-app [data-ns-slot="agents"]:not([data-dev]) { order: -1; }
+
+#agent-app .ns-inputbar { background: #fff; border-top: 1px solid var(--ns-fg); padding: 12px; }
+#agent-app .ns-inputbar input { border: 1px solid #7b837d; border-radius: 4px; box-sizing: border-box; font-size: 16px; padding: 8px 12px; }
+#agent-app .ns-inputbar button { border-radius: 4px; }
 /* While a consent card waits, the status line above it already says "Contacting", though
    nothing has been sent. Hide it until the visitor answers. */
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
@@ -72,7 +116,7 @@
 #agent-app .ns-msg { overflow-wrap: break-word; }
 /* On a phone the consent card is too narrow for its three buttons in one row, and
    "Always allow" breaks onto two lines. Keep each label whole and wrap the row. */
-#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-consent-actions { flex-wrap: wrap; gap: 8px; }
 #agent-app .ns-consent-actions button { white-space: nowrap; }
 
 /* site.js and the runtime add their confirmation dialogs to <body>, outside #agent-app.
@@ -82,7 +126,8 @@ body > dialog h2 { margin: 0 0 12px; font: 700 1.25em system-ui, sans-serif; }
 body > dialog button { margin-right: 8px; }
 /* site.js's dialog: the details in two columns, and a plain decline button, so the two
    choices do not look the same. */
-.assistant-review { max-width: 640px; width: 85%; max-height: 85vh; overflow: auto; border: 1px solid #888; border-radius: 12px; padding: 24px; font: 16px system-ui, sans-serif; }
+.assistant-review { max-width: 640px; width: 85%; max-height: 85vh; overflow: auto; border: 1px solid #1b1f1d; border-radius: 4px; padding: 24px; font: 16px system-ui, sans-serif; }
+.assistant-review h2 { background: #1b1f1d; color: #fff; margin: -24px -24px 16px; padding: 14px 24px; }
 .assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 4px 16px; margin: 12px 0; }
 .assistant-review dt { font-weight: 600; }
 .assistant-review dd { margin: 0; overflow-wrap: anywhere; }
@@ -91,7 +136,7 @@ body > dialog button { margin-right: 8px; }
 .assistant-review .order-fields { border-top: 1px solid #d0d7de; margin-top: 16px; }
 .assistant-review h3 { font-size: 1.05em; margin: 16px 0 4px; }
 .assistant-review label { display: block; font-weight: 600; margin: 12px 0 4px; }
-.assistant-review input { border: 1px solid #8c959f; border-radius: 8px; box-sizing: border-box; font: inherit; padding: 8px 10px; width: 100%; }
+.assistant-review input { border: 1px solid #7b837d; border-radius: 4px; box-sizing: border-box; font: inherit; padding: 8px 10px; width: 100%; }
 .assistant-review input[readonly] { background: #f6f8fa; }
 /* With room, each label sits beside its field, so the send button is seen without scrolling. */
 @media (min-width: 761px) {
@@ -100,20 +145,23 @@ body > dialog button { margin-right: 8px; }
   .assistant-review .order-fields > h3 { margin-top: 12px; }
   .assistant-review .order-fields > label { margin: 0; }
 }
-.assistant-review > button { background: #2e7d32; border: 1px solid #2e7d32; border-radius: 8px; color: #fff; cursor: pointer; font: inherit; font-weight: 600; margin-top: 12px; min-height: 44px; padding: 8px 16px; }
+.assistant-review > button { background: #1b1f1d; border: 1px solid #1b1f1d; border-radius: 4px; color: #fff; cursor: pointer; font: inherit; font-weight: 600; margin-top: 12px; min-height: 44px; padding: 8px 16px; }
 .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
 
 @media (max-width: 760px) {
-  .assistant-panels { grid-template-columns: 1fr; }
   #agent-app.ns-composed-app [data-ns-slot="chat"] { height: max(480px, 78vh); }
   /* Phones zoom in on a field with smaller text, and small buttons are hard to hit. */
   #agent-app :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { font-size: 16px; min-height: 40px; }
   #agent-app :is(button, summary) { min-height: 40px; }
   #agent-app summary { align-content: center; }
+  #agent-app .ns-action-status { padding-block: 2px; }
+  #agent-app .ns-msgs { padding: 14px 10px; }
+  #agent-app .ns-consent-sub { font-size: 13px; }
+  #agent-app .ns-consent-actions button { padding: 6px 13px; }
   /* On a phone, each detail goes under its label, so an email is not split. */
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
 }
 /* Shown while the page waits for the AI provider's per-minute limit. */
-#ai-wait { border-top: 1px solid var(--ns-border, #d0d7de); background: #fff8e1; color: #1f2328; padding: 10px 14px; font-size: 14px; }
+#ai-wait { border-top: 1px solid var(--ns-border, #d0d7de); background: #fff; color: #1b1f1d; padding: 10px 14px; font-size: 14px; }
 #ai-wait span { font-weight: 600; white-space: nowrap; }

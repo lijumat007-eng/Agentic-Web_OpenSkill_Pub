@@ -1,28 +1,28 @@
 /* The approval page, the page without AI and the page that makes a contract. */
-body { color: #1f2328; font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 560px; padding: 24px 16px; }
+body { background: #f7f8f5; color: #1b1f1d; font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 560px; padding: 24px 16px; }
 .home { font-weight: 700; margin: 0; }
-.home a { color: #2e7d32; }
+.home a { color: #1b1f1d; }
 h1 { margin-top: 12px; }
 /* The shop owner's side, set apart from the buyer's pages. */
-.owner-bar { background: #f6f8fa; border-left: 4px solid #2e7d32; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; margin-bottom: 24px; padding: 10px 16px; }
+.owner-bar { background: #eceee9; border-left: 4px solid #1b1f1d; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; margin-bottom: 24px; padding: 10px 16px; }
 .owner-bar p { margin: 0; }
 table { border-collapse: collapse; margin: 16px 0; width: 100%; }
 th, td { border-bottom: 1px solid #d0d7de; padding: 8px 6px; text-align: left; vertical-align: top; }
 td:last-child { text-align: right; white-space: nowrap; }
 tfoot tr:last-child > * { border-bottom: 0; font-size: 1.15em; font-weight: 700; }
-small, .quiet { color: #59636e; }
+small, .quiet { color: #535a55; }
 small { display: block; font-weight: 400; }
 label { display: block; margin: 12px 0 4px; }
-input { border: 1px solid #8c959f; border-radius: 8px; box-sizing: border-box; font: inherit; padding: 8px 10px; width: 100%; }
-input[readonly] { background: #f6f8fa; }
+input { background: #fff; border: 1px solid #7b837d; border-radius: 4px; box-sizing: border-box; font: inherit; padding: 8px 10px; width: 100%; }
+input[readonly] { background: #eceee9; }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
-button { background: #2e7d32; border: 1px solid #2e7d32; border-radius: 8px; color: #fff; cursor: pointer; font: inherit; padding: 10px 16px; }
-button#decline, button.second { background: #fff; border-color: #8c959f; color: #1f2328; }
+button { background: #1b1f1d; border: 1px solid #1b1f1d; border-radius: 4px; color: #fff; cursor: pointer; font: inherit; padding: 10px 16px; }
+button#decline, button.second { background: #fff; border-color: #7b837d; color: #1b1f1d; }
 button:disabled { cursor: default; opacity: .6; }
 /* Stays in view, because the buttons that change it are further down. */
-#status { background: #f6f8fa; border-left: 4px solid #8c959f; padding: 8px 12px; position: sticky; top: 0; z-index: 1; }
+#status { background: #eceee9; border-left: 4px solid #7b837d; padding: 8px 12px; position: sticky; top: 0; z-index: 1; }
 h2 { scroll-margin-top: 6em; }
-#status[data-kind="good"] { background: #e8f5e9; border-color: #2e7d32; }
+#status[data-kind="good"] { background: #e6f0e3; border-color: #1e6b2a; }
 #status[data-kind="bad"] { border-color: #b3261e; color: #b3261e; }
 #origin, li { overflow-wrap: anywhere; }
 fieldset { border: 0; margin: 0; min-width: 0; padding: 0; }
@@ -33,8 +33,8 @@ fieldset { border: 0; margin: 0; min-width: 0; padding: 0; }
 #pincode { width: 8em; }
 .plain { list-style: none; padding: 0; }
 #shops li { margin: 8px 0; }
-#offer-list li { border: 1px solid #d0d7de; border-radius: 8px; margin: 12px 0; padding: 4px 16px 16px; }
-#offer-list li.best { background: #e8f5e9; border-color: #2e7d32; }
+#offer-list li { background: #fff; border: 1px solid #1b1f1d; border-radius: 4px; margin: 12px 0; padding: 4px 16px 16px; }
+#offer-list li.best { background: #e6f0e3; border-color: #1e6b2a; }
 #offer-list p { margin: 8px 0; }
 .blocked { color: #b3261e; }
 li.blocked { border: 2px solid #b3261e; border-radius: 10px; list-style: none; margin: 10px 0; padding: 10px 14px; }
@@ -46,7 +46,7 @@ body.wide { max-width: 1080px; }
 .sides { display: grid; gap: 8px 48px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 860px) { .sides { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .sides > * { min-width: 0; }
-select { background: #fff; border: 1px solid #8c959f; border-radius: 8px; box-sizing: border-box; font: inherit; padding: 8px 10px; width: 100%; }
+select { background: #fff; border: 1px solid #7b837d; border-radius: 4px; box-sizing: border-box; font: inherit; padding: 8px 10px; width: 100%; }
 .wide input:invalid { border-color: #b3261e; outline: 1px solid #b3261e; }
 button.small { padding: 4px 12px; }
 .note { margin: 4px 0 0; }
@@ -55,8 +55,8 @@ button.small { padding: 4px 12px; }
 .product > :first-child { grid-column: 1 / -1; }
 .product label { font-size: .9em; }
 .product .remove { grid-column: 1 / -1; justify-self: start; margin-top: 12px; }
-#answer { background: #f6f8fa; border-left: 4px solid #8c959f; font-weight: 600; margin: 0; padding: 12px; }
-#answer[data-kind="good"] { background: #e8f5e9; border-color: #2e7d32; }
+#answer { background: #eceee9; border-left: 4px solid #7b837d; font-weight: 600; margin: 0; padding: 12px; }
+#answer[data-kind="good"] { background: #e6f0e3; border-color: #1e6b2a; }
 #answer[data-kind="bad"] { background: #fdf0ef; border-color: #b3261e; color: #b3261e; }
 #reasons li { border-left: 4px solid #b3261e; margin: 12px 0; padding-left: 12px; }
 #reasons p { margin: 4px 0; }
@@ -69,8 +69,8 @@ summary { cursor: pointer; }
 #seen dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 #files details { border-bottom: 1px solid #d0d7de; padding: 10px 0; }
 #files summary { overflow-wrap: anywhere; }
-pre { background: #f6f8fa; border-radius: 8px; font-size: 13px; max-height: 420px; overflow: auto; padding: 12px; }
+pre { background: #eceee9; border-radius: 4px; font-size: 13px; max-height: 420px; overflow: auto; padding: 12px; }
 pre ins { background: #ffd8d3; text-decoration: none; }
-pre del { background: #ececec; color: #59636e; text-decoration: none; }
-code { background: #f6f8fa; border-radius: 6px; display: block; font-size: 13px; margin: 6px 0; overflow-wrap: anywhere; padding: 8px 10px; }
+pre del { background: #ececec; color: #535a55; text-decoration: none; }
+code { background: #eceee9; border-radius: 6px; display: block; font-size: 13px; margin: 6px 0; overflow-wrap: anywhere; padding: 8px 10px; }
 [hidden] { display: none !important; }

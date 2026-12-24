@@ -220,7 +220,7 @@ I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruit
 ## How to record
 
 - **Screen first, voice after.** Record the clicks in silence, scene by scene. Then record your voice while watching. It is much easier than doing both.
-- **Wait a minute between questions.** The free AI has a limit per minute. If the yellow countdown appears, let it finish and cut it out later.
+- **Wait a minute between questions.** The free AI has a limit per minute. If the countdown appears, let it finish and cut it out later.
 - Move the mouse slowly, and rest it for two seconds on what matters.
 - Cut the waiting, but don't change an answer or a price. The end card says that waiting time is cut.
 - Add subtitles. Many people watch without sound.
