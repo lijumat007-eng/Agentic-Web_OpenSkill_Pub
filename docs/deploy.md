@@ -273,3 +273,14 @@ Before: 157 offline tests, and on the final built files 32 main browser tests, 1
 **Known limit:** the page's steps for opening a shop need this project, and its repository is private until Phase 9. Until then a visitor can make, check, break and save a contract, but not run the shop.
 
 To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00010-2pj=100 --region asia-south1 --project openskill-dev`.
+
+**Twelfth deploy, 2026-12-24** (Phase 9): `openskill-agent-00012-vkj`, with the clearer first page, the phone layout, what to do without a key, and the tab icon. Same settings as before. The shops and the connector were not redeployed.
+
+Before: 147 offline tests (10 fewer, removed with the unused Buy Together code), and on the final built files 86 browser tests and the judges' check. `runAgents` needs a freshly loaded page: after another suite its first test finds the shops already allowed and fails. Checked live, without any AI:
+
+- All 74 site files match the build; private files give 404; the judges' check passes with no FAIL or WARN. At most 1 instance.
+- At phone width no page scrolls sideways, and the chat no longer covers the panel below it.
+- The page without AI still gives ₹550 and ₹565 for the usual basket. The contract maker refuses the same four tricks and accepts the steering words, as before.
+- No errors in the logs, only our own probes. **No order was placed.** Not tried on a real phone.
+
+To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00011-vjp=100 --region asia-south1 --project openskill-dev`.
