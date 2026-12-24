@@ -59,4 +59,9 @@ This is a demo server: the contract says "demo", and it takes no payments.
 - `scripts/e2e-make.js`: 14 steps in a browser, as a person would do them.
 - Tried from start to end on 2026-12-24 with the scripted AI: the page's two files, a shop started from them, added to the assistant, found cheapest (₹488), and one approved order that reached the shop's order desk.
 
+**With a real AI (Groq, 2026-12-24, on this computer):** the same shop, added next to five others. Asked to compare 2 kg Shimla apples and 1 dozen Nendran bananas, the assistant named Periyar Fruits cheapest at ₹488. Asked to order, it filled in the approval correctly, and order PFX-828EA4TC reached the shop's desk. What it showed:
+
+- In its own words, the AI put Periyar's address next to Fresh Fruits and didn't mention that Shady Fruit was refused. The page's own table had both right, and the approval names the real address.
+- Harbour Fruits was left out, because the agent asks at most five shops at once, and the page's table didn't say so. Now it does.
+
 **Not done yet:** a real shop owner hasn't tried it, and a shop made here hasn't been put online.

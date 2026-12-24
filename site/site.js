@@ -442,7 +442,7 @@ export class AssistantMount {
   }
 
   /** The last price comparison, from the shops' own quotes. The model can't write here. */
-  static showComparison({ asked = [], pincode, offers, others, advice = false }) {
+  static showComparison({ asked = [], pincode, offers, others, advice = false, left_out = 0 }) {
     const add = (parent, tag, text) => {
       const element = document.createElement(tag);
       element.textContent = text;
@@ -479,6 +479,7 @@ export class AssistantMount {
     const rest = document.querySelector("#compare-others");
     rest.replaceChildren();
     for (const o of others) add(rest, "li", `${o.shop}: ${o.cannot_supply ? forPeople(o.cannot_supply) : "not used. The reasons are under “What your agent checked”."}`);
+    if (left_out) add(rest, "li", `${left_out} more ${left_out === 1 ? "shop was" : "shops were"} not asked. Your agent asks only a few shops at once, starting with those you added.`);
   }
 
   /** List the orders shops really confirmed. The model can't write here. */

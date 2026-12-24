@@ -164,7 +164,7 @@ export const runMade = () => runAll([
   ["made-order", { message: "Order 2 kg Shimla apples and 1 dozen Nendran bananas from Periyar Fruits." }, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes("http://localhost:8100") && r.dialogs[0].details.includes("₹488 (the shop's own quote)") && /PFX-[A-Z0-9]{8}/.test(r.orders) && s.orders.length === o && !r.warnings.length],
 ]);
 /** With Nila, a refusable shop and a copycat added, none checked: comparing fills in all three. */
-export const runThreeAdded = () => runAll([["compare", {}, (r) => r.cards.length === 1 && r.cards[0].includes("5 shops") && table().rows.length === 3 && table().others.includes("localhost:8095: not used") && totals().startsWith("Nila Fruits (localhost:8094) ₹502 lowest") && totals().includes("localhost:8096 ₹550") && ["8094 ready", "8095 refused", "8096 ready"].every((x) => row(x.slice(0, 4)).dataset.state === x.slice(5)) && document.querySelectorAll("#compare .compare-blocked").length === 1]]);
+export const runThreeAdded = () => runAll([["compare", {}, (r) => r.cards.length === 1 && r.cards[0].includes("5 shops") && table().rows.length === 3 && table().others.includes("localhost:8095: not used") && table().others.includes("2 more shops were not asked") && totals().startsWith("Nila Fruits (localhost:8094) ₹502 lowest") && totals().includes("localhost:8096 ₹550") && ["8094 ready", "8095 refused", "8096 ready"].every((x) => row(x.slice(0, 4)).dataset.state === x.slice(5)) && document.querySelectorAll("#compare .compare-blocked").length === 1]]);
 
 /** Prove the page can reach only itself and the shops in its directory. */
 export async function checkAllowlist() {

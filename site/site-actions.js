@@ -158,7 +158,7 @@ export class ShopActions {
     }));
     const offers = rows.filter((r) => r.total !== undefined).sort((a, b) => a.total - b.total);
     const result = { offers, others: rows.filter((r) => r.total === undefined) };
-    ShopActions.onCompare({ asked: args.items, pincode: args.pincode, ...result });
+    ShopActions.onCompare({ asked: args.items, pincode: args.pincode, left_out, ...result });
     return { ok: true, ...result, note: `${offers.length ? "Cheapest total first, delivery included. Say if the kinds differ, and which shops were not used and why." : "No shop can supply all of it."}${offers.some((o) => o.more_for_less) ? " more_for_less: that larger amount makes the whole order cheaper. Say so, and let the visitor choose." : ""}${left_out ? ` ${left_out} more shops were not asked.` : ""}` };
   }
 
