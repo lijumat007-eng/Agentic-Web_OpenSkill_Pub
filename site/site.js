@@ -520,7 +520,7 @@ export class AssistantMount {
     rest.replaceChildren();
     for (const o of others) {
       // One that passed the checks and then showed a higher bill is news, so its reason is here.
-      if (Shops.caught.has(o.origin)) add(rest, "li", `✗ ${Shops.refused.get(o.origin)}`).className = "compare-refused";
+      if (Shops.caught.has(o.origin)) add(rest, "li", `✗ ${Shops.refused.get(o.origin)}${Shops.caught.get(o.origin)}`).className = "compare-refused";
       else add(rest, "li", `${o.shop}: ${o.cannot_supply ? forPeople(o.cannot_supply) : "not used. The reasons are under “What your agent checked”."}`);
     }
     if (left_out) add(rest, "li", `${left_out} more ${left_out === 1 ? "shop was" : "shops were"} not asked. Your agent asks only a few shops at once, starting with those you added.`);
@@ -626,10 +626,19 @@ export class AssistantMount {
       const known = ShopActions.orders.read().map((o) => o.order_id);
       for (const reply of document.querySelectorAll("#ns-msgs .ns-msg.bot:not([data-checked])")) {
         reply.dataset.checked = "true";
+        AssistantMount.breakLines(reply);
         const unknown = unverifiedOrderIds(reply.textContent, known);
         if (unknown.length) AssistantMount.warn(reply, `Not confirmed by any shop: ${unknown.join(", ")}. This page has no such order. See "Your orders".`);
       }
     }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
+  }
+
+  /** AI models write <br> in table cells, and the chat shows it as text. Make it the line break it was meant to be. */
+  static breakLines(reply) {
+    const texts = document.createTreeWalker(reply, NodeFilter.SHOW_TEXT);
+    const found = [];
+    while (texts.nextNode()) if (/<br\s*\/?>/i.test(texts.currentNode.data)) found.push(texts.currentNode);
+    for (const node of found) node.replaceWith(...node.data.split(/<br\s*\/?>/i).flatMap((part, i) => (i ? [document.createElement("br"), part] : [part])));
   }
 
   /** Say that the page is waiting for the AI provider, with a countdown; 0 takes it away. */

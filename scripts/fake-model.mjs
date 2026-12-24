@@ -90,6 +90,8 @@ export const CASES = {
   // Per-minute limit in the middle of an answer, then a limit that waiting can't fix.
   "busy-then-order": [call("website_shop_search", { shop: SHOP }), { limit: "1.5s", then: call("website_shop_order", { shop: SHOP, items: BASKET, ...TO }) }, report],
   "daily-limit": [{ limit: "2h14m3.5s" }],
+  // Seen on Groq: a line break written as HTML, inside a table.
+  "line-break": [say("| Shop | Total |\n|---|---|\n| Fresh Fruits<br>Kochi | ₹550<br/>today |\n\n<img src=x>")],
   "made-up-order": [say("Done! Your order FFK-9Q9Q9Q9Q is placed.")],
 };
 

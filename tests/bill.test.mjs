@@ -45,7 +45,8 @@ events.addEventListener("settled", ({ detail }) => settled.push(detail));
 const ITEMS = [{ id: "apple-shimla", quantity: 2 }, { id: "banana-nendran", quantity: 1 }];
 const basket = (origin) => ({ shop: origin, items: ITEMS, pincode: "682001" });
 const WORDS = [{ id: "shimla apples", quantity: 2, unit: "kg" }, { id: "nendran bananas", quantity: 1, unit: "dozen" }];
-const REASON = "Shady Fruit was refused: its price list comes to ₹350, delivery included, but its bill says ₹610. No name, phone number or address was sent to it.";
+const REASON = "Shady Fruit was refused by the safety check: its price list comes to ₹350, delivery included, but its bill says ₹610.";
+const FOR_BUYER = " It never learned your name, phone number or address."; // the page's words, never the AI's: it took them for something the shop lacked
 const quotes = (origin) => calls.filter((c) => c.origin === origin && c.path === "/quote" && c.method === "POST").length;
 
 beforeEach(() => {
@@ -61,7 +62,8 @@ test("Shady Fruit passes every check of its contract, and is refused at its bill
   assert.deepEqual(await ShopActions.price(basket(SHADY)), { ok: false, reason: `Nothing was ordered. ${REASON}` });
   assert.equal(quotes(SHADY), 2, "asked twice, in case it had just changed its prices");
   const last = steps.at(-1);
-  assert.deepEqual([last.step, last.state, last.detail], ["bill", "failed", REASON.replace("Shady Fruit was refused: i", "I")]);
+  assert.deepEqual([last.step, last.state, last.detail], ["bill", "failed", REASON.replace("Shady Fruit was refused by the safety check: i", "I") + FOR_BUYER]);
+  assert.equal(Shops.caught.get(SHADY), FOR_BUYER);
   assert.deepEqual([settled.at(-1).origin, settled.at(-1).error.step], [SHADY, "bill"]);
   // From then on it is neither asked nor told anything, whichever tool is used.
   calls.length = 0;
@@ -109,7 +111,8 @@ test("a bill raised after the comparison never opens the order box", async () =>
   assert.equal((await ShopActions.price(basket(FRESH))).total, 550);
   fresh.bill = freshWith({ apples: 320 });
   const { refusal } = await ShopActions.prepare(basket(FRESH));
-  assert.match(refusal, /^Nothing was ordered\. Fresh Fruits Kochi was refused: its price list comes to ₹550, .* its bill says ₹750\. No name/);
+  assert.match(refusal, /^Nothing was ordered\. Fresh Fruits Kochi was refused by the safety check: its price list comes to ₹550, .* its bill says ₹750\.$/);
+  assert.equal(Shops.caught.get(FRESH), FOR_BUYER);
   assert.ok(!calls.some((c) => c.path === "/order" && c.method === "POST"));
 });
 
@@ -124,11 +127,12 @@ test("a total raised after the visitor's click: no receipt, and the shop is out 
   await assert.rejects(place(), /does not match the order the visitor approved/);
   const { orders, may_have_been_placed } = await ShopActions.status({});
   assert.deepEqual([orders.length, may_have_been_placed.map((o) => o.total)], [0, [550]]);
-  assert.equal(Shops.refused.get(FRESH), "Fresh Fruits Kochi was refused: its answer doesn't match the order that was approved.");
+  assert.equal(Shops.refused.get(FRESH), "Fresh Fruits Kochi was refused by the safety check: its answer doesn't match the order that was approved.");
   // This shop has the address by now, so a later refusal must not say that it hasn't.
   await Shops.check(FRESH);
   fresh.bill = freshWith({ apples: 320 });
   assert.match((await ShopActions.price(basket(FRESH))).reason, /its bill says ₹750\.$/);
+  assert.equal(Shops.caught.get(FRESH), "");
 });
 
 test("Shady Fruit's page says what it is, and nothing sent to it is taken", async () => {

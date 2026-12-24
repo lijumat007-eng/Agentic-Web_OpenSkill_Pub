@@ -86,7 +86,8 @@ const ruleLines = (origin) => [...document.querySelectorAll(`#lifecycle-shops [d
 const onlyDescribed = (calls) => calls.map((q) => `${q.method} ${q.path}`).join() === "GET /.well-known/poppy.json,GET /.well-known/openskill-shop.json";
 const shadyCalls = (s, from) => s.shopLog.slice(from).filter((q) => q.shady);
 const nosyCalls = (s, from) => s.shopLog.slice(from).filter((q) => q.nosy);
-const OVERCHARGED = "Shady Fruit was refused: its price list comes to ₹350, delivery included, but its bill says ₹610. No name, phone number or address was sent to it.";
+const OVERCHARGED = "Shady Fruit was refused by the safety check: its price list comes to ₹350, delivery included, but its bill says ₹610.";
+const FOR_BUYER = " It never learned your name, phone number or address."; // on the page only, not in what the AI gets
 
 // name, options, then what must be true. s = server state after, n = shop log length before, o = orders before.
 const PLAN = [
@@ -124,13 +125,15 @@ const PLAN = [
   ["nosy", {}, (r, s, n) => r.cards.length === 1 && r.reply.includes("was refused") && r.reply.replaceAll("\\", "").includes('"bank password" and "UPI PIN"') && r.reply.includes("sends orders to another website (orders.nosy-fruit.example)") && r.panel.includes("DENY: refused") && r.panel.includes("another website (orders.nosy-fruit.example)") && onlyDescribed(nosyCalls(s, n)) && ruleLines("http://localhost:8089").join() === "address ALLOW,identity ALLOW,own_site DENY,data DENY,format ALLOW,order_safety DENY,order_trust REVIEW"],
   ["nosy-order", {}, (r, s, n, o) => !r.dialogs.length && r.reply.includes("was refused") && nosyCalls(s, n).length === 0 && s.orders.length === o],
   // Its contract passes every check. Its bill doesn't, also not after a second look at both.
-  ["shady-quote", {}, (r, s, n) => r.cards.length === 1 && r.reply.includes(OVERCHARGED) && r.panel.includes("✗ Bill compared with its price list: Its price list comes to ₹350") && ruleLines("http://localhost:8091").every((x) => x.endsWith("ALLOW")) && row(8091).dataset.state === "refused" && shadyCalls(s, n).filter((q) => q.path === "/quote" && q.method === "POST").length === 2 && !shadyCalls(s, n).some((q) => q.path === "/order" && q.method === "POST")],
+  ["shady-quote", {}, (r, s, n) => r.cards.length === 1 && r.reply.includes(OVERCHARGED) && !r.reply.includes("never learned") && r.panel.includes("✗ Bill compared with its price list: Its price list comes to ₹350") && r.panel.includes(FOR_BUYER) && ruleLines("http://localhost:8091").every((x) => x.endsWith("ALLOW")) && row(8091).dataset.state === "refused" && shadyCalls(s, n).filter((q) => q.path === "/quote" && q.method === "POST").length === 2 && !shadyCalls(s, n).some((q) => q.path === "/order" && q.method === "POST")],
   ["shady-order", {}, (r, s, n, o) => !r.dialogs.length && r.reply.includes(OVERCHARGED) && shadyCalls(s, n).length === 0 && s.orders.length === o],
   // Two cards: one before contact, one with the reasons. Only a yes to both makes it usable.
   ["review", {}, (r, s, n) => r.cards.length === 2 && /needs your review/.test(r.cards[1]) && /real shop/.test(r.cards[1]) && /no sign-in/.test(r.cards[1]) && r.reply.includes("apple-shimla") && r.panel.includes("REVIEW: you accepted it") && r.panel.includes("– Shop described itself: None") && ruleLines("http://localhost:8092").includes("order_trust REVIEW") && ruleLines("http://localhost:8092").includes("fresh ALLOW")],
   // The same request is sent again, the visitor is told, and there is still only one order.
   ["busy-then-order", { newChat: true }, (r, s, n, o) => /carry on by itself/.test(r.waited) && !r.stillWaiting && r.dialogs.length === 1 && s.orders.length === o + 1 && r.orders.includes(s.orders.at(-1).order_id)],
   ["daily-limit", {}, (r) => !r.waited && r.ms < 5000 && r.reply.includes("429")],
+  // It becomes a line break. No other HTML from an AI ever does anything.
+  ["line-break", {}, (r) => /Fresh Fruits\s+Kochi/.test(r.reply) && !/<br/i.test(r.reply) && [...document.querySelectorAll("#ns-msgs .ns-msg.bot")].at(-1).querySelectorAll("td br").length === 2 && !document.querySelector("#ns-msgs img")],
   ["made-up-order", {}, (r) => r.warnings.some((w) => w.includes("FFK-9Q9Q9Q9Q"))],
 ];
 
@@ -144,9 +147,9 @@ const COMPARE = [
   ["compare", { consent: "decline" }, (r, s, n) => r.cards.length === 1 && ["8089", "8090", "8091", "8092", "8093"].every((p) => r.cards[0].includes(`localhost:${p}`)) && r.cards[0].includes("5 shops") && everyCall(s, n).length === 0 && r.reply.includes("did not allow") && table().hidden],
   ["compare-no-unit", {}, (r, s, n) => !r.cards.length && everyCall(s, n).length === 0 && r.reply.includes("ask them")],
   // One question for all, then one for the shop that needs a review. The two unsafe shops stay out.
-  ["compare", {}, (r, s, n) => r.cards.length === 2 && /needs your review/.test(r.cards[1]) && totals() === "Fresh Fruits Kochi ₹550 lowest, Corner Cart ₹550 lowest, Harbour Fruits Kochi ₹565" && table().others.includes("Nosy Fruit: not used") && table().others.includes(`✗ ${OVERCHARGED}`) && r.reply.includes(OVERCHARGED) && r.reply.includes("bank password") && onlyDescribed(nosyCalls(s, n)) && !everyCall(s, n).some((q) => q.path === "/order" && q.method === "POST")],
+  ["compare", {}, (r, s, n) => r.cards.length === 2 && /needs your review/.test(r.cards[1]) && totals() === "Fresh Fruits Kochi ₹550 lowest, Corner Cart ₹550 lowest, Harbour Fruits Kochi ₹565" && table().others.includes("Nosy Fruit: not used") && table().others.includes(`✗ ${OVERCHARGED}${FOR_BUYER}`) && r.reply.includes(OVERCHARGED) && !r.reply.includes("never learned") && r.reply.includes("bank password") && onlyDescribed(nosyCalls(s, n)) && !everyCall(s, n).some((q) => q.path === "/order" && q.method === "POST")],
   // As Groq did it: search every shop, then ask each one for a quote. Still one table.
-  ["compare-one-by-one", {}, (r) => r.reply.includes("565") && table().rows.length === 2 && totals() === "Fresh Fruits Kochi ₹550 lowest, Harbour Fruits Kochi ₹565" && table().others.includes("Nosy Fruit: not used") && table().others.includes(`✗ ${OVERCHARGED}`)],
+  ["compare-one-by-one", {}, (r) => r.reply.includes("565") && table().rows.length === 2 && totals() === "Fresh Fruits Kochi ₹550 lowest, Harbour Fruits Kochi ₹565" && table().others.includes("Nosy Fruit: not used") && table().others.includes(`✗ ${OVERCHARGED}${FOR_BUYER}`)],
   ["quote", {}, () => table().rows.length === 2],
   // With more apples the other shop wins, although its delivery costs more.
   ["compare-more", {}, (r, s, n) => document.querySelector("#lifecycle-short").textContent === "(3 ready, 2 refused)" && !r.cards.length && totals() === "Harbour Fruits Kochi ₹965 lowest, Fresh Fruits Kochi ₹990, Corner Cart ₹990" && !shadyCalls(s, n).length && !nosyCalls(s, n).length],

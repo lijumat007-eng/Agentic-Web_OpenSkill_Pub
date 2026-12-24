@@ -88,7 +88,7 @@ async function compare(event) {
   // A shop that failed its checks is already named on the page, with its reasons. One that passed
   // them and then sent a bill above its price list is not.
   $("cannot").replaceChildren(...others.filter((o) => !failed.includes(o.origin)).map((o) => (o.not_used
-    ? element("li", { className: "blocked", textContent: `✗ ${o.not_used}` })
+    ? element("li", { className: "blocked", textContent: `✗ ${o.not_used}${Shops.caught.get(o.origin) || ""}` })
     : element("li", { textContent: `${o.shop}: ${plain(o.cannot_supply)}` }))));
   show("offers", true);
   say(offers.length ? "These are the shops' own prices, delivery included. Choose a shop." : "No shop can supply all of it. The reasons are below; change the amounts and compare again.", offers.length ? "" : "bad");
@@ -135,7 +135,7 @@ async function order(event) {
     lock(false);
     return say("The shop didn't answer. Nothing was ordered. You can try again.", "bad");
   }
-  if (proposal.refusal) return stop(`Nothing was ordered. ${plain(proposal.overLimit || proposal.refusal)}`);
+  if (proposal.refusal) return stop(`Nothing was ordered. ${plain(proposal.overLimit || proposal.refusal)}${Shops.caught.get(args.shop) || ""}`);
   // The click was for the total on the screen, and for no other.
   if (proposal.total !== offer.total) return stop(`Nothing was ordered. The total is now ₹${proposal.total}, not ₹${offer.total}. Compare again to see the new prices.`);
   say("Sending the order…");

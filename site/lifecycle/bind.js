@@ -29,7 +29,7 @@ export class Shops {
   static bound = new Map(); // origin -> {entry, contract, verdict, endpoints}
   static pending = new Map(); // origin -> Promise, so two tool calls bind once
   static refused = new Map(); // origin -> reason, remembered for this visit
-  static caught = new Set(); // those of them that passed every check first, see drop()
+  static caught = new Map(); // those of them that passed every check first -> forBuyer, see drop()
   static allowed = new Set(); // origins the visitor allowed together, before binding them
   static asking = null; // the question about several shops that is open now
   static reviewing = Promise.resolve(); // review cards are shown one at a time
@@ -163,14 +163,15 @@ export class Shops {
    * Stop using a shop for the rest of the visit: its contract was fine, what it did was not.
    *
    * :param why: What it did, in words for the visitor and the agent alike.
+   * :param forBuyer: One more sentence that only the page shows. Not for the agent.
    * :return: The reason, with the shop's name.
    */
-  static drop({ entry: { name, origin } }, why) {
-    const reason = `${name} was refused: ${why}`;
+  static drop({ entry: { name, origin } }, why, forBuyer = "") {
+    const reason = `${name} was refused by the safety check: ${why}`;
     Shops.bound.delete(origin);
     Shops.refused.set(origin, reason);
-    Shops.caught.add(origin);
-    const shown = why[0].toUpperCase() + why.slice(1);
+    Shops.caught.set(origin, forBuyer);
+    const shown = why[0].toUpperCase() + why.slice(1) + forBuyer;
     emit(origin, "bill", "failed", shown);
     events.dispatchEvent(new CustomEvent("settled", { detail: { origin, error: Object.assign(new Error(reason), { step: "bill", reasons: [shown] }) } }));
     return reason;

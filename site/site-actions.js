@@ -228,7 +228,7 @@ export class ShopActions {
     const { bound, estimate, total } = priced;
     if (tooHigh()) {
       const knows = ShopActions.orders.read().some((o) => o.origin === bound.entry.origin);
-      return { ok: false, reason: `Nothing was ordered. ${Shops.drop(bound, `its price list comes to ₹${estimate}, delivery included, but its bill says ₹${total}.${knows ? "" : " No name, phone number or address was sent to it."}`)}` };
+      return { ok: false, reason: `Nothing was ordered. ${Shops.drop(bound, `its price list comes to ₹${estimate}, delivery included, but its bill says ₹${total}.`, knows ? "" : " It never learned your name, phone number or address.")}` };
     }
     if (priced.quote_id) emit(bound.entry.origin, "bill", "done", total < estimate ? `₹${total}, less than the ₹${estimate} on its price list` : `₹${total}, the same as its price list`);
     return priced;
