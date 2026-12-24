@@ -99,7 +99,7 @@ Then open http://127.0.0.1:8084. Stop the first command before starting this one
 node --test tests/
 ```
 
-That runs 148 tests without a browser. Another 98 checks run in the browser. For the main 32, start the first command, open the page and run this in the browser's console:
+That runs 149 tests without a browser. Another 98 checks run in the browser. For the main 32, start the first command, open the page and run this in the browser's console:
 
 ```js
 (await import("/__dev/e2e.js")).runAll()

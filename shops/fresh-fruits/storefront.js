@@ -1,6 +1,7 @@
 // The shop's page for people. It is built from the same catalogue and delivery rules the
 // contract gives to agents, so the two can't disagree. It needs no script.
 import { art } from "./art.js";
+import { CONTRACT_PATH, contract } from "./standards.js";
 
 export const esc = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const rupees = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
@@ -48,6 +49,12 @@ const PAGE_STYLE = `
 .low{color:var(--chilli);font-weight:600}
 .off svg{filter:grayscale(1);opacity:.45}
 .off .tag{background:#e2e7e3;color:var(--soft)}
+.terms{margin-top:56px;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--sign);border-radius:14px;padding:30px}
+.terms>p{max-width:68ch}
+.terms dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px 48px;margin:22px 0}
+.terms dt{font-weight:700}
+.terms dd{margin:2px 0 0}
+.file{background:var(--sign);border-radius:8px;color:#fff;display:inline-block;font-weight:600;padding:10px 18px;text-decoration:none}
 .order{margin-top:56px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:24px 48px}
 .order p{max-width:60ch}
 .order ol{margin:0;padding-left:22px}
@@ -67,6 +74,27 @@ function card(item, names, pictures = {}) {
 ${bulk ? `<p><strong>${rupees(bulk.price)} per ${esc(item.unit)}</strong> from ${esc(amount(bulk.min_quantity, item.unit))}</p>` : ""}${stock}</li>`;
 }
 
+// A contract's field names, as a customer would say them.
+const DETAILS = { items: "the fruit you want", customer_name: "your name", phone: "phone number", address: "address", pincode: "pincode" };
+
+/** The contract in plain words, read from the contract itself, with the real file one click away. */
+function terms(shop, items) {
+  const { capabilities, adviser } = contract(shop, "", []);
+  const needed = capabilities.order.data_received.map((field) => DETAILS[field] || field);
+  const rows = [
+    ["What we sell", `${items.filter((i) => i.available).length} kinds of fruit, with today’s price and stock for each.`],
+    ["What your assistant can do here", "Read our prices, ask what a basket costs with delivery, send an order you approved, and check on it."],
+    ["What we need for an order", `${needed.slice(0, -1).join(", ")} and ${needed.at(-1)}. Nothing else: no PIN, password or card details.`.replace(/^./, (c) => c.toUpperCase())],
+    ["The price you approve is the price", "If our total is any different, we refuse the order instead of charging more."],
+    ...(adviser ? [["Our own adviser", `${adviser.about} It runs on your assistant’s AI, and gets no personal details.`]] : []),
+  ];
+  return `<section id="contract" class="terms" aria-labelledby="contract-h"><h2 id="contract-h">Our shop contract</h2>
+<p>We don’t run an AI. We publish this contract, and your own assistant checks it before it buys from us.</p>
+<dl>${rows.map(([title, text]) => `<div><dt>${esc(title)}</dt><dd>${esc(text)}</dd></div>`).join("\n")}</dl>
+<p><a class="file" href="${CONTRACT_PATH}">See the contract file</a></p>
+<p>For other assistants, in open standards: <a href="/.well-known/poppy.json">who we are</a> (Poppy) and <a href="/openapi.json">what can be called</a> (OpenAPI).</p></section>`;
+}
+
 /**
  * The shop's front page.
  *
@@ -75,7 +103,8 @@ ${bulk ? `<p><strong>${rupees(bulk.price)} per ${esc(item.unit)}</strong> from $
  * :param desk: Show a link to the order desk (only when the shop runs on this computer).
  * :return: HTML.
  */
-export function storefront({ name, delivery, page = {} }, items, { desk = false } = {}) {
+export function storefront(shop, items, { desk = false } = {}) {
+  const { name, delivery, page = {} } = shop;
   const colors = Object.entries(page.colors || {}).map(([key, value]) => `--${key}:${value}`).join(";");
   const names = new Map(items.map((i) => [i.id, i.name]));
   const shelf = [...items].sort((a, b) => Number(b.available) - Number(a.available));
@@ -85,7 +114,7 @@ export function storefront({ name, delivery, page = {} }, items, { desk = false 
 <title>${esc(name)}</title><meta name="description" content="Fruit delivered${page.place ? ` across ${esc(page.place)}` : ""}. A demo shop."><style>${STYLE}${PAGE_STYLE}${colors ? `:root{${colors}}` : ""}</style></head>
 <body><div class="demo">Demo shop. Nothing is charged and nothing is delivered.</div>
 <header class="sign"><div class="wrap"><div><h1 class="name">${esc(name)}</h1><p><span lang="ml">പഴങ്ങൾ</span> &nbsp;${esc(page.tagline || "Fresh fruit, delivered")}</p></div>
-<nav aria-label="Shop"><a href="#fruit">Fruit</a><a href="#order">How to order</a>${desk ? '<a href="/seller">Order desk</a>' : ""}</nav></div></header><div class="awning"></div>
+<nav aria-label="Shop"><a href="#fruit">Fruit</a><a href="#contract">Our shop contract</a><a href="#order">How to order</a>${desk ? '<a href="/seller">Order desk</a>' : ""}</nav></div></header><div class="awning"></div>
 <main class="wrap"><dl class="facts">
 <div><dt>Delivery</dt><dd>${rupees(delivery.fee)}${delivery.free_over === undefined ? "" : `, free from ${rupees(delivery.free_over)}`}</dd></div>
 <div><dt>Where we deliver</dt><dd>${page.place ? `${esc(page.place)}, pincodes` : "Pincodes"} starting ${esc(areas)}</dd></div>
@@ -94,8 +123,9 @@ export function storefront({ name, delivery, page = {} }, items, { desk = false 
 <div><dt>When to order</dt><dd>${esc(delivery.lead_time_hours)} hours ahead</dd></div></dl>
 <section id="fruit" aria-labelledby="fruit-h"><div class="head"><h2 id="fruit-h">Today’s fruit</h2><p>${items.filter((i) => i.available).length} kinds available</p></div>
 <ul class="fruit">${shelf.map((i) => card(i, names, page.pictures)).join("\n")}</ul></section>
+${terms(shop, items)}
 <section id="order" class="order" aria-labelledby="order-h"><div><h2 id="order-h">Order through your shopping assistant</h2>
 <p>Tell your own assistant what you want. It reads our prices, shows you the full order, and sends it to us only when you say yes.</p>${page.example ? `<p class="say">“${esc(page.example)}”</p>` : ""}</div>
-<ol><li>Your assistant checks <a href="/.well-known/openskill-shop.json">what we publish for assistants</a>.</li><li>We quote the price, with delivery.</li><li>You approve the order and the details you share.</li><li>We give you an order number to follow it.</li></ol></section></main>
+<ol><li>Your assistant checks <a href="#contract">our shop contract</a>.</li><li>We quote the price, with delivery.</li><li>You approve the order and the details you share.</li><li>We give you an order number to follow it.</li></ol></section></main>
 <footer><div class="wrap">${esc(name)} is a demo shop for the OpenSkill project. It has no staff, takes no payment and delivers nothing.</div></footer></body></html>`;
 }

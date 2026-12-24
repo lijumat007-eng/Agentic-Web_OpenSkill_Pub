@@ -5,6 +5,7 @@ import http from "node:http";
 import { after, test } from "node:test";
 import { startShop } from "../shops/fresh-fruits/serve-local.mjs";
 import { shopServer } from "../shops/fresh-fruits/server.mjs";
+import { readFile } from "node:fs/promises";
 import { storefront } from "../shops/fresh-fruits/storefront.js";
 
 const PORT = 18090;
@@ -28,6 +29,20 @@ test("the front page shows every item and price agents get", async () => {
   assert.match(html, /Try Totapuri mangoes instead/);
   const nasty = storefront({ name: "<img src=x>", delivery: { areas: [], fee: 0, free_over: 0, min_order: 0, lead_time_hours: 1 } }, [{ id: "x", name: "<img src=x onerror=alert(1)>", unit: "kg", price: 1, stock: 5, available: true }]);
   assert.doesNotMatch(nasty, /<img/);
+});
+
+test("every shop's page shows its contract in plain words, and links to the real files", async () => {
+  const html = await (await fetch(SHOP)).text();
+  assert.match(html, /<nav[^>]*>.*<a href="#contract">Our shop contract<\/a>/);
+  for (const [, path] of html.matchAll(/href="(\/(?:\.well-known\/[a-z-]+|openapi)\.json)"/g)) assert.equal((await fetch(SHOP + path)).status, 200, path);
+  // What the page says is needed is what the contract says is received.
+  const doc = await (await fetch(`${SHOP}/.well-known/openskill-shop.json`)).json();
+  assert.deepEqual(doc.capabilities.order.data_received, ["items", "customer_name", "phone", "address", "pincode"]);
+  assert.match(html, /The fruit you want, your name, phone number, address and pincode\. Nothing else/);
+  // Only a shop with its own agent mentions one.
+  assert.doesNotMatch(html, /Our own adviser/);
+  const harbour = JSON.parse(await readFile(new URL("../shops/harbour-fruits/shop.json", import.meta.url), "utf8"));
+  assert.match(storefront(harbour, []), /Our own adviser/);
 });
 
 test("the seller sees a new order with its delivery details, once", async () => {

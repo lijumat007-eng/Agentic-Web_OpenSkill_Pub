@@ -36,7 +36,7 @@ If you forget everything else, say that at the start and at the end.
 
 | On screen | You say |
 |---|---|
-| "What your agent checked", open at Fresh Fruits, all ticks | How did it know who to trust? Every shop publishes a contract: what it sells, where it delivers, how to order. My agent checks it against eight rules. |
+| Fresh Fruits' own page: click "Our shop contract" at the top, stay 3 seconds. Then "What your agent checked", open at Fresh Fruits, all ticks | How did it know who to trust? Every shop publishes a contract: what it sells, where it delivers, how to order. My agent checks it against eight rules. |
 | Scroll to Shady Fruit, the red lines | Shady Fruit is refused. It asks for a bank password, and sends orders to another website. It never learned anything about me. |
 
 **Feeling:** a little more serious at "Shady Fruit is refused."
