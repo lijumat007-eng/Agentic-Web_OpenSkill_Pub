@@ -284,3 +284,14 @@ Before: 147 offline tests (10 fewer, removed with the unused Buy Together code),
 - No errors in the logs, only our own probes. **No order was placed.** Not tried on a real phone.
 
 To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00011-vjp=100 --region asia-south1 --project openskill-dev`.
+
+**Thirteenth deploy, the assistant and all three shops, 2026-12-24** (Phase 9): `openskill-agent-00013-7qv`, `fresh-fruits-00003-d5b`, `harbour-fruits-00004-sjh`, `nila-fruits-00003-sf2`. The first page is now the buyer's, with a separate side for shop owners. Each shop's page shows its contract in plain words. Words in other scripts, such as Malayalam, no longer reach a shop's adviser, because our check can't look for names in them. The agent's instructions are shorter. Same settings as before. The connector uses none of the changed files and was not redeployed.
+
+Before: 149 offline tests, all 98 browser checks and the judges' check, on the final code. Checked live, without any AI:
+
+- All 74 site files match the build; private files give 404; the judges' check passes with no FAIL or WARN. At most 1 instance each.
+- All three shops show the contract section and its three files, name the assistant's site as the only caller, refuse an order from another site (403) and can read their order store. The order desk is not online.
+- The page without AI still gives ₹550 and ₹565 for the usual basket. The contract maker refuses the same four tricks and accepts the steering words, as before. The connector still lists both shops as passed.
+- No errors in the logs, only our own probes. **No order was placed.** The shorter instructions have not been tried with a real AI, here or online.
+
+To go back: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `openskill-agent-00012-vkj`, `fresh-fruits-00002-v9z`, `harbour-fruits-00003-8tc` or `nila-fruits-00002-fsz`.
