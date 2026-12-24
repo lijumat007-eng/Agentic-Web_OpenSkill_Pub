@@ -10,6 +10,7 @@
 import { adviserFiles, basketFrom, budgetIn, checkAdviser, personalDetail, personalWords, shopPhrases } from "./lifecycle/adviser.js";
 import { Shops, emit } from "./lifecycle/bind.js";
 import { shopJson } from "./lifecycle/net.js";
+import { arrival } from "./lifecycle/rules.js";
 import { ShopActions } from "./site-actions.js";
 import { spendingLimit } from "./spending-limit.js";
 
@@ -147,10 +148,11 @@ export class Advice {
     const { lines, subtotal, delivery_fee, total, priced_by } = priced;
     const budget = budgetIn(words);
     const limit = spendingLimit.problem(total);
-    const offer = { shop: name, origin, lines, delivery_fee, total, ...(priced.quote_id ? {} : { estimate: true }), ...(limit ? { cannot_be_ordered: limit } : {}) };
+    const when = arrival(bound.contract.delivery);
+    const offer = { shop: name, origin, lines, delivery_fee, total, ...when, ...(priced.quote_id ? {} : { estimate: true }), ...(limit ? { cannot_be_ordered: limit } : {}) };
     ShopActions.onAdvice(offer);
     return {
-      ok: true, shop: name, origin, lines, subtotal, delivery_fee, total, priced_by,
+      ok: true, shop: name, origin, lines, subtotal, delivery_fee, total, ...when, priced_by,
       ...(budget && total > budget ? { over_budget: `₹${Math.round((total - budget) * 100) / 100} more than the ₹${budget} asked for. Say so.` } : {}),
       ...(left_out.length ? { left_out: `${left_out.join(", ")}: not in an amount the shop sells.` } : {}),
       ...(limit ? { cannot_be_ordered: limit } : {}),

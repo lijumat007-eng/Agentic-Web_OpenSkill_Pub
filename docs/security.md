@@ -31,13 +31,14 @@ The last two don't refuse. They show the buyer what is unusual and ask first:
 | The shop the buyer approved | Yes, sent by the buyer's browser after the click | No |
 | Other shops | No | No |
 | A shop's adviser | Stopped in code when recognised ([limit](#honest-limits)). It runs in the buyer's browser, so even then the shop doesn't receive them | No |
-| The buyer's AI provider | Yes, if the buyer types them in the chat | Yes, it is their key |
+| The buyer's AI provider | No. They are typed in the order box, and the agent is told not to ask for them. Only if the buyer writes them in the chat anyway | Yes, it is their key |
 | Our site's server | No | No |
 | The connector, and the assistant using it | No. They are typed on our approval page | No |
 
 - The AI key is kept in the buyer's browser and goes only to the provider they chose. (On `localhost` only, the contest's runtime also puts it in a cookie that other programs on that computer could receive. Use a small test key there.)
 - The page without AI sends nothing to any AI provider.
 - Our site's server sees the addresses of shops a visitor added for testing, and doesn't store them.
+- The list "Your orders" stays in the buyer's browser for two days: order number, shop, fruit and total, without a name, phone number or address. One click clears it.
 - Our demo shops don't store names, phone numbers or addresses. They keep the order number, fruit and total for about two days.
 
 ## What stops a bad shop
@@ -88,6 +89,9 @@ We built two bad ones to try this. **Sneaky Fruits** brings tools and is refused
 **What it doesn't do**
 - It works with shops that publish a contract. It can't use any other website, and doesn't search the web for new shops.
 - No payment, no sign-in, no changing or cancelling an order.
+- Stock doesn't go down when something is bought, and an online order stays "received". The demo is about finding, checking and ordering, not about running the shop.
+- A shop needs a small server as well as its files, and somebody has to run it.
+- Our shops take orders from a browser only through our site, because their contracts list only that one. Another assistant can compare and prepare, and the buyer approves on our page.
 - At most five shops are compared at once. The page says when others were left out.
 - The demo runs on one copy of each service. The shops and the connector limit requests per minute, and count them only inside that copy. It is not built for many buyers.
 

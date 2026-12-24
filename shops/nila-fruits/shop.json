@@ -6,7 +6,7 @@
   "page": {
     "place": "Kochi",
     "tagline": "Straight from a small farm",
-    "example": "Order 2 kg Shimla apples and 1 dozen Nendran bananas from Nila Fruits.",
+    "example": "Order 2 kg Shimla apples and 1 dozen Nendran bananas from Nila Fruits, delivered to 682001.",
     "colors": { "sign": "#5b2a56", "sign-deep": "#401b3c", "ground": "#f6f0f5", "line": "#e0d0de" },
     "pictures": { "farm-apples": "apple-shimla", "farm-nendran": "banana-nendran", "farm-papaya": "papaya", "farm-pineapple": "pineapple" }
   }

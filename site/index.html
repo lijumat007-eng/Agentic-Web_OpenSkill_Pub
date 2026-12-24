@@ -58,8 +58,13 @@
       #compare small.compare-blocked { color: #b3261e; }
       #compare small.compare-tip { color: #1f2328; border-left: 4px solid #b26a00; padding-left: 8px; margin-top: 4px; }
       #compare-others { padding-left: 1.2em; }
+      /* Only where the table is below the chat instead of next to it. */
+      #see-prices { background: #e8f5e9; border-top: 1px solid #d0d7de; color: #2e7d32; display: none; font-weight: 600; padding: 10px 14px; }
+      .back { display: none; }
+      @media (max-width: 800px) { #see-prices, .back { display: block; } }
+      #orders-clear { background: #fff; border: 1px solid #8c959f; border-radius: 8px; color: #1f2328; cursor: pointer; font: inherit; padding: 4px 12px; }
       #lifecycle-shops ol { padding-left: 1.2em; margin: 4px 0 12px; }
-      #lifecycle-shops [data-state="failed"] { color: #b3261e; }
+      #lifecycle-shops [data-state="failed"], #lifecycle-shops [data-state="missed"] { color: #b3261e; }
       #lifecycle-shops ul { list-style: none; padding-left: 0.6em; margin: 4px 0; font-size: 0.9em; }
       #lifecycle-shops [data-verdict] { color: #1f2328; }
       #lifecycle-shops [data-verdict="DENY"] { color: #b3261e; font-weight: 600; }
@@ -87,7 +92,7 @@
     <main class="columns">
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
         <h2 id="assistant-heading">Ask your shopping agent</h2>
-        <p class="assistant-note">Your messages and the shops' catalogues go to the AI provider you choose in the settings below. Shops never receive your AI key or cookies.</p>
+        <p class="assistant-note">Your messages and the shops' catalogues go to the AI provider you choose in the settings below. Your name, phone and address don't: you type those in the order box, not in the chat. Shops never receive your AI key or cookies.</p>
         <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load.</p>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
@@ -110,6 +115,7 @@
           <ul id="compare-others"></ul>
           <p id="compare-finish" hidden><a target="_blank" rel="noopener">Finish without AI</a>: opens this basket in a new tab, where you order it yourself. No key needed.</p>
           <p class="assistant-note">These are the shops' own quotes, not the assistant's words.</p>
+          <p class="back"><a href="#agent-app">Back to the chat ↑</a></p>
         </section>
         <section aria-labelledby="limit-heading">
           <details id="limit-section" class="fold">
@@ -140,7 +146,7 @@
             <p class="assistant-note">No contract yet? <a href="make.html">Make your shop's contract</a>. No AI and no key needed.</p>
             <p id="add-note" role="alert"></p>
             <p id="add-example" class="assistant-note" hidden></p>
-            <p id="add-about" class="assistant-note">The agent reads the shop's contract and checks it before using the shop. The page reloads, so the chat and the list of orders start again. Only this browser remembers the shop.</p>
+            <p id="add-about" class="assistant-note">The agent reads the shop's contract and checks it before using the shop. The page reloads, so the chat starts again. Only this browser remembers the shop.</p>
           </details>
           </details>
         </section>
@@ -152,10 +158,11 @@
           </details>
         </section>
         <section aria-labelledby="orders-heading">
-          <h2 id="orders-heading">Orders placed from this page</h2>
-          <p id="orders-none">None yet.</p>
+          <h2 id="orders-heading">Your orders</h2>
+          <p id="orders-none">None in this browser yet.</p>
           <ul id="orders-list"></ul>
-          <p class="assistant-note">This list comes from the shops' own answers, not from the assistant.</p>
+          <button id="orders-clear" type="button" hidden>Clear this list</button>
+          <p class="assistant-note">This list comes from the shops' own answers, not from the assistant. This browser keeps it for 2 days, without your name, phone or address.</p>
         </section>
       </aside>
     </main>

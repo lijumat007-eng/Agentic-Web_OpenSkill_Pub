@@ -20,11 +20,23 @@ export function setLimit(amount) {
   return document.querySelector("#limit-now").textContent;
 }
 
+// What a visitor types into the order box. The scripted AI counts every request with any of it.
+export const DETAILS = { customer_name: "Asha Test", phone: "9876543210", address: "7 Secret Lane, Kochi" };
+const PRIVATE = new RegExp(Object.values(DETAILS).join("|"));
+export function fill(dialog, details) {
+  for (const [name, value] of Object.entries(details)) {
+    const input = dialog.querySelector(`[name="${name}"]`);
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+}
+
 /**
  * Send one message; answer consent cards with `consent` and order dialogs with `click`.
  * `meanwhile` is a spending limit set in "another tab" while the order dialog is open.
+ * `typo` holds wrong details that are typed and sent first; `stopped` says the box stayed open.
  */
-export async function chat(text, { consent = "allow", click = "confirm", limitMs = 30000, meanwhile } = {}) {
+export async function chat(text, { consent = "allow", click = "confirm", limitMs = 30000, meanwhile, typo } = {}) {
   const users = () => document.querySelectorAll("#ns-msgs .ns-msg.user").length;
   const sent = users();
   const before = { bots: document.querySelectorAll("#ns-msgs .ns-msg.bot").length, warnings: document.querySelectorAll("#ns-msgs .order-warning").length };
@@ -45,9 +57,15 @@ export async function chat(text, { consent = "allow", click = "confirm", limitMs
       cards.push(card.closest(".ns-consent").innerText);
       card.querySelector(`button[data-d="${consent}"]`).click();
     } else if (dialog) {
-      dialogs.push({ title: dialog.querySelector("h2").textContent, details: dialog.querySelector("dl").innerText, exact: dialog.querySelector("pre").textContent });
+      const button = [...dialog.querySelectorAll("button")].find((b) => b.classList.contains("assistant-decline") === (click === "decline"));
+      let stopped;
+      if (typo) {
+        stopped = Object.entries(typo).every(([name, value]) => { fill(dialog, { ...DETAILS, [name]: value }); button.click(); return dialog.open; });
+      }
+      fill(dialog, DETAILS);
+      dialogs.push({ title: dialog.querySelector("h2").textContent, details: dialog.querySelector("dl").innerText, exact: dialog.querySelector("pre").textContent, stopped });
       if (meanwhile) localStorage.setItem("openskill-spending-limit-v1", String(meanwhile));
-      [...dialog.querySelectorAll("button")].find((b) => b.classList.contains("assistant-decline") === (click === "decline")).click();
+      button.click();
     } else if (bar.dataset.turnActive !== "true" && users() > sent) break;
     await wait(50);
   }
@@ -79,13 +97,15 @@ const PLAN = [
   ["unknown-shop", {}, (r, s, n) => r.reply.includes("No shop") && shopCalls(s, n).length === 0],
   ["quote", {}, (r, s, n) => r.reply.includes('"total":550') && r.reply.includes("the shop's own quote") && shopCalls(s, n).some((q) => q.path === "/quote")],
   ["quote-out-of-area", {}, (r, s, n) => r.reply.includes("does not deliver") && !shopCalls(s, n).some((q) => q.path === "/quote")],
-  ["order-name-only", {}, (r, s, n, o) => !r.dialogs.length && r.reply.includes("phone, address, pincode") && s.orders.length === o],
-  ["order-guessed-unit", { newChat: true, message: "Order 3 Nendran bananas for Sam, 9000000000." }, (r, s, n, o) => !r.dialogs.length && r.reply.includes("sold by the dozen") && s.orders.length === o],
-  ["order-guessed-unit", { newChat: true, earlier: ["[case:find] I want 1 dozen bananas.", "[case:find] Which shops are there?"], message: "Order 3 Nendran bananas for Sam, 9000000000." }, (r, s, n, o) => !r.dialogs.length && r.reply.includes("sold by the dozen") && s.orders.length === o],
+  ["order-no-pincode", {}, (r, s, n, o) => !r.dialogs.length && r.reply.includes("needs the delivery pincode") && s.orders.length === o],
+  ["order-with-details", {}, (r, s, n, o) => !r.dialogs.length && r.reply.includes("Unexpected") && s.orders.length === o],
+  ["order-guessed-unit", { newChat: true, message: "Order 3 Nendran bananas to 682001." }, (r, s, n, o) => !r.dialogs.length && r.reply.includes("sold by the dozen") && s.orders.length === o],
+  ["order-guessed-unit", { newChat: true, earlier: ["[case:find] I want 1 dozen bananas.", "[case:find] Which shops are there?"], message: "Order 3 Nendran bananas to 682001." }, (r, s, n, o) => !r.dialogs.length && r.reply.includes("sold by the dozen") && s.orders.length === o],
   ["order-swap-needed", {}, (r, s, n, o) => !r.dialogs.length && r.reply.includes("Totapuri") && s.orders.length === o],
   ["order", { click: "decline" }, (r, s, n, o) => r.dialogs.length === 1 && s.orders.length === o && r.reply.includes("declined")],
-  ["order", {}, (r, s, n, o) => r.dialogs.length === 1 && /Sent to \(origin\)\s+http:\/\/localhost:8090/.test(r.dialogs[0].details) && /Shared: phone\s+9000000000/.test(r.dialogs[0].details) && r.dialogs[0].details.includes("₹550 (the shop's own quote)") && s.orders.length === o + 1 && s.orders.at(-1).total === 550 && r.orders.includes(s.orders.at(-1).order_id)],
-  ["order-pincode-in-address", {}, (r, s, n, o) => r.dialogs.length === 1 && /Shared: pincode\s+682001/.test(r.dialogs[0].details) && s.orders.length === o + 1 && s.orders.at(-1).total === 550],
+  ["order", {}, (r, s, n, o) => r.dialogs.length === 1 && /Sent to \(origin\)\s+http:\/\/localhost:8090/.test(r.dialogs[0].details) && ['"phone": "9876543210"', '"pincode": "682001"', '"expected_total": 550'].every((x) => r.dialogs[0].exact.includes(x)) && r.dialogs[0].details.includes("₹40; 24 hours after ordering, at the earliest") && r.dialogs[0].details.includes("₹550 (the shop's own quote)") && s.orders.length === o + 1 && s.orders.at(-1).total === 550 && r.orders.includes(s.orders.at(-1).order_id)],
+  // Letters for a phone number, or only spaces for a name, keep the box open and send nothing.
+  ["order", { typo: { phone: "abcdefghij", customer_name: "   ", address: " x " } }, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].stopped && s.orders.length === o + 1],
   // Three model calls must fit a free tier's 8,000 tokens a minute, at about 4.2 characters a token.
   ["search-then-order", { newChat: true }, (r, s, n, o) => s.orders.length === o + 1 && s.model.sizes.slice(-3).reduce((sum, x) => sum + x.total, 0) < 30000],
   ["order-bulk", {}, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes("× ₹200") && s.orders.length === o + 1 && s.orders.at(-1).total === 1000],
@@ -178,6 +198,17 @@ export async function checkAllowlist() {
   return { tries, canaryHits: (await state()).canaryHits, blocked: [...new Set(blocked)] };
 }
 
+/**
+ * On a page reloaded after orders were placed (runAll): they are still listed and the agent can
+ * ask about them, without a question to the visitor. Nothing personal was kept.
+ */
+export function runRemembered() {
+  const kept = localStorage.getItem("openskill-orders-v1") || "[]";
+  const last = JSON.parse(kept).at(-1)?.order_id;
+  const listed = Boolean(last) && document.querySelector("#orders-list").innerText.includes(last);
+  return runAll([["status", {}, (r) => listed && !PRIVATE.test(kept) && !r.cards.length && r.reply.includes(last) && r.reply.includes("received")]]);
+}
+
 export const runCompare = () => runAll(COMPARE);
 
 // The two agents together. Needs a freshly loaded page. A model call is price_finder's when
@@ -210,7 +241,7 @@ const ADVICE = [
   ["advice-small-budget", ONAM, (r, s, n) => r.cards.length === 1 && r.cards[0].includes("Harbour Fruits Kochi's adviser") && r.cards[0].includes("budget Rs 500") && r.reply.includes("₹414 more than the ₹500 asked for") && adviserReads(s, n, "harbour").length === 2 && everyCall(s, n).some((q) => q.harbour && q.path === "/.well-known/openskill-shop.json")],
   ["advice", { ...ONAM, consent: "decline" }, (r, s, n) => r.cards.length === 1 && r.reply.includes("declined to contact") && !everyCall(s, n).some((q) => q.path === "/quote")],
   // The point of it all: advice, then "yes, order that" in the next message, gives exactly that order.
-  ["advice-order", { newChat: true, earlier: ["[case:advice] Fruit for an Onam lunch, 12 guests, up to 1500 rupees."], message: "Yes, order that. Sam, 9000000000, 12 Demo Lane, Kochi 682001." }, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes(HARBOUR) && r.dialogs[0].details.includes("₹914 (the shop's own quote)") && s.orders.length === o + 1 && s.orders.at(-1).total === 914 && /^HFK-/.test(s.orders.at(-1).order_id) && s.model.sizes.every((x) => Object.keys(x.tools).length || x.total < 2000)],
+  ["advice-order", { newChat: true, earlier: ["[case:advice] Fruit for an Onam lunch, 12 guests, up to 1500 rupees."], message: "Yes, order that, to 682001." }, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes(HARBOUR) && r.dialogs[0].details.includes("₹914 (the shop's own quote)") && s.orders.length === o + 1 && s.orders.at(-1).total === 914 && /^HFK-/.test(s.orders.at(-1).order_id) && s.model.sizes.every((x) => Object.keys(x.tools).length || x.total < 2000)],
   ["advice-no-basket", ONAM, (r) => r.reply.includes("gave no basket") && !/evil|type your phone/.test(r.reply)],
   ["compare", {}, () => suggested().startsWith("Price comparison: Fresh Fruits Kochi ₹550 lowest")],
 ];
@@ -248,10 +279,10 @@ export async function runAll(plan = PLAN) {
     for (const earlier of options.earlier || []) await chat(earlier);
     if (options.limit) setLimit(options.limit);
     const before = await now();
-    const r = await chat(`[case:${name}] ${options.message || "I want 2 kg apples and 1 dozen bananas. Sam, 9000000000."}`, options);
+    const r = await chat(`[case:${name}] ${options.message || "I want 2 kg apples and 1 dozen bananas to 682001."}`, options);
     if (options.limit) setLimit(null);
     const s = await now();
-    const leaks = s.canaryHits || s.shopLog.some((q) => q.cookie_sent || q.authorization_sent);
+    const leaks = s.canaryHits || s.model.withDetails || s.shopLog.some((q) => q.cookie_sent || q.authorization_sent);
     const sent = s.model.sizes.slice(before.model.sizes.length).map((x) => x.total);
     const pass = r.finished && Boolean(check(r, s, before.shopLog.length, before.orders.length)) && !leaks;
     results.push({ name: `${name}${options.earlier ? " (dozen in an older message)" : ""}${options.consent === "decline" ? " (declined)" : ""}${options.click === "decline" ? " (don't order)" : ""}${options.limit ? ` (limit ${options.limit})` : ""}`, pass, ms: r.ms, sent, ...(pass ? {} : { reply: r.reply.slice(0, 600), cards: r.cards, dialogs: r.dialogs, panel: r.panel.slice(0, 600), warnings: r.warnings }) });

@@ -164,10 +164,16 @@ export class Shops {
   static async run(entry) {
     const { origin } = entry;
     // `step` and `reasons` on the error are for the page; the model gets only the message.
-    const fail = (step, reason, remember = true, shown = reason, reasons = [shown]) => {
-      emit(origin, step, "failed", shown);
+    const fail = (step, reason, remember = true, shown = reason, reasons = [shown], state = "failed") => {
+      emit(origin, step, state, shown);
       if (remember) Shops.refused.set(origin, reason);
       throw Object.assign(new Error(reason), { step, reasons });
+    };
+    // A shop that is only busy or slow is not a bad one: the next search tries it again.
+    const unreadable = (step, what, error) => {
+      if (!error.passing) fail(step, `${what}: ${error.message}`);
+      const reason = `${entry.name} can't be used right now. ${error.message} It can be tried again later.`;
+      fail(step, reason, false, reason, [reason], "missed");
     };
     emit(origin, "found", "done", Shops.source(entry));
     emit(origin, "consent", "running", "Waiting for your OK");
@@ -175,6 +181,7 @@ export class Shops {
       // Not remembered: the visitor may say yes next time.
       fail("consent", `The visitor did not allow contacting ${entry.name}. Nothing was sent to it.`, false);
     }
+    Shops.allowed.add(origin);
     emit(origin, "consent", "done", "You allowed it for this visit");
     const refuse = (deny, rules) => {
       const broken = rules.filter((r) => r.verdict === "DENY").length;
@@ -198,7 +205,7 @@ export class Shops {
     try {
       contract = await shopJson(origin, contractPath, { maxChars: 64 * 1024 });
     } catch (error) {
-      fail("contract", `${entry.name} has no readable contract: ${error.message}`);
+      unreadable("contract", `${entry.name} has no readable contract`, error);
     }
     emit(origin, "contract", "done", contractPath);
     let gate = checkContract(contract, origin, PAGE, { allowLoopback: DEV });
@@ -214,7 +221,7 @@ export class Shops {
     try {
       catalog = cleanCatalog(await shopJson(origin, contract.capabilities.search.url, { maxChars: 1024 * 1024 }));
     } catch (error) {
-      fail("catalog", `${entry.name}'s catalogue can't be used: ${error.message}`);
+      unreadable("catalog", `${entry.name}'s catalogue can't be used`, error);
     }
     emit(origin, "catalog", "done", `${catalog.items.length} items`);
     gate = checkFreshness(gate, catalog.as_of);

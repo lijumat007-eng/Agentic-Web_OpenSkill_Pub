@@ -1,14 +1,14 @@
 // A demo shop that follows the OpenSkill contract (docs/contract-v0.1.md, contract-v0.2.md). What it sells
 // and how it delivers are two data files, shop.json and catalog.json, so another shop can
-// run the same code (see ../harbour-fruits). It runs no AI. The same code runs on Google Cloud Run (through
-// server.mjs), on this computer (serve-local.mjs) and as a Cloudflare Worker.
+// run the same code (see ../harbour-fruits). It runs no AI. The same code runs on Google Cloud Run
+// (through server.mjs) and on this computer (serve-local.mjs).
 //
 // Settings, passed as env:
 //   CALLERS  comma-separated buyer-agent origins allowed to order, e.g. https://you.github.io
-//   DB       optional order store {get, create, drop} (firestore.mjs on Cloud Run)
+//   DB       optional order store {get, create, drop} (firestore.mjs on Cloud Run); without
+//            it, orders live in memory
 //   onOrder  optional function(order, contact), called once per new order. Only the order
 //            desk on this computer uses it; without it the contact details are dropped.
-//   ORDERS   optional KV namespace (Cloudflare); with neither, orders live in memory
 import { adviserReply } from "./adviser.js";
 import catalog from "./catalog.json" with { type: "json" };
 import { priceItems } from "./pricing.js";
@@ -20,28 +20,13 @@ const QUOTE_MINUTES = 15;
 export const KEEP_SECONDS = 2 * 24 * 3600; // request_ids are kept for at least 24 hours (§5.3)
 const STATUSES = ["received", "confirmed", "out_for_delivery", "delivered", "cancelled", "rejected"];
 
-// create() saves only if the key is new and says whether it did. Firestore and memory do
-// that in one step; KV can't, so there two identical requests at the same instant could race.
+// create() saves only if the key is new, in one step, and says whether it did.
 const memory = new Map();
-function store(env) {
-  if (env.DB) return env.DB;
-  if (env.ORDERS) {
-    return {
-      get: async (key) => JSON.parse(await env.ORDERS.get(key) || "null"),
-      create: async (key, value) => {
-        if (await env.ORDERS.get(key)) return false;
-        await env.ORDERS.put(key, JSON.stringify(value), { expirationTtl: KEEP_SECONDS });
-        return true;
-      },
-      drop: (key) => env.ORDERS.delete(key),
-    };
-  }
-  return {
-    get: async (key) => memory.get(key) || null,
-    create: async (key, value) => !memory.has(key) && Boolean(memory.set(key, value)),
-    drop: async (key) => void memory.delete(key),
-  };
-}
+const inMemory = {
+  get: async (key) => memory.get(key) || null,
+  create: async (key, value) => !memory.has(key) && Boolean(memory.set(key, value)),
+  drop: async (key) => void memory.delete(key),
+};
 
 /** One shop's own part of the store: several shops may share a database, never their orders. */
 function ownRecords(db, shop) {
@@ -90,6 +75,15 @@ function unexpected(input, properties) {
   return "";
 }
 
+/** Why nothing could be delivered with these details, or "". The buyer's page asks too, but a shop checks for itself. */
+function badDetails({ customer_name, phone, address }) {
+  if (!/\p{L}/u.test(customer_name)) return "customer_name must be a name.";
+  // 10 to 15 digits, with an optional + first and spaces, dashes or brackets between them.
+  if (!/^[+(]?\d(?:[ ()-]{0,2}\d){9,14}$/.test(phone.trim())) return "phone must be a phone number with 10 to 15 digits.";
+  if (address.trim().length < 5) return "address is too short.";
+  return "";
+}
+
 /** The order a repeated request already made (contract §5.3). */
 async function repeated(orderId, db) {
   return { ok: true, ...(await db.get(`order:${orderId}`)), code: "duplicate" };
@@ -101,6 +95,8 @@ async function order(input, { shop, catalog, db, onOrder }) {
   for (const key of ["request_id", "customer_name", "phone", "address", "pincode", "expected_total"]) {
     if (input[key] === undefined) return no("invalid_input", `${key} is missing.`);
   }
+  const bad = badDetails(input);
+  if (bad) return no("invalid_input", bad);
   const earlier = await db.get(`request:${input.request_id}`);
   if (earlier) return repeated(earlier, db);
   const priced = priceItems(input.items, catalog, shop.delivery, input.pincode);
@@ -129,7 +125,7 @@ export const makeShop = (shop, catalog) => ({
   async fetch(request, env = {}) {
     const url = new URL(request.url);
     const callers = String(env.CALLERS || "").split(",").map((s) => s.trim()).filter(Boolean);
-    const db = ownRecords(store(env), shop);
+    const db = ownRecords(env.DB || inMemory, shop);
     const method = request.method;
     try {
       switch (url.pathname) {
@@ -178,7 +174,7 @@ export const makeShop = (shop, catalog) => ({
         case "/":
         case "/contact.html":
           if (method !== "GET" && method !== "HEAD") break;
-          return new Response(storefront(shop, catalog.items, { desk: Boolean(env.onOrder) }),
+          return new Response(storefront(shop, catalog.items, { desk: Boolean(env.onOrder), callers }),
             { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff" } });
       }
       const advice = ["GET", "HEAD"].includes(method) && adviserReply(url.pathname, shop, catalog.items);

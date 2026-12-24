@@ -22,7 +22,7 @@ Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.
 Questions for the agent:
 
 1. *Which shop is cheapest for 2 kg Shimla apples and 1 dozen Nendran bananas, delivered to 682001?*
-2. *Order it from Fresh Fruits. Name Sam, phone 9000000000, address 12 Demo Lane, Kochi, pincode 682001.*
+2. *Order it from Fresh Fruits.* Type a made-up name, phone number and address in the order box, not in the chat.
 3. *I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruits for advice.*
 
 A free AI plan may make you wait up to a minute between questions. The page counts down when it does.
@@ -43,7 +43,7 @@ flowchart LR
 1. **Find.** The agent looks in a short list of shops, and asks the buyer before contacting any.
 2. **Check.** Plain code checks the shop's contract against [eight rules](docs/security.md#the-eight-rules). A shop that breaks one is refused, with the reasons.
 3. **Compare.** Each shop gives its own price. The page builds the table from those, not from the AI's words.
-4. **Approve.** The page shows the shop, the fruit, the total and the details that will be sent. Only the buyer's click sends the order, straight from the browser to the shop.
+4. **Approve.** The page shows the shop, the fruit, the total and the earliest delivery. The buyer types where it should go, so their own AI never sees it. Only their click sends the order, straight from the browser to the shop.
 
 **Agents:** `shopping_agent` talks to the buyer. `price_finder` compares shops and has no way to order. A bigger shop can add its own adviser: Harbour Fruits does, on its own website. It is checked first, runs in the buyer's browser, and can only suggest a basket.
 
@@ -71,7 +71,7 @@ All three are made from two short files the owner fills in, and the [contract ma
 - No real shop or real buyer uses it. All the shops are our own demos.
 - It works with shops that publish a contract, not with any website.
 - The checks show that a shop follows the rules, not that it is honest.
-- There is no payment, no sign-in and no way to change an order.
+- There is no payment, no sign-in and no way to change an order. Stock doesn't go down, and an order stays "received".
 
 The full list is in [security and limits](docs/security.md#honest-limits).
 
@@ -99,7 +99,7 @@ Then open http://127.0.0.1:8084. Stop the first command before starting this one
 node --test tests/
 ```
 
-That runs 149 tests without a browser. Another 98 checks run in the browser. For the main 32, start the first command, open the page and run this in the browser's console:
+That runs 161 tests without a browser. Another 103 checks run in the browser. For the main 33, start the first command, open the page and run this in the browser's console:
 
 ```js
 (await import("/__dev/e2e.js")).runAll()

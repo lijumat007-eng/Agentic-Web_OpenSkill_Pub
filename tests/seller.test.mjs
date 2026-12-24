@@ -45,6 +45,28 @@ test("every shop's page shows its contract in plain words, and links to the real
   assert.match(storefront(harbour, []), /Our own adviser/);
 });
 
+test("a shop's page leads to the buyer site its contract allows, and says when fruit can come", async () => {
+  const html = await (await fetch(SHOP)).text();
+  assert.ok(html.includes(`<a href="${AGENT}/">Order through OpenSkill</a>`));
+  assert.match(html, /<dt>Earliest delivery<\/dt><dd>24 hours after ordering<\/dd>/);
+  assert.match(html, /<link rel="icon" href="data:image\/svg\+xml,/);
+  // The contract sends buyers with a question here, so there must be an answer to find.
+  const doc = await (await fetch(`${SHOP}/.well-known/openskill-shop.json`)).json();
+  assert.match(await (await fetch(SHOP + doc.shop.contact_url)).text(), /<section id="contact"/);
+  const shop = { name: "X", delivery: { areas: [], fee: 0, min_order: 0, lead_time_hours: 0 } };
+  for (const callers of [[], ["*"], ["javascript:alert(1)"]]) assert.doesNotMatch(storefront(shop, [], { callers }), /through OpenSkill|javascript:|Earliest delivery/);
+});
+
+test("the shop refuses details nobody could deliver to", async () => {
+  const before = (await desk()).length;
+  for (const bad of [{ phone: "abcdefghij" }, { phone: "12345     6" }, { phone: "----------" }, { customer_name: " " }, { customer_name: "123" }, { address: "     " }]) {
+    const { ok, code } = await place(bad);
+    assert.deepEqual([ok, code], [false, "invalid_input"], JSON.stringify(bad));
+  }
+  assert.equal((await desk()).length, before);
+  for (const good of [{ phone: "+91 98765 43210" }, { phone: "(0484) 2345678" }, { customer_name: "ആശ" }]) assert.equal((await place(good)).ok, true, JSON.stringify(good));
+});
+
 test("the seller sees a new order with its delivery details, once", async () => {
   const request_id = crypto.randomUUID();
   const placed = await place({ request_id });

@@ -15,7 +15,7 @@ Your assistant ──MCP──► connector ──► shops' catalogues and quot
 |---|---|
 | `find_shops` | Lists the shops, with the safety check's result |
 | `search_products` | What they sell |
-| `compare_prices` | The same basket at every shop, delivery included, and [a larger amount that costs less](buy-page.md#more-for-less), if there is one |
+| `compare_prices` | The same basket at every shop, delivery included, how soon each can deliver, and [a larger amount that costs less](buy-page.md#more-for-less), if there is one |
 | `prepare_order` | Makes a one-time approval link. Orders nothing |
 | `order_status` | Waiting, declined, expired, or the shop's own order number |
 
@@ -44,14 +44,14 @@ The thinking happens in the buyer's own assistant: the connector contains no AI.
 `node scripts/dev.mjs` starts the site, the demo shops and the connector (`http://localhost:8087/mcp`). Then:
 
 - **Neutral test assistant**, without AI: `node scripts/neutral-assistant.mjs http://localhost:8087/mcp "2 kg Shimla apples, 1 dozen Nendran bananas" 682001 --wait`
-- **Claude Desktop**: Settings → Developer → Edit Config, add the entry below next to anything already there, start `dev.mjs`, then quit Claude completely and open it again. If Claude starts first, it reports "The OpenSkill connector is not running". Keep `dev.mjs` running in its own PowerShell window, because quitting Claude also stops servers it started.
+- **Claude Desktop**: Settings → Developer → Edit Config, add the entry below next to anything already there, with your own path to this folder, start `dev.mjs`, then quit Claude completely and open it again. If Claude starts first, it reports "The OpenSkill connector is not running". Keep `dev.mjs` running in its own PowerShell window, because quitting Claude also stops servers it started.
 
 ```json
 {
   "mcpServers": {
     "openskill": {
       "command": "C:\\Program Files\\nodejs\\node.exe",
-      "args": ["C:\\Users\\lijum\\OneDrive\\Documents\\Anti-Gravity Projects\\Agentic-Web_OpenSkill\\connector\\stdio.mjs", "http://localhost:8087/mcp"]
+      "args": ["C:\\PATH\\TO\\Agentic-Web_OpenSkill\\connector\\stdio.mjs", "http://localhost:8087/mcp"]
     }
   }
 }
@@ -77,4 +77,4 @@ One Cloud Run service, `openskill-connector`, with its own limited account, and 
 
 `tests/connector.test.mjs`, 10 tests: both protocol generations, malformed messages, refused and doubtful shops, made-up arguments, ten approvals at once, and used, declined, expired and changed links. In the browser, on the source files: approve with a double click (one order), reload, decline, a changed link, and an order over the limit. On the built files: approval by keyboard at phone size, while the test assistant waited and then reported the order number.
 
-All 115 offline tests pass, and the 51 earlier browser tests still pass on both the source and the built files. On the built files, leave a minute between the browser suites: together they pass Fresh Fruits' limit of 120 calls a minute, and the shop then answers "too many requests", which looks like a failed test (seen once, 2026-12-22).
+At the time, all 115 offline tests passed, and the 51 earlier browser tests on both the source and the built files. On the built files, leave a minute between the browser suites: together they pass Fresh Fruits' limit of 120 calls a minute, and the shop then answers "too many requests", which looks like a failed test (seen once, 2026-12-22).

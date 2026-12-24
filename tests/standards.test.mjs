@@ -63,17 +63,15 @@ test("openapi.json lists exactly the contract's calls, and every answer has the 
   }
 });
 
-test("contract v0.2 adds group orders and a largest order; v0.1 shops still pass", async () => {
+test("contract v0.2 adds a largest order; v0.1 shops still pass", async () => {
   const check = (doc, origin) => checkContract(doc, origin, PAGE);
   const fresh = await read(FRESH, CONTRACT_PATH);
-  assert.deepEqual([fresh.openskill_shop, fresh.group_orders, fresh.delivery.max_order], ["0.2", { accepted: true, cut_off: "18:00+05:30" }, 5000]);
+  assert.deepEqual([fresh.openskill_shop, fresh.delivery.max_order], ["0.2", 5000]);
   const nila = await read("https://nila.example", CONTRACT_PATH);
-  assert.deepEqual([nila.openskill_shop, nila.group_orders], ["0.1", undefined]);
+  assert.deepEqual([nila.openskill_shop, nila.delivery.max_order], ["0.1", undefined]);
   assert.equal(check(fresh, FRESH).verdict, "ALLOW");
   assert.equal(check(nila, "https://nila.example").verdict, "ALLOW");
-  for (const bad of [{ accepted: "yes" }, {}, null, [], "yes", { accepted: true, cut_off: "6pm" }, { accepted: true, cut_off: "25:00+05:30" }, { accepted: true, cut_off: ["18:00+05:30"] }]) {
-    assert.equal(check({ ...fresh, group_orders: bad }, FRESH).verdict, "DENY", JSON.stringify(bad));
-  }
+  assert.equal(check({ ...fresh, group_orders: { accepted: true } }, FRESH).verdict, "ALLOW", "information this agent doesn't know is no reason to refuse");
   for (const max_order of ["5000", -1, 50]) assert.equal(check({ ...fresh, delivery: { ...fresh.delivery, max_order } }, FRESH).verdict, "DENY", String(max_order));
 });
 

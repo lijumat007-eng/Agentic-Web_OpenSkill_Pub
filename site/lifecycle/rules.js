@@ -101,6 +101,15 @@ export function priceBasket(items, catalog, delivery = {}, pincode) {
 }
 
 /**
+ * When a delivery can come at the earliest, from the contract's delivery rules.
+ *
+ * :return: Such as "24 hours after ordering", or "" when the shop doesn't say.
+ */
+export const soonest = ({ lead_time_hours: hours } = {}) => (hours ? `${hours} ${hours === 1 ? "hour" : "hours"} after ordering` : "");
+/** The same as a field for a result, or no field. */
+export const arrival = (delivery) => (soonest(delivery) ? { earliest_delivery: soonest(delivery) } : {});
+
+/**
  * More fruit for less money: does a larger amount of one item make the whole basket cheaper,
  * through a bulk price, free delivery or both? Asking a buyer to spend more is never a tip.
  *

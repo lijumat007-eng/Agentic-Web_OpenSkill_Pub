@@ -203,10 +203,6 @@ function checkDocument(doc, fetchOrigin, deny, review) {
     || amounts.some((k) => delivery[k] !== undefined && !(typeof delivery[k] === "number" && delivery[k] >= 0))
     || (delivery.areas !== undefined && !(Array.isArray(delivery.areas) && delivery.areas.every((a) => /^\d{1,6}$/.test(a?.pincode_prefix))))) deny("format", "The delivery rules are not written properly.");
   else if (delivery.max_order < (delivery.min_order ?? 0)) deny("format", "The shop's largest order is below its smallest.");
-  // v0.2: whether neighbours may put their orders together, and until when each day.
-  const group = doc.group_orders;
-  if (group !== undefined && !(group && typeof group === "object" && !Array.isArray(group) && typeof group.accepted === "boolean"
-    && (group.cut_off === undefined || (typeof group.cut_off === "string" && /^([01]\d|2[0-3]):[0-5]\d[+-](0\d|1[0-4]):[0-5]\d$/.test(group.cut_off))))) deny("format", "The group order rules are not written properly.");
   // v0.2: where the shop's own agent is. An address on another site is refused below; the
   // agent's files are checked before each use (adviser.js).
   const { adviser } = doc;

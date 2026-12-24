@@ -27,7 +27,7 @@ If you forget everything else, say that at the start and at the end.
 | The question is typed in the chat | This is my shopping agent, running in my browser. I ask which shop is cheapest for apples and bananas. |
 | The question card "Contact 3 shops". Click **Allow** | Before it contacts anyone, it asks me. |
 | The **Price comparison** table | These prices come from the shops, not from the AI. Fresh Fruits is cheapest. |
-| The order box, slowly from top to bottom. Click **Send the order** | The agent prepares the order. But only I can send it. |
+| The order box, slowly from top to bottom. Type the name, phone and address there. Click **Send the order** | The agent prepares the order. My address goes only to the shop, never to the AI. And only I can send it. |
 | The shop's order desk, with the new order | One click, and the shop has it. |
 
 **Feeling:** steady. Stop talking for a moment when you click "Send". The click is the most important picture in the video.
@@ -71,7 +71,7 @@ You don't say these in the video. Knowing them makes you sound sure of yourself,
 1. Today an assistant that wants to buy from a small shop has to read its web page like a person and guess. That breaks easily, and the shop can trick it.
 2. With OpenSkill, the shop publishes a few small files. An assistant reads them and knows exactly what it can buy and how.
 3. The assistant checks the files before it trusts the shop.
-4. The shop gives the price. The buyer clicks. The order goes from the buyer's browser straight to the shop.
+4. The shop gives the price. The buyer types their address in the order box and clicks. The order goes from the buyer's browser straight to the shop, and the AI never sees the address.
 
 ## Words to know
 
@@ -81,7 +81,7 @@ You don't say these in the video. Knowing them makes you sound sure of yourself,
 | Personal agent | The one that works for the buyer. In our demo it runs in the browser |
 | Contract | Small files on the shop's site: what it sells, where it delivers, its rules, how to order |
 | Eight rules | The checks before a shop is used (next table) |
-| Approval | The order box. Nothing is ordered until the buyer clicks |
+| Approval | The order box. The buyer types where it should go. Nothing is ordered until they click |
 | Adviser | Harbour Fruits' own agent. It only gives ideas |
 | Connector | Lets an assistant you already use shop at these shops |
 | Open standards | Poppy says who the shop is. OpenAPI says what can be called. Our contract adds whether it is safe |
@@ -106,6 +106,7 @@ To remember them: **who** is the shop (1, 2), **where** does my data go (3, 4), 
 | Number | What it is |
 |---|---|
 | ₹550 and ₹565 | Fresh Fruits and Harbour, for 2 kg Shimla apples and 1 dozen Nendran bananas, delivered |
+| 24 and 12 hours | The earliest delivery: Fresh Fruits is cheaper, Harbour is sooner. The table shows both, and the buyer chooses |
 | 8 | Rules every shop must pass |
 | 2 + 1 | Two agents of ours (`shopping_agent`, `price_finder`), and Harbour's adviser on another site |
 | 3 | Shops online. Shady Fruit is only on this computer, on purpose |
@@ -126,13 +127,16 @@ Its words can be wrong. That is why the price table and the order box come from 
 The AI may read it. But code, not the AI, holds the price, the spending limit and the click. The contract maker shows this openly as an honest limit.
 
 **What does the shop have to do?**
-Fill in a form, and run a small server that gives prices and takes orders. It has no AI in it. Files alone can't take orders, and we say so.
+Fill in a form, and run a small server that gives prices and takes orders. It has no AI in it. Files alone can't take orders, and we say so. For a very small shop, the company that hosts its website could run it.
 
 **Who pays for the AI?**
 The buyer's own assistant. The shop pays nothing for AI.
 
+**Does the AI see my name and address?**
+No. I type them in the page's own order box, and they go straight to the shop. The agent is told not to ask for them.
+
 **Does it take payments?**
-No. It is a demo: nothing is paid or delivered.
+No. It is a demo: nothing is paid or delivered. The shop's stock doesn't go down either. We show finding, checking and ordering, not running a shop.
 
 **Do real shops use it?**
 Not yet. Say it plainly, and add what the shop owner and buyers told you, if you have shown it to them by then.
@@ -176,7 +180,7 @@ It is checked before it runs, it runs in the buyer's browser, it sees only the r
 3. **Keep the AI settings closed.** They show the names of AI companies.
 4. **Scroll so the line above the chat is out of view.** After the first answer it shows the name of the AI model. Check every recording for this.
 5. Press **F11** for full screen, so no browser logo, tabs or bookmarks are visible. Turn off notifications.
-6. No spending limit set. Press **New chat** before each take.
+6. No spending limit set. Click **Clear this list** under "Your orders". Press **New chat** before each take.
 7. Open the shop front (http://localhost:8090) and the order desk (http://localhost:8090/seller) in two other tabs.
 
 ## What to type
@@ -190,8 +194,10 @@ Compare the price of 2 kg Shimla apples and 1 dozen Nendran bananas, delivered t
 ```
 
 ```
-Order it from Fresh Fruits. Name Sam, phone 9000000000, address 12 Demo Lane, Kochi, pincode 682001.
+Order it from Fresh Fruits.
 ```
+
+Then, in the order box, not in the chat: Name **Sam**, Phone **9000000000**, Address **12 Demo Lane, Kochi**. The pincode is already there.
 
 **Scene 4** (New chat first)
 

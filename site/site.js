@@ -6,6 +6,7 @@ import { patientFetch } from "./ai-limit.js";
 import { forPeople, tipText, writeBasket } from "./basket.js";
 import { MAX_ADDED, addedCookie, readAdded, typedAddress } from "./added-shops.js";
 import { DEV, Shops, events } from "./lifecycle/bind.js";
+import { comes, detailFields, privacy, typed } from "./order-form.js";
 import { ShopActions } from "./site-actions.js";
 import { unitNotAgreed, unverifiedOrderIds } from "./lifecycle/rules.js";
 import { spendingLimit } from "./spending-limit.js";
@@ -35,6 +36,7 @@ export class AssistantMount {
     AssistantMount.setUpFolds();
     AssistantMount.setUpLimit();
     AssistantMount.setUpShops();
+    AssistantMount.setUpOrders();
     window.fetch = patientFetch(Advice.fetch(window.fetch.bind(window)), AssistantMount.showWait);
     try {
       const { boot } = await import("./runtime/index.js");
@@ -50,7 +52,6 @@ export class AssistantMount {
       Advice.install(booted.engine, { chat: () => [...document.querySelectorAll("#ns-msgs .ns-msg.user")].map((e) => e.textContent).join("\n") });
       Shops.askToContact = AssistantMount.askToContact;
       Shops.askToReview = AssistantMount.askToReview;
-      ShopActions.onReceipt = AssistantMount.showReceipts;
       ShopActions.onCompare = AssistantMount.showComparison;
       ShopActions.onAdvice = (offer) => AssistantMount.showComparison({ offers: [offer], others: [], advice: true });
       ShopActions.onQuote = AssistantMount.gatherQuotes;
@@ -127,7 +128,8 @@ export class AssistantMount {
 
   /**
    * Ask the visitor to confirm an order. Everything shown is worked out by this page and
-   * the shop, never taken from the model's words.
+   * the shop, never taken from the model's words. The visitor types where it should go here,
+   * so the model never learns it.
    *
    * :raises Error: The reason, when the order can't go ahead; the model receives it.
    */
@@ -155,10 +157,10 @@ export class AssistantMount {
     if (unitProblem) throw new Error(`Nothing was ordered. ${unitProblem}`);
     if (AssistantMount.askedFor === message) throw new Error("Nothing was sent. The visitor is already being asked about an order for this message.");
     AssistantMount.askedFor = message;
-    const confirmed = await new Promise((resolve) => AssistantMount.openDialog(AssistantMount.dialogContent(items[0].arguments, proposal), (yes) => {
+    const confirmed = await new Promise((resolve) => AssistantMount.openDialog(AssistantMount.dialogContent(items[0].arguments, proposal), (details) => {
       // Approved at the click: a page in the background gets "close" events late.
-      if (yes) ShopActions.approve(items[0].arguments, proposal);
-      resolve(yes);
+      if (details) ShopActions.approve(items[0].arguments, proposal, details);
+      resolve(Boolean(details));
     }));
     AssistantMount.keepFocusInChat();
     return confirmed;
@@ -184,7 +186,7 @@ export class AssistantMount {
     return upTo.slice(from).map((e) => e.textContent).join("\n");
   }
 
-  /** The dialog's words and details, as plain data. */
+  /** The dialog's words, details and fields. exact() is what would be sent, for what is typed so far. */
   static dialogContent(args, proposal) {
     const shop = proposal.bound.entry;
     const demo = proposal.bound.contract.shop.demo === true;
@@ -193,25 +195,29 @@ export class AssistantMount {
       "Shop": shop.name,
       "Sent to (origin)": shop.origin,
       "Items": proposal.lines.map((l) => `${l.name}: ${l.quantity} ${l.unit}${piece(l)} × ₹${l.unit_price} = ₹${l.line_total}`).join("; "),
-      "Delivery": proposal.delivery_fee ? `₹${proposal.delivery_fee}` : "Free",
+      "Delivery": [proposal.delivery_fee ? `₹${proposal.delivery_fee}` : "Free", comes(proposal.bound)].filter(Boolean).join("; "),
       "Total": `₹${proposal.total} (${proposal.priced_by})`,
     };
     const limit = spendingLimit.read().amount;
     if (limit !== null) details["Your spending limit"] = `₹${limit} per order`;
     if (proposal.estimate_differs) details["Check the price"] = `The shop's own price list comes to ₹${proposal.estimate}, but it quoted ₹${proposal.total}. The quote is what it will charge.`;
-    for (const [field, value] of Object.entries(proposal.shared)) details[`Shared: ${field.replaceAll("_", " ")}`] = String(value);
     details["Can it be cancelled?"] = "No, not from here";
     return {
       title: `Send this order to ${shop.name}?`,
-      sentence: `Your agent will send this ${demo ? "demo " : ""}order to ${shop.origin}. Only the items and the details below are sent: no AI key, no cookies.${demo ? " Nothing is paid or delivered." : ""}`,
+      sentence: `This page will send this ${demo ? "demo " : ""}order to ${shop.origin}. Only the items and the details below are sent: no AI key, no cookies.`,
+      privacy: privacy(proposal.bound, "your agent or its AI"),
+      fields: detailFields(proposal.bound, args.pincode, ShopActions.given.at(-1)),
       confirm: `Send the order to ${shop.name}`,
       decline: "Don't order",
       details,
-      exact: `POST ${shop.origin}${proposal.bound.contract.capabilities.order.url}\n${JSON.stringify({ request_id: proposal.request_id, ...(proposal.quote_id ? { quote_id: proposal.quote_id } : {}), items: args.items, ...proposal.shared, expected_total: proposal.total }, null, 2)}`,
+      exact: (typedSoFar) => `POST ${shop.origin}${proposal.bound.contract.capabilities.order.url}\n${JSON.stringify(ShopActions.orderBody(args, proposal, typedSoFar), null, 2)}`,
     };
   }
 
-  /** The order dialog. It answers at the click itself. */
+  /**
+   * The order dialog. It answers at the click itself, with what was typed, or null for no.
+   * Not an HTML form on purpose, like the limit: the agent must not be able to fill it in.
+   */
   static openDialog(content, answer) {
     const dialog = document.createElement("dialog");
     dialog.className = "assistant-review";
@@ -231,30 +237,43 @@ export class AssistantMount {
       description.textContent = value;
       list.append(term, description);
     }
+    const where = document.createElement("div");
+    where.className = "order-fields";
+    const whereTitle = document.createElement("h3");
+    whereTitle.textContent = "Where should it go?";
+    const who = document.createElement("p");
+    who.textContent = content.privacy;
+    where.append(whereTitle, who, ...content.fields);
     const exact = document.createElement("details");
     const exactLabel = document.createElement("summary");
     exactLabel.textContent = "Technical details";
     const exactText = document.createElement("pre");
-    exactText.textContent = content.exact;
+    const showExact = () => { exactText.textContent = content.exact(typed(where)); };
+    where.addEventListener("input", showExact);
+    showExact();
     exact.append(exactLabel, exactText);
     let done = false;
-    const finish = (yes) => {
+    const finish = (details) => {
       if (done) return;
       done = true;
       dialog.close();
       dialog.remove();
-      answer(yes);
+      answer(details);
     };
     const confirmButton = document.createElement("button");
     confirmButton.textContent = content.confirm;
-    confirmButton.addEventListener("click", () => finish(true));
+    confirmButton.addEventListener("click", () => {
+      const wrong = [...where.querySelectorAll("input")].find((input) => !input.checkValidity());
+      if (wrong) wrong.reportValidity(); // the browser says what is wrong, at the field
+      else finish(typed(where));
+    });
     const declineButton = document.createElement("button");
     declineButton.className = "assistant-decline";
     declineButton.textContent = content.decline;
-    declineButton.addEventListener("click", () => finish(false));
+    declineButton.addEventListener("click", () => finish(null));
     // Escape closes the dialog without ordering.
-    dialog.addEventListener("close", () => finish(false));
-    dialog.append(heading, sentence, list, exact, confirmButton, declineButton);
+    dialog.addEventListener("close", () => finish(null));
+    dialog.append(heading, sentence, list, where, exact, confirmButton, declineButton);
     document.body.append(dialog);
     dialog.showModal();
   }
@@ -448,6 +467,17 @@ export class AssistantMount {
     });
   }
 
+  /** On a phone the price table is below the chat, out of sight, so the chat gets a way to it. */
+  static pointToPrices(text) {
+    const bar = document.querySelector(".ns-inputbar");
+    if (!bar || document.querySelector("#see-prices")) return;
+    const link = document.createElement("a");
+    link.id = "see-prices";
+    link.href = "#compare";
+    link.textContent = text;
+    bar.before(link);
+  }
+
   /** The last price comparison, from the shops' own quotes. The model can't write here. */
   static showComparison({ asked = [], pincode, offers, others, advice = false, left_out = 0 }) {
     const add = (parent, tag, text) => {
@@ -457,6 +487,7 @@ export class AssistantMount {
       return element;
     };
     document.querySelector("#compare").hidden = false;
+    AssistantMount.pointToPrices("See the shops' own prices ↓");
     document.querySelector("#compare-heading").textContent = advice ? "Suggested basket" : "Price comparison";
     document.querySelector("#compare-for").textContent = advice ? `Fruit and amounts from ${offers[0].shop}'s own adviser. Prices from the shop's quote.` : `${asked.map((i) => `${i.quantity} ${i.unit} ${i.id}`).join(", ")}${pincode ? `, delivered to ${pincode}` : ""}`;
     const body = document.querySelector("#compare-offers");
@@ -468,7 +499,8 @@ export class AssistantMount {
       for (const l of offer.lines) add(shop, "small", `${l.name}: ${l.quantity} ${l.unit} × ₹${l.unit_price} = ₹${l.line_total}`);
       if (offer.cannot_be_ordered) add(shop, "small", offer.cannot_be_ordered.replace("the visitor's", "your")).className = "compare-blocked";
       if (offer.more_for_less) add(shop, "small", tipText(offer)).className = "compare-tip";
-      add(row, "td", offer.delivery_fee ? `₹${offer.delivery_fee}` : "Free");
+      const delivery = add(row, "td", offer.delivery_fee ? `₹${offer.delivery_fee}` : "Free");
+      if (offer.earliest_delivery) add(delivery, "small", offer.earliest_delivery.replace(/(.+) after ordering/, "after $1"));
       const total = add(row, "td", `₹${offer.total}`);
       if (offer.estimate) add(total, "small", "estimate");
       if (offers.length > 1 && offer.total === offers[0].total) {
@@ -489,6 +521,17 @@ export class AssistantMount {
     if (left_out) add(rest, "li", `${left_out} more ${left_out === 1 ? "shop was" : "shops were"} not asked. Your agent asks only a few shops at once, starting with those you added.`);
   }
 
+  /** The visitor's orders are there before the assistant is, also those from another tab. */
+  static setUpOrders() {
+    ShopActions.onReceipt = AssistantMount.showReceipts;
+    window.addEventListener("storage", AssistantMount.showReceipts);
+    document.querySelector("#orders-clear").addEventListener("click", () => {
+      ShopActions.orders.clear();
+      AssistantMount.showReceipts();
+    });
+    AssistantMount.showReceipts();
+  }
+
   /** List the orders shops really confirmed. The model can't write here. */
   static showReceipts() {
     const list = document.querySelector("#orders-list");
@@ -499,11 +542,11 @@ export class AssistantMount {
       li.className = className;
       return li;
     };
-    list.replaceChildren(
-      ...ShopActions.receipts.map((r) => row(`${r.order_id} at ${r.shop}: ${items(r)}`)),
-      ...ShopActions.unresolved.map((u) => row(`May or may not have been placed at ${u.shop}: ${items(u)} The shop stopped answering. Check with the shop before ordering again, and give it this reference: ${u.request_id}`, "order-warning")),
-    );
+    list.replaceChildren(...ShopActions.orders.read().map((o) => (o.order_id
+      ? row(`${o.order_id} at ${o.shop}: ${items(o)}`)
+      : row(`May or may not have been placed at ${o.shop}: ${items(o)} The shop stopped answering. Check with the shop before ordering again, and give it this reference: ${o.request_id}`, "order-warning"))));
     document.querySelector("#orders-none").hidden = list.children.length > 0;
+    document.querySelector("#orders-clear").hidden = !list.children.length;
   }
 
   /** Show each shop's lifecycle steps as they happen. */
@@ -529,7 +572,7 @@ export class AssistantMount {
         shop.querySelector("ol").append(step);
       }
       step.dataset.state = detail.state;
-      const mark = { done: "✓", failed: "✗", running: "…", skipped: "–" }[detail.state] || "";
+      const mark = { done: "✓", failed: "✗", missed: "✗", running: "…", skipped: "–" }[detail.state] || "";
       step.textContent = `${mark} ${STEPS[detail.step] || detail.step}${detail.detail ? `: ${detail.detail}` : ""}`;
       if (detail.rules) step.append(AssistantMount.ruleList(detail.rules));
       document.querySelector("#lifecycle-short").textContent = AssistantMount.checkedSoFar(panel);
@@ -538,11 +581,12 @@ export class AssistantMount {
 
   /** The results in a few words, seen with the section closed: "(2 ready, 1 refused)". */
   static checkedSoFar(panel) {
-    const count = { ready: 0, refused: 0, "not allowed by you": 0, checking: 0 };
+    const count = { ready: 0, refused: 0, "did not answer": 0, "not allowed by you": 0, checking: 0 };
     for (const shop of panel.children) {
       const has = (step, state) => Boolean(shop.querySelector(`[data-step="${step}"][data-state="${state}"]`));
       if (has("consent", "failed")) count["not allowed by you"]++;
       else if (shop.querySelector('[data-state="failed"]')) count.refused++;
+      else if (shop.querySelector('[data-state="missed"]')) count["did not answer"]++;
       else if (has("bound", "done")) count.ready++;
       else count.checking++;
     }
@@ -569,13 +613,13 @@ export class AssistantMount {
       if (bar.dataset.turnActive === "true") return;
       const last = AssistantMount.currentMessage();
       if (last !== document.body && !last.nextElementSibling) {
-        AssistantMount.warn(last, 'The assistant stopped without an answer. Anything it ordered is listed under "Orders placed from this page". You can ask again.');
+        AssistantMount.warn(last, 'The assistant stopped without an answer. Anything it ordered is listed under "Your orders". You can ask again.');
       }
-      const known = ShopActions.receipts.map((r) => r.order_id);
+      const known = ShopActions.orders.read().map((o) => o.order_id);
       for (const reply of document.querySelectorAll("#ns-msgs .ns-msg.bot:not([data-checked])")) {
         reply.dataset.checked = "true";
         const unknown = unverifiedOrderIds(reply.textContent, known);
-        if (unknown.length) AssistantMount.warn(reply, `Not confirmed by any shop: ${unknown.join(", ")}. This page has no such order. See "Orders placed from this page".`);
+        if (unknown.length) AssistantMount.warn(reply, `Not confirmed by any shop: ${unknown.join(", ")}. This page has no such order. See "Your orders".`);
       }
     }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
   }

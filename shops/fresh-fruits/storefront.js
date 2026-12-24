@@ -31,6 +31,9 @@ footer{background:var(--sign-deep);color:#dbe8df;margin-top:56px;padding:26px 0;
 footer a{color:#fff}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}`;
 
+// Drawn here, like the fruit, so the page asks no other site for anything.
+const ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d5238'/%3E%3Ccircle cx='16' cy='18' r='9' fill='%23ffc629'/%3E%3Cpath d='M16 10c0-4 3-6 6-6 0 4-3 6-6 6z' fill='%23fff'/%3E%3C/svg%3E";
+
 const PAGE_STYLE = `
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 32px;margin:34px 0 44px;padding:0}
 .facts div{border-left:4px solid var(--marigold);padding-left:14px}
@@ -101,31 +104,39 @@ function terms(shop, items) {
  * :param shop: shop.json: the name, delivery rules and page texts. Our own file, not input.
  * :param items: Catalogue items, as agents get them.
  * :param desk: Show a link to the order desk (only when the shop runs on this computer).
+ * :param callers: Buyer sites that may order here, as in the contract. The first one is offered
+ *   to people who have no assistant of their own.
  * :return: HTML.
  */
-export function storefront(shop, items, { desk = false } = {}) {
+export function storefront(shop, items, { desk = false, callers = [] } = {}) {
   const { name, delivery, page = {} } = shop;
   const colors = Object.entries(page.colors || {}).map(([key, value]) => `--${key}:${value}`).join(";");
   const names = new Map(items.map((i) => [i.id, i.name]));
   const shelf = [...items].sort((a, b) => Number(b.available) - Number(a.available));
+  const buyer = callers.find((c) => /^https?:\/\//.test(c));
+  const hours = delivery.lead_time_hours;
+  const soon = hours ? `${hours} ${hours === 1 ? "hour" : "hours"} after ordering` : "";
   const areas = delivery.areas.map((a) => a.pincode_prefix).join(", ");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(name)}</title><meta name="description" content="Fruit delivered${page.place ? ` across ${esc(page.place)}` : ""}. A demo shop."><style>${STYLE}${PAGE_STYLE}${colors ? `:root{${colors}}` : ""}</style></head>
+<title>${esc(name)}</title><meta name="description" content="Fruit delivered${page.place ? ` across ${esc(page.place)}` : ""}. A demo shop."><link rel="icon" href="${ICON}"><style>${STYLE}${PAGE_STYLE}${colors ? `:root{${colors}}` : ""}</style></head>
 <body><div class="demo">Demo shop. Nothing is charged and nothing is delivered.</div>
 <header class="sign"><div class="wrap"><div><h1 class="name">${esc(name)}</h1><p><span lang="ml">പഴങ്ങൾ</span> &nbsp;${esc(page.tagline || "Fresh fruit, delivered")}</p></div>
-<nav aria-label="Shop"><a href="#fruit">Fruit</a><a href="#contract">Our shop contract</a><a href="#order">How to order</a>${desk ? '<a href="/seller">Order desk</a>' : ""}</nav></div></header><div class="awning"></div>
+<nav aria-label="Shop"><a href="#fruit">Fruit</a><a href="#contract">Our shop contract</a><a href="#order">How to order</a><a href="#contact">Contact</a>${desk ? '<a href="/seller">Order desk</a>' : ""}</nav></div></header><div class="awning"></div>
 <main class="wrap"><dl class="facts">
 <div><dt>Delivery</dt><dd>${rupees(delivery.fee)}${delivery.free_over === undefined ? "" : `, free from ${rupees(delivery.free_over)}`}</dd></div>
 <div><dt>Where we deliver</dt><dd>${page.place ? `${esc(page.place)}, pincodes` : "Pincodes"} starting ${esc(areas)}</dd></div>
 <div><dt>Smallest order</dt><dd>${rupees(delivery.min_order)} of fruit</dd></div>${delivery.max_order ? `
-<div><dt>Largest order</dt><dd>${rupees(delivery.max_order)} of fruit</dd></div>` : ""}
-<div><dt>When to order</dt><dd>${esc(delivery.lead_time_hours)} hours ahead</dd></div></dl>
+<div><dt>Largest order</dt><dd>${rupees(delivery.max_order)} of fruit</dd></div>` : ""}${soon ? `
+<div><dt>Earliest delivery</dt><dd>${esc(soon)}</dd></div>` : ""}</dl>
 <section id="fruit" aria-labelledby="fruit-h"><div class="head"><h2 id="fruit-h">Today’s fruit</h2><p>${items.filter((i) => i.available).length} kinds available</p></div>
 <ul class="fruit">${shelf.map((i) => card(i, names, page.pictures)).join("\n")}</ul></section>
 ${terms(shop, items)}
 <section id="order" class="order" aria-labelledby="order-h"><div><h2 id="order-h">Order through your shopping assistant</h2>
-<p>Tell your own assistant what you want. It reads our prices, shows you the full order, and sends it to us only when you say yes.</p>${page.example ? `<p class="say">“${esc(page.example)}”</p>` : ""}</div>
-<ol><li>Your assistant checks <a href="#contract">our shop contract</a>.</li><li>We quote the price, with delivery.</li><li>You approve the order and the details you share.</li><li>We give you an order number to follow it.</li></ol></section></main>
+<p>Tell your own assistant what you want. It reads our prices, shows you the full order, and sends it to us only when you say yes.</p>${page.example ? `<p class="say">“${esc(page.example)}”</p>` : ""}${buyer ? `
+<p>No assistant of your own? <a href="${esc(buyer)}/">Order through OpenSkill</a>. It is the buyer site our contract allows.</p>` : ""}</div>
+<ol><li>Your assistant checks <a href="#contract">our shop contract</a>.</li><li>We quote the price, with delivery.</li><li>You type where it should go, and approve the order.</li><li>We give you an order number to follow it.</li></ol></section>
+<section id="contact" class="order" aria-labelledby="contact-h"><div><h2 id="contact-h">Contact</h2>
+<p>This is a demo shop, so there is no phone number and nobody answers. A real shop puts its phone number and opening hours here, because its contract sends buyers to this page when an order needs a person.</p></div></section></main>
 <footer><div class="wrap">${esc(name)} is a demo shop for the OpenSkill project. It has no staff, takes no payment and delivers nothing.</div></footer></body></html>`;
 }

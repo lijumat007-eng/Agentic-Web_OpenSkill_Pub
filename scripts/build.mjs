@@ -68,7 +68,7 @@ export async function build({ shop, harbour, nila, connector, out = join(ROOT, "
     // The same folders as here, so the connector runs the site's own rules unchanged.
     const to = join(out, "connector");
     const own = ["server.mjs", "mcp.mjs", "links.mjs", "shops.mjs", "tools.mjs"].map((f) => `connector/${f}`);
-    const shared = ["site/lifecycle", "site/runtime/actions.js", "site/site-actions.js", "site/spending-limit.js", "site/added-shops.js", "site/basket.js", "shops/fresh-fruits/firestore.mjs", "shops/fresh-fruits/limiter.js"];
+    const shared = ["site/lifecycle", "site/runtime/actions.js", "site/site-actions.js", "site/orders.js", "site/spending-limit.js", "site/added-shops.js", "site/basket.js", "shops/fresh-fruits/firestore.mjs", "shops/fresh-fruits/limiter.js"];
     for (const path of [...own, ...shared]) await cp(join(ROOT, path), join(to, path), { recursive: true });
     await cp(join(pages, "directory.json"), join(to, "connector", "directory.json"));
     await writeFile(join(to, "server.mjs"), 'import { main } from "./connector/server.mjs";\nawait main();\n');

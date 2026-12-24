@@ -79,7 +79,7 @@ async function compare(event) {
     button.addEventListener("click", () => choose(offer, pincode));
     return element("li", { className: i === 0 && offers.length > 1 ? "best" : "" },
       element("p", {}, element("strong", { textContent: `${offer.shop}: ₹${offer.total}` }), i === 0 && offers.length > 1 ? " (cheapest)" : ""),
-      element("p", { className: "quiet", textContent: `${offer.lines.map((l) => `${l.name} ₹${l.line_total}`).join(", ")}, delivery ${offer.delivery_fee ? `₹${offer.delivery_fee}` : "free"}${offer.estimate ? ". An estimate from its price list" : ""}` }),
+      element("p", { className: "quiet", textContent: `${offer.lines.map((l) => `${l.name} ₹${l.line_total}`).join(", ")}, delivery ${offer.delivery_fee ? `₹${offer.delivery_fee}` : "free"}${offer.earliest_delivery ? `. Comes ${offer.earliest_delivery}, at the earliest` : ""}${offer.estimate ? ". An estimate from its price list" : ""}` }),
       ...tip(offer),
       blocked ? element("p", { className: "blocked", textContent: `${blocked}${blocked.includes("limit") ? " You can change it on the assistant page." : ""}` }) : button);
   }));
@@ -121,7 +121,8 @@ async function order(event) {
   };
   lock(true);
   say("Checking the price once more…");
-  const args = { shop: bound.entry.origin, items: offer.lines.map(({ id, quantity }) => ({ id, quantity })), ...typed(event.target), pincode };
+  const args = { shop: bound.entry.origin, items: offer.lines.map(({ id, quantity }) => ({ id, quantity })), pincode };
+  const details = typed(event.target);
   let proposal;
   try {
     proposal = await ShopActions.prepare(args);
@@ -133,7 +134,7 @@ async function order(event) {
   // The click was for the total on the screen, and for no other.
   if (proposal.total !== offer.total) return stop(`Nothing was ordered. The total is now ₹${proposal.total}, not ₹${offer.total}. Compare again to see the new prices.`);
   say("Sending the order…");
-  ShopActions.approve(args, proposal);
+  ShopActions.approve(args, proposal, details);
   let result;
   try {
     result = await ShopActions.order(args);

@@ -1,11 +1,13 @@
 // The agent's five fixed tools (PLAN D1): the shops change, the tools don't. Each tool
 // binds the named shop first (lifecycle/bind.js), then calls it through its contract.
-// The model only proposes shops, items and the visitor's details. This page works out
-// every total, gives each order its request_id, and sends an order only if the visitor
-// approved that exact proposal in this page's dialog.
+// The model only proposes a shop, items and a pincode. This page works out every total,
+// gives each order its request_id, and sends an order only if the visitor approved that
+// exact proposal in this page's dialog. The visitor types their name, phone and address
+// there, so no model ever gets them.
 import { Shops } from "./lifecycle/bind.js";
-import { matches, moreForLess, pickItems, priceBasket, quoteProblem } from "./lifecycle/rules.js";
+import { arrival, matches, moreForLess, pickItems, priceBasket, quoteProblem } from "./lifecycle/rules.js";
 import { shopJson } from "./lifecycle/net.js";
+import { OrderBook } from "./orders.js";
 import { spendingLimit } from "./spending-limit.js";
 
 // Naming the shops in a tool's description saves a model call at the start of every chat.
@@ -19,6 +21,7 @@ const searchDescription = (known) => `Read a shop's catalogue: item ids, names, 
 const ORDER_TIMEOUT_MS = 8000;
 // An approval is for now. If the computer sleeps after "Place order", don't order on waking.
 const APPROVAL_MS = 30000;
+const MOST_ORDERS = 10; // told to the agent at once
 const CONTACT_FIELDS = ["customer_name", "phone", "email", "address", "pincode", "delivery_time", "notes"];
 const ITEMS = {
   type: "array", minItems: 1, maxItems: 20,
@@ -47,11 +50,10 @@ const SHOP_ARG = { type: "string", minLength: 1, maxLength: 120, description: "T
 export class ShopActions {
   // Proposals the visitor has approved, by exact arguments. Each is used once.
   static approved = new Map();
-  // Orders shops really confirmed to this page: the only source of order numbers.
-  static receipts = [];
-  // Orders that may or may not have reached a shop.
-  static unresolved = [];
-  // Contact details seen in order requests on this page, so they are never sent anywhere else.
+  // Orders shops really confirmed to this browser, the only source of order numbers, and
+  // those that may or may not have reached a shop.
+  static orders = new OrderBook(() => window.localStorage);
+  // Contact details the visitor typed on this page, so they are never sent anywhere else.
   static given = [];
   static onReceipt = () => {};
   // Shows a finished comparison on the page; set by site.js.
@@ -105,10 +107,12 @@ export class ShopActions {
     // Filtered here, so the visitor's words never reach the shop.
     const items = args.query?.trim() ? catalog.items.filter((i) => matches(i, args.query)) : catalog.items;
     const { fee = 0, free_over, min_order = 0, areas = [] } = bound.contract.delivery || {};
+    const { earliest_delivery } = arrival(bound.contract.delivery);
     return {
       ok: true,
       shop: { name: bound.entry.name, origin: bound.entry.origin, currency: "INR", demo: bound.contract.shop.demo === true },
-      delivery_rule: free_over === undefined ? `Delivery costs ₹${fee}.` : `Delivery costs ₹${fee} when the items come to less than ₹${free_over}, and is free from ₹${free_over}.`,
+      delivery_rule: (free_over === undefined ? `Delivery costs ₹${fee}.` : `Delivery costs ₹${fee} when the items come to less than ₹${free_over}, and is free from ₹${free_over}.`)
+        + (earliest_delivery ? ` It comes ${earliest_delivery} at the earliest.` : ""),
       smallest_order: `₹${min_order} of items`,
       delivers_to: areas.map((a) => `pincodes starting ${a.pincode_prefix}`).join(", ") || "not stated",
       can_order_here: bound.endpoints.order === "direct",
@@ -151,7 +155,7 @@ export class ShopActions {
         const priced = picked.ok ? await ShopActions.price({ shop: entry.origin, items: picked.items, pincode: args.pincode }, { signal }) : picked;
         if (!priced.ok) return { ...shop, cannot_supply: priced.reason.replace(/^Nothing was ordered\. /, "") };
         const blocked = bound.endpoints.order !== "direct" ? "It doesn't take orders from this site." : spendingLimit.problem(priced.total);
-        return { ...shop, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...(priced.quote_id ? {} : { estimate: true }), ...(blocked ? { cannot_be_ordered: blocked } : {}), ...await ShopActions.tip(priced, args.pincode, signal) };
+        return { ...shop, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...arrival(bound.contract.delivery), ...(priced.quote_id ? {} : { estimate: true }), ...(blocked ? { cannot_be_ordered: blocked } : {}), ...await ShopActions.tip(priced, args.pincode, signal) };
       } catch {
         return { ...shop, cannot_supply: "The shop did not answer." };
       }
@@ -197,9 +201,10 @@ export class ShopActions {
         if (!priced.ok) return priced;
         const overLimit = spendingLimit.problem(priced.total);
         const { entry } = priced.bound;
+        const when = arrival(priced.bound.contract.delivery);
         const tip = await ShopActions.tip(priced, args.pincode, signal);
-        ShopActions.onQuote({ shop: entry.name, origin: entry.origin, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...(priced.quote_id ? {} : { estimate: true }), ...(overLimit ? { cannot_be_ordered: overLimit } : {}), ...tip }, args.pincode);
-        return { ok: true, lines: priced.lines, subtotal: priced.subtotal, delivery_fee: priced.delivery_fee, total: priced.total, priced_by: priced.priced_by, ...(priced.estimate_differs ? { note: `This page's own estimate was ₹${priced.estimate}.` } : {}), ...(overLimit ? { cannot_be_ordered: overLimit } : {}), ...tip };
+        ShopActions.onQuote({ shop: entry.name, origin: entry.origin, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...when, ...(priced.quote_id ? {} : { estimate: true }), ...(overLimit ? { cannot_be_ordered: overLimit } : {}), ...tip }, args.pincode);
+        return { ok: true, lines: priced.lines, subtotal: priced.subtotal, delivery_fee: priced.delivery_fee, total: priced.total, ...when, priced_by: priced.priced_by, ...(priced.estimate_differs ? { note: `This page's own estimate was ₹${priced.estimate}.` } : {}), ...(overLimit ? { cannot_be_ordered: overLimit } : {}), ...tip };
       },
     };
   }
@@ -229,20 +234,14 @@ export class ShopActions {
   }
 
   static orderAction() {
-    const contact = {
-      customer_name: { type: "string", minLength: 1, maxLength: 80 },
-      phone: { type: "string", minLength: 10, maxLength: 15 },
-      email: { type: "string", minLength: 3, maxLength: 120, description: "Only if the shop needs it." },
-      address: { type: "string", minLength: 5, maxLength: 300 },
-      pincode: { type: "string", minLength: 6, maxLength: 6 },
-      delivery_time: { type: "string", maxLength: 40, description: "Only if the shop needs it." },
-      notes: { type: "string", maxLength: 200, description: "Only if the visitor wants a note." },
-    };
     return {
       name: "shop_order",
-      description: "Place a demo order with one shop. Use item ids and quantities from website_shop_search. This page works out the total and asks the visitor to confirm before anything is sent.",
+      description: "Open this page's order box for one shop. Use item ids and quantities from website_shop_search. The page works out the total, the visitor types their own name, phone and address there, and only their click sends the demo order.",
       effect: "irreversible",
-      inputSchema: { type: "object", additionalProperties: false, required: ["shop", "items", "customer_name"], properties: { shop: SHOP_ARG, items: ITEMS, ...contact } },
+      inputSchema: {
+        type: "object", additionalProperties: false, required: ["shop", "items"],
+        properties: { shop: SHOP_ARG, items: ITEMS, pincode: { type: "string", minLength: 6, maxLength: 6, description: "The visitor's 6-digit delivery pincode." } },
+      },
       execute: ShopActions.order,
     };
   }
@@ -254,28 +253,42 @@ export class ShopActions {
    *   visitor's spending limit blocks it; else the proposal to show.
    */
   static async prepare(args) {
-    ShopActions.given.push(args);
-    // Models often leave the pincode inside the address. Take it from there when the address
-    // holds exactly one 6-digit number: the visitor sees it in the dialog before approving.
-    const inAddress = (args.address || "").match(/(?<!\d)\d{6}(?!\d)/g);
-    if (!args.pincode && inAddress?.length === 1) args = { ...args, pincode: inAddress[0] };
     const bound = await Shops.bind(args.shop);
     const order = bound.contract.capabilities.order;
     if (bound.endpoints.order !== "direct") return { refusal: `Nothing was ordered. ${bound.entry.name} doesn't take orders from this site, so the visitor has to order on the shop's own site.` };
-    const wanted = order.input_schema.required.filter((f) => CONTACT_FIELDS.includes(f) && !args[f]);
-    if (wanted.length) return { refusal: `Nothing was ordered. ${bound.entry.name} needs the visitor's ${wanted.join(", ").replaceAll("_", " ")}. Ask the visitor; never make these up.` };
-    const extra = CONTACT_FIELDS.filter((f) => args[f] !== undefined && !(order.data_received || []).includes(f));
-    if (extra.length) return { refusal: `Nothing was ordered. ${bound.entry.name} doesn't take ${extra.join(", ")}; leave it out.` };
+    if (!args.pincode && order.input_schema.required.includes("pincode")) return { refusal: `Nothing was ordered. ${bound.entry.name} needs the delivery pincode. Ask the visitor for that only, and never make it up: they type their name, phone and address in this page's order box.` };
     const priced = await ShopActions.price(args, { force: true });
     if (!priced.ok) return { refusal: priced.reason };
     const overLimit = spendingLimit.problem(priced.total);
     if (overLimit) return { overLimit, refusal: `Nothing was ordered. ${overLimit} Only the visitor can change the limit, on this page. You can't place it anyway, so don't offer to, and don't make it smaller or split it yourself: tell them this and ask what they want.` };
-    return { ...priced, request_id: crypto.randomUUID(), shared: Object.fromEntries(CONTACT_FIELDS.filter((f) => args[f] !== undefined).map((f) => [f, args[f]])) };
+    return { ...priced, request_id: crypto.randomUUID() };
   }
 
-  /** Remember that the visitor approved this exact proposal, at the moment of the click. */
-  static approve(args, proposal) {
-    ShopActions.approved.set(JSON.stringify(args), { ...proposal, approved_at: Date.now() });
+  /**
+   * Exactly what the shop will be sent, so the dialog can't show anything else.
+   *
+   * :param details: What the visitor typed. Only what the shop's contract says it receives is used.
+   */
+  static orderBody(args, proposal, details) {
+    const { data_received } = proposal.bound.contract.capabilities.order;
+    const all = { ...details, pincode: args.pincode };
+    return {
+      request_id: proposal.request_id,
+      ...(proposal.quote_id ? { quote_id: proposal.quote_id } : {}),
+      items: args.items,
+      ...Object.fromEntries(CONTACT_FIELDS.filter((f) => all[f] && data_received.includes(f)).map((f) => [f, all[f]])),
+      expected_total: proposal.total,
+    };
+  }
+
+  /**
+   * Remember that the visitor approved this exact proposal, at the moment of the click.
+   *
+   * :param details: {customer_name, phone, address, ...} from the page's own form.
+   */
+  static approve(args, proposal, details) {
+    ShopActions.given.push(details);
+    ShopActions.approved.set(JSON.stringify(args), { ...proposal, body: ShopActions.orderBody(args, proposal, details), approved_at: Date.now() });
   }
 
   static async order(args, { signal } = {}) {
@@ -287,17 +300,12 @@ export class ShopActions {
     // The limit may have been lowered since the dialog opened, in another tab for example.
     const overLimit = spendingLimit.problem(proposal.total);
     if (overLimit) return { ok: false, reason: `Nothing was sent. ${overLimit}` };
-    const { bound } = proposal;
-    const body = JSON.stringify({
-      request_id: proposal.request_id,
-      ...(proposal.quote_id ? { quote_id: proposal.quote_id } : {}),
-      items: args.items,
-      ...proposal.shared,
-      expected_total: proposal.total,
-    });
+    const { bound, body } = proposal;
+    const missing = bound.contract.capabilities.order.input_schema.required.filter((f) => CONTACT_FIELDS.includes(f) && !body[f]);
+    if (missing.length) return { ok: false, reason: `Nothing was sent: ${bound.entry.name} needs the visitor's ${missing.join(", ").replaceAll("_", " ")}.` };
     let answer;
     try {
-      answer = await shopJson(bound.entry.origin, bound.contract.capabilities.order.url, { init: { method: "POST", headers: { "Content-Type": "application/json" }, body }, timeoutMs: ORDER_TIMEOUT_MS, signal });
+      answer = await shopJson(bound.entry.origin, bound.contract.capabilities.order.url, { init: { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, timeoutMs: ORDER_TIMEOUT_MS, signal });
     } catch {
       // The shop may or may not have the order. Never send it again: ask what happened.
       return ShopActions.resolveUnknown(proposal);
@@ -316,38 +324,38 @@ export class ShopActions {
       if (!statusUrl) throw new Error("no status");
       status = await shopJson(bound.entry.origin, `${statusUrl}?request_id=${encodeURIComponent(proposal.request_id)}`);
     } catch {
-      ShopActions.keepUnresolved(proposal);
+      ShopActions.keep(proposal);
       throw new Error("The shop stopped answering while the order was being sent, so it may or may not have the order. Do not send it again. The visitor should check with the shop.");
     }
     if (status.status === "unknown_request") return { ok: false, reason: "The order did not reach the shop: the shop has no record of it. Nothing was ordered. The visitor can ask to try again." };
     if (status.request_id !== proposal.request_id || status.total !== proposal.total || !/^[A-Za-z0-9-]{1,40}$/.test(status.order_id || "")) {
-      ShopActions.keepUnresolved(proposal);
+      ShopActions.keep(proposal);
       throw new Error("The shop's answer does not match the order the visitor approved. Do not send it again. The visitor should check with the shop.");
     }
     return ShopActions.keepReceipt(status.order_id, proposal, "The shop's first answer was lost, so this page checked with the shop: it has the order once.");
   }
 
-  static keepUnresolved(proposal) {
-    ShopActions.unresolved.push({ shop: proposal.bound.entry.name, origin: proposal.bound.entry.origin, request_id: proposal.request_id, lines: proposal.lines, total: proposal.total });
+  /** Write an order down. Without an order_id, it may or may not have reached the shop. */
+  static keep({ bound: { entry, contract }, request_id, lines, total }, order_id) {
+    ShopActions.orders.add({ shop: entry.name, origin: entry.origin, request_id, ...(order_id ? { order_id } : {}), lines, total, status_url: contract.capabilities.order_status?.url });
     ShopActions.onReceipt();
   }
 
   static keepReceipt(orderId, proposal, note) {
-    const receipt = {
+    ShopActions.keep(proposal, orderId);
+    return {
       ok: true, order_id: orderId, shop: proposal.bound.entry.name, origin: proposal.bound.entry.origin,
       status: proposal.bound.contract.shop.demo ? "received (demo, nothing will be delivered)" : "received",
       lines: proposal.lines, subtotal: proposal.subtotal, delivery_fee: proposal.delivery_fee, total: proposal.total, currency: "INR",
+      ...arrival(proposal.bound.contract.delivery),
       ...(note ? { note } : {}),
     };
-    ShopActions.receipts.push(receipt);
-    ShopActions.onReceipt();
-    return receipt;
   }
 
   static statusAction() {
     return {
       name: "shop_order_status",
-      description: "Read the orders placed from this page and their status at the shop. Leave out order_id for all of them.",
+      description: "Read the orders placed in this browser and their status at the shop. Leave out order_id for all of them.",
       effect: "read",
       inputSchema: {
         type: "object", additionalProperties: false,
@@ -360,24 +368,26 @@ export class ShopActions {
   static async status(args, { signal } = {}) {
     // Models copy order numbers from their own replies, with look-alike hyphens (seen on Groq).
     const wanted = (args.order_id || "").replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, "-").trim().toUpperCase();
-    const match = ShopActions.receipts.filter((r) => r.order_id.toUpperCase() === wanted);
-    // An unknown number still lists the page's real orders, so the model can't conclude there are none.
-    const mine = match.length ? match : ShopActions.receipts;
-    const unknownNote = wanted && !match.length ? `No order numbered ${args.order_id} was placed from this page. These are the orders that were: ` : "";
+    const all = ShopActions.orders.read();
+    const placed = all.filter((o) => o.order_id);
+    const match = placed.filter((o) => o.order_id.toUpperCase() === wanted);
+    // An unknown number still lists the real orders, so the model can't conclude there are none.
+    const mine = (match.length ? match : placed).slice(-MOST_ORDERS);
+    const unknownNote = wanted && !match.length ? `No order numbered ${args.order_id} was placed in this browser. These are the orders that were: ` : "";
     const known = ["received", "confirmed", "out_for_delivery", "delivered", "cancelled", "rejected"];
-    const orders = [];
-    for (const r of mine) {
-      const bound = Shops.bound.get(r.origin);
+    // Only the shop that gave the number is asked, and only for its status.
+    const orders = await Promise.all(mine.map(async ({ order_id, shop, origin, status_url, total, lines }) => {
       let status = "unknown";
       try {
-        const s = await shopJson(r.origin, `${bound.contract.capabilities.order_status.url}?order_id=${encodeURIComponent(r.order_id)}`, { signal });
+        const s = await shopJson(origin, `${status_url}?order_id=${encodeURIComponent(order_id)}`, { signal });
         if (known.includes(s.status)) status = s.status;
       } catch {
         status = "the shop did not answer";
       }
-      orders.push({ order_id: r.order_id, shop: r.shop, status, total: r.total, lines: r.lines });
-    }
-    return { ok: true, orders, may_have_been_placed: ShopActions.unresolved, note: unknownNote + (orders.length ? "Newest last." : "No order was placed from this page.") };
+      return { order_id, shop, status, total, lines };
+    }));
+    const unsure = all.filter((o) => !o.order_id).map(({ shop, request_id, lines, total }) => ({ shop, request_id, lines, total }));
+    return { ok: true, orders, may_have_been_placed: unsure, note: unknownNote + (orders.length ? "Newest last." : "No order was placed in this browser in the last 2 days.") };
   }
 }
 

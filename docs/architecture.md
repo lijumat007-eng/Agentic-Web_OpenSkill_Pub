@@ -55,17 +55,19 @@ sequenceDiagram
   P->>S: Read the catalogue, ask for a price
   S-->>P: Total, delivery included
   P-->>B: Price table
-  B->>A: Order it, with name, phone and address
+  B->>A: Order it from this shop
   A->>P: Order this basket
   P->>S: Ask for a fresh price
-  P->>B: Order box: shop, fruit, total, details
-  B->>P: Click
+  P->>B: Order box: shop, fruit, total
+  B->>P: Types name, phone and address, and clicks
   P->>S: The order, with the approved total
   S-->>P: Order number
   P-->>B: Receipt
 ```
 
-If the total has changed, the shop refuses the order. If the shop's answer is lost, the page asks the shop what happened and never sends the order twice.
+The agents and their AI never get the name, phone or address: the buyer types them in the page's own order box.
+
+If the total has changed, the shop refuses the order. If the shop's answer is lost, the page asks the shop what happened and never sends the order twice. If a shop doesn't answer at first, it isn't refused: the agent can try again later.
 
 **With the connector**, the buyer's own assistant does the comparing. It gets a one-time link to our approval page. The buyer opens it, types their details there and clicks. The assistant and the connector never receive those details ([more](connector.md)).
 
@@ -95,4 +97,4 @@ Five small services on Google Cloud Run: the site, three shops and the connector
 
 ## The limit that shaped the design
 
-Free AI plans allow only so much text a minute. A search and an order in one message has to stay under 30,000 characters over all its AI calls. It uses about 29,500 with the live web addresses, and a test fails if it goes over. Going over breaks nothing: a free plan makes the buyer wait, and the page counts down. That is why the instructions are short, why the page does the comparing, and why the adviser gets one short request.
+Free AI plans allow only so much text a minute. A search and an order in one message has to stay under 30,000 characters over all its AI calls. It uses about 28,500 with the live web addresses, and a test fails if it goes over. Going over breaks nothing: a free plan makes the buyer wait, and the page counts down. That is why the instructions are short, why the page does the comparing, and why the adviser gets one short request.

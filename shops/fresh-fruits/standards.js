@@ -37,15 +37,14 @@ export const ORDER_FIELDS = {
  * :param origin: The shop's own address.
  * :param callers: Buyer sites that may order.
  */
-export function contract({ name, description, delivery, group_orders, adviser }, origin, callers) {
+export function contract({ name, description, delivery, adviser }, origin, callers) {
   return {
-    openskill_shop: group_orders || adviser || delivery.max_order !== undefined ? "0.2" : "0.1",
+    openskill_shop: adviser || delivery.max_order !== undefined ? "0.2" : "0.1",
     shop: {
       name, description, origin, currency: "INR", locale: "en-IN", demo: true,
       contact_url: "/contact.html",
     },
     delivery,
-    ...(group_orders ? { group_orders } : {}),
     ...(adviser ? { adviser: { url: adviser.url, about: adviser.about } } : {}),
     capabilities: {
       search: { method: "GET", url: "/catalog.json", effect: "read" },

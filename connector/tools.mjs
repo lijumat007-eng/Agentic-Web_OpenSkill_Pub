@@ -1,6 +1,7 @@
 // What an outside assistant can do: look, compare, prepare an order for the buyer to approve,
 // and ask what became of it. There is no tool, and no code here, that places an order.
 import { writeBasket } from "../site/basket.js";
+import { arrival } from "../site/lifecycle/rules.js";
 
 const UNIT = { type: "string", enum: ["kg", "g", "dozen", "piece"], description: "Only as the buyer said it. If they gave none, ask; a dozen is 12 pieces." };
 const PINCODE = { type: "string", pattern: "^[0-9]{6}$", description: "The 6-digit delivery pincode, if the buyer gave one." };
@@ -57,7 +58,7 @@ export function connectorTools({ shops: { Shops, ShopActions, shopJson, recheck 
       const { lines, delivery_fee, total } = priced;
       const { token, expires_at } = await links.prepare({ shop: name, origin, items: args.items.map(({ id, quantity }) => ({ id, quantity })), pincode: args.pincode, total });
       return {
-        ok: true, ordered: false, shop: name, origin, lines, delivery_fee, total, currency: "INR",
+        ok: true, ordered: false, shop: name, origin, lines, delivery_fee, total, currency: "INR", ...arrival(bound.contract.delivery),
         approval_link: `${page}/approve.html#${token}`, reference: token, expires_at,
         note: "Nothing is ordered yet. Show the buyer the items, the total and the link. They type their own name, phone and address there and click. Then use order_status with the reference.",
       };

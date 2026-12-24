@@ -84,7 +84,8 @@ async function open() {
     if ($("approve").disabled) return;
     busy(true);
     say("Checking the price once more…");
-    const args = { shop: link.origin, items: link.items, ...typed(event.target), pincode: link.pincode };
+    const args = { shop: link.origin, items: link.items, pincode: link.pincode };
+    const details = typed(event.target);
     let proposal;
     try {
       proposal = await ShopActions.prepare(args);
@@ -100,7 +101,7 @@ async function open() {
     const decision = await decide("approved");
     if (!decision.ok) return close(decision.state === "unclear" ? "The connector didn't answer, so the order was not sent. Nothing was ordered. Reload the page to see if the link still works." : CLOSED[decision.state] || CLOSED.unknown, "bad");
     say("Sending the order…");
-    ShopActions.approve(args, { ...proposal, request_id: decision.request_id });
+    ShopActions.approve(args, { ...proposal, request_id: decision.request_id }, details);
     try {
       const result = await ShopActions.order(args);
       if (!result.ok) return close(`${result.reason} This link is used up. ${AGAIN}`, "bad");
