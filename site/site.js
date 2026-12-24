@@ -1,6 +1,7 @@
 // Mounts the assistant in the page and owns everything the model must not decide: asking
 // before a shop is first contacted, the order dialog (which names the SHOP's origin), the
 // list of real orders, and the lifecycle panel. Based on the agentify-website template.
+import { Advice } from "./advice.js";
 import { patientFetch } from "./ai-limit.js";
 import { forPeople, tipText, writeBasket } from "./basket.js";
 import { MAX_ADDED, addedCookie, readAdded, typedAddress } from "./added-shops.js";
@@ -19,12 +20,13 @@ const STEPS = {
   probe: "Endpoints probed",
   gate: "Trust verdict",
   bound: "Ready to use",
+  adviser: "Its own adviser",
 };
 
 const CHECK_KEY = "openskill-check-shop"; // the address to check after the page has reloaded
 
 export class AssistantMount {
-  static GREETING = "I am your personal shopping agent. I can find fruit shops in this site's directory, compare their prices and place a demo order after you confirm. Nothing is paid or delivered.";
+  static GREETING = "I am your personal shopping agent. I can find fruit shops in this site's directory, compare their prices, ask a shop's own adviser for ideas, and place a demo order after you confirm. Nothing is paid or delivered.";
 
   static async start() {
     const status = document.querySelector("#assistant-status");
@@ -33,7 +35,7 @@ export class AssistantMount {
     AssistantMount.setUpFolds();
     AssistantMount.setUpLimit();
     AssistantMount.setUpShops();
-    window.fetch = patientFetch(window.fetch.bind(window), AssistantMount.showWait);
+    window.fetch = patientFetch(Advice.fetch(window.fetch.bind(window)), AssistantMount.showWait);
     try {
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
@@ -45,10 +47,12 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
+      Advice.install(booted.engine, { chat: () => [...document.querySelectorAll("#ns-msgs .ns-msg.user")].map((e) => e.textContent).join("\n") });
       Shops.askToContact = AssistantMount.askToContact;
       Shops.askToReview = AssistantMount.askToReview;
       ShopActions.onReceipt = AssistantMount.showReceipts;
       ShopActions.onCompare = AssistantMount.showComparison;
+      ShopActions.onAdvice = (offer) => AssistantMount.showComparison({ offers: [offer], others: [], advice: true });
       ShopActions.onQuote = AssistantMount.gatherQuotes;
       AssistantMount.watchReplies();
       AssistantMount.checkJustAdded();
@@ -70,14 +74,15 @@ export class AssistantMount {
    * Before the first contact with shops: the runtime's consent card, naming every origin.
    *
    * :param already: Shops this search also uses that the visitor allowed before; named, not asked about.
+   * :param advice: Words for a shop's own adviser. The visitor sees all of them.
    */
-  static async askToContact(entries, already = []) {
+  static async askToContact(entries, already = [], advice = "") {
     const names = (list) => list.map((e) => e.name).join(", ");
     const also = already.length ? ` Also used: ${names(already)}, which you already allowed.` : "";
     const answer = await AssistantMount.consent({
       peerLabel: entries.length === 1 ? entries[0].name : `${entries.length} shops (${names(entries)})`,
       peerOrigin: entries.map((e) => e.origin).join(", "),
-      requestText: `Read ${entries.length === 1 ? "its contract and catalogue, and ask it" : "their contracts and catalogues, and ask them"} for prices. Only items and a pincode are sent before you approve an order.${also}`,
+      requestText: `Read ${entries.length === 1 ? "its contract and catalogue, and ask it" : "their contracts and catalogues, and ask them"} for prices. Only items and a pincode are sent before you approve an order.${also}${advice ? ` If a shop has its own adviser, it runs in this page, on your AI, and gets only these words: ‘${advice}’` : ""}`,
     });
     return answer === "allow" || answer === "always";
   }
@@ -435,7 +440,7 @@ export class AssistantMount {
   }
 
   /** The last price comparison, from the shops' own quotes. The model can't write here. */
-  static showComparison({ asked, pincode, offers, others }) {
+  static showComparison({ asked = [], pincode, offers, others, advice = false }) {
     const add = (parent, tag, text) => {
       const element = document.createElement(tag);
       element.textContent = text;
@@ -443,7 +448,8 @@ export class AssistantMount {
       return element;
     };
     document.querySelector("#compare").hidden = false;
-    document.querySelector("#compare-for").textContent = `${asked.map((i) => `${i.quantity} ${i.unit} ${i.id}`).join(", ")}${pincode ? `, delivered to ${pincode}` : ""}`;
+    document.querySelector("#compare-heading").textContent = advice ? "Suggested basket" : "Price comparison";
+    document.querySelector("#compare-for").textContent = advice ? `Fruit and amounts from ${offers[0].shop}'s own adviser. Prices from the shop's quote.` : `${asked.map((i) => `${i.quantity} ${i.unit} ${i.id}`).join(", ")}${pincode ? `, delivered to ${pincode}` : ""}`;
     const body = document.querySelector("#compare-offers");
     body.replaceChildren();
     for (const offer of offers) {

@@ -104,6 +104,15 @@
         }
       }
     },
+    "adviser": {
+      "description": "The shop's own agent, if it has one (optional). On the shop's own site.",
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": { "description": "A folder holding agent-manifest.json, then the network's name.", "type": "string", "pattern": "^(/[A-Za-z0-9_-]{1,40}){1,4}/[A-Za-z0-9_]{1,60}$" },
+        "about": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
     "group_orders": {
       "type": "object",
       "required": [

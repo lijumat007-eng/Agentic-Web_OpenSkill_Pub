@@ -9,6 +9,7 @@
 //   onOrder  optional function(order, contact), called once per new order. Only the order
 //            desk on this computer uses it; without it the contact details are dropped.
 //   ORDERS   optional KV namespace (Cloudflare); with neither, orders live in memory
+import { adviserReply } from "./adviser.js";
 import catalog from "./catalog.json" with { type: "json" };
 import { priceItems } from "./pricing.js";
 import shop from "./shop.json" with { type: "json" };
@@ -40,15 +41,16 @@ export const KEEP_SECONDS = 2 * 24 * 3600; // request_ids are kept for at least 
 const STATUSES = ["received", "confirmed", "out_for_delivery", "delivered", "cancelled", "rejected"];
 
 /** The contract, with this deployment's own origin and allowed callers. v0.2 only when it uses it. */
-function contract({ name, description, delivery, group_orders }, origin, callers) {
+function contract({ name, description, delivery, group_orders, adviser }, origin, callers) {
   return {
-    openskill_shop: group_orders ? "0.2" : "0.1",
+    openskill_shop: group_orders || adviser ? "0.2" : "0.1",
     shop: {
       name, description, origin, currency: "INR", locale: "en-IN", demo: true,
       contact_url: "/contact.html",
     },
     delivery,
     ...(group_orders ? { group_orders } : {}),
+    ...(adviser ? { adviser: { url: adviser.url, about: adviser.about } } : {}),
     capabilities: {
       search: { method: "GET", url: "/catalog.json", effect: "read" },
       quote: {
@@ -168,7 +170,7 @@ async function order(input, { shop, catalog, db, onOrder }) {
 /**
  * A shop's web service.
  *
- * :param shop: shop.json: {name, description, order_prefix, delivery, page}.
+ * :param shop: shop.json: {name, description, order_prefix, delivery, page, adviser?}.
  * :param catalog: catalog.json: {items}, as in contract §4.
  */
 export const makeShop = (shop, catalog) => ({
@@ -227,6 +229,8 @@ export const makeShop = (shop, catalog) => ({
           return new Response(storefront(shop, catalog.items, { desk: Boolean(env.onOrder) }),
             { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff" } });
       }
+      const advice = ["GET", "HEAD"].includes(method) && adviserReply(url.pathname, shop, catalog.items);
+      if (advice) return reply(advice, 200, PUBLIC);
       return reply(no("not_found", "Not found."), 404, PUBLIC);
     } catch (error) {
       if (error instanceof SyntaxError || error.message === "too large") return reply(no("invalid_input", "The body must be JSON under 20 KB."), 400, PUBLIC);

@@ -10,7 +10,7 @@ import { addressProblem } from "../site/lifecycle/validate.js";
 import { AI_PROVIDERS, withAllowlist } from "./csp.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SHOP_FILES = ["server.mjs", "worker.js", "pricing.js", "standards.js", "storefront.js", "art.js", "firestore.mjs", "limiter.js"];
+const SHOP_FILES = ["server.mjs", "worker.js", "adviser.js", "pricing.js", "standards.js", "storefront.js", "art.js", "firestore.mjs", "limiter.js"];
 const SHOP_DATA = ["shop.json", "catalog.json"];
 
 /**

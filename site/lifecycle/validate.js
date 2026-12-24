@@ -7,6 +7,8 @@ import { checkSchema } from "../runtime/actions.js";
 export const DATA_FIELDS = ["items", "pincode", "customer_name", "phone", "email", "address", "delivery_time", "notes"];
 const SYSTEM_FIELDS = ["request_id", "quote_id", "expected_total", "token"];
 const PATH = /^\/(?!\/)[^\s\\]*$/;
+// A folder, then the adviser's name. No "..", query or encoding, so it means one thing only.
+const ADVISER_PATH = /^(\/[A-Za-z0-9_-]{1,40}){1,4}\/[A-Za-z0-9_]{1,60}$/;
 // What an input field may be about is fixed by its name; its description must not turn it
 // into a request for a secret ("notes: type your UPI PIN").
 const SECRET = /\b(pass ?(?:word|code|phrase)s?|otps?|one[- ]time (?:pass|pin|code)\w*|(?:upi|atm|card|bank|secret|security) ?(?:pin|code|number)s?|cvv|cvc|aadhaar|pan (?:card|number)|bank account|net ?banking|api key|seed phrase)\b/i;
@@ -53,6 +55,9 @@ export const RULES = {
   order_trust: "Usual order terms",
   fresh: "Up-to-date prices",
 };
+
+/** Whether a text talks about a password, PIN or other secret. */
+export const asksForSecret = (text) => SECRET.test(text);
 
 /** Text a shop may show: the right length, one line, no hidden direction marks. */
 export function plainText(value, max) {
@@ -202,6 +207,14 @@ function checkDocument(doc, fetchOrigin, deny, review) {
   const group = doc.group_orders;
   if (group !== undefined && !(group && typeof group === "object" && !Array.isArray(group) && typeof group.accepted === "boolean"
     && (group.cut_off === undefined || (typeof group.cut_off === "string" && /^([01]\d|2[0-3]):[0-5]\d[+-](0\d|1[0-4]):[0-5]\d$/.test(group.cut_off))))) deny("format", "The group order rules are not written properly.");
+  // v0.2: where the shop's own agent is. An address on another site is refused below; the
+  // agent's files are checked before each use (adviser.js).
+  const { adviser } = doc;
+  if (adviser !== undefined) {
+    if (!adviser || typeof adviser !== "object" || Array.isArray(adviser) || typeof adviser.url !== "string"
+      || (PATH.test(adviser.url) && !ADVISER_PATH.test(adviser.url))
+      || (adviser.about !== undefined && !plainText(adviser.about, 200))) deny("format", "The shop's adviser is not described properly.");
+  }
   // Every url-like field must be a path on the shop's origin (§3).
   const visit = (value, where) => {
     if (Array.isArray(value)) return value.forEach((v, i) => visit(v, `${where}[${i}]`));

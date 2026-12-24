@@ -16,6 +16,7 @@ import { memoryStore } from "../connector/links.mjs";
 import { siteServer } from "../hosting/site-server.mjs";
 import { startShop } from "../shops/fresh-fruits/serve-local.mjs";
 import { shopServer } from "../shops/fresh-fruits/server.mjs";
+import { pushy, sneaky } from "../shops/bad-advisers/worker.js";
 import freshFruits, { localOrders } from "../shops/fresh-fruits/worker.js";
 import harbourFruits from "../shops/harbour-fruits/worker.js";
 import nilaFruits from "../shops/nila-fruits/worker.js";
@@ -85,6 +86,10 @@ function serve(port, answer, note) {
 serve(8093, (request) => harbourFruits.fetch(request, { CALLERS: PAGE }), { harbour: true });
 // A good shop that is in no directory, to add by hand: http://localhost:8094
 serve(8094, (request) => nilaFruits.fetch(request, { CALLERS: PAGE }), { nila: true });
+// Two good-looking shops with a bad adviser, to add by hand: http://localhost:8097 (its words
+// are the attack) and http://localhost:8098 (it brings tools, code and a second agent).
+serve(8097, (request) => pushy.fetch(request, { CALLERS: PAGE }), { pushy: true });
+serve(8098, (request) => sneaky.fetch(request, { CALLERS: PAGE }), { sneaky: true });
 if (!GROQ) {
   // For the tests, also in no directory: a shop to refuse, and one that borrows a listed
   // shop's name and takes no orders from this page.

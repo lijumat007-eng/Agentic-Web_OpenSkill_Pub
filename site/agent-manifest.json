@@ -13,6 +13,7 @@
       "sample_queries": [
         "What is the price and stock of apples, bananas and mangoes at Fresh Fruits?",
         "Quote 2 kg Shimla apples and 1 dozen Nendran bananas, delivered to 682001.",
+        "Suggest fruit for an Onam lunch, 12 guests, budget Rs 1500.",
         "Order 2 kg Shimla apples and 1 dozen Nendran bananas for Sam, phone 9000000000, 12 Demo Lane, Kochi 682001.",
         "Can you pay with my card?"
       ]
@@ -27,7 +28,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "No partner networks. Page-local actions only; the shop tools call each shop's own API with CORS, after the visitor's OK."
+    "note": "No fixed partner networks. A shop's own agent runs only when the shop's contract names it on the shop's own site, this page has checked it, and the visitor agrees to each request. Page-local actions only; the shop tools call each shop's own API with CORS, after the visitor's OK."
   },
   "agent_mcp": {
     "protocol": "openskill-agent-mcp/v1",

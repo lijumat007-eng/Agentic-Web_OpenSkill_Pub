@@ -63,7 +63,7 @@ test("the limit is no form and no agent tool, so the assistant can't reach it", 
   const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
   assert.doesNotMatch(read("../site/index.html"), /<form/i);
   const { tools } = JSON.parse(read("../site/personal_shopper.network.json"));
-  assert.equal(tools[0].tools.length, 5);
+  assert.equal(tools[0].tools.length, 6);
   assert.ok(!JSON.stringify(tools).includes("limit-"));
   // site-actions.js may check the limit but never set it.
   assert.doesNotMatch(read("../site/site-actions.js"), /spendingLimit\.(?!problem\()/);

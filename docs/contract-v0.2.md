@@ -1,6 +1,6 @@
 # The shop contract, v0.2
 
-Everything in [v0.1](contract-v0.1.md) still applies. v0.2 adds two optional things, a largest order and rules for group orders, and the standard files other agents look for. A shop on v0.1 keeps working unchanged. Schema: [openskill-shop-0.2.schema.json](contract/openskill-shop-0.2.schema.json).
+Everything in [v0.1](contract-v0.1.md) still applies. v0.2 adds three optional things, a largest order, rules for group orders and (since 2026-12-24) the shop's own agent, and the standard files other agents look for. A shop on v0.1 keeps working unchanged. Schema: [openskill-shop-0.2.schema.json](contract/openskill-shop-0.2.schema.json).
 
 ```json
 {
@@ -19,6 +19,26 @@ Everything in [v0.1](contract-v0.1.md) still applies. v0.2 adds two optional thi
 `group_orders` was added for a group-buying feature that was set aside on 2026-12-23. It stays as optional information, and nothing of ours uses it.
 
 An agent refuses a contract where any of these is written wrongly, under the rule "Readable contract".
+
+## The shop's own agent (`adviser`)
+
+```json
+{ "adviser": { "url": "/adviser/harbour_adviser", "about": "Suggests a basket for an occasion, a number of guests and a budget." } }
+```
+
+A shop may publish an agent that gives advice. The shop runs no AI: it publishes two files, and the buyer's agent runs them on the buyer's own AI.
+
+- **`url`** (required): a path on the shop's own site. The last part is the network's name; its folder holds `agent-manifest.json` and `<name>.network.json`. An address on another site refuses the whole shop, under "Uses only its own site".
+- **`about`**: one line, at most 200 characters.
+
+**What a buyer's agent MUST do**
+1. Read the contract again before each use, and get the buyer's OK, showing the exact words that will be given to the adviser.
+2. Refuse the adviser if it is anything but one agent made of words: no tools, code, page actions, other websites or links, more than one agent, any field it doesn't know, more than 3,000 characters, or talk of a password or PIN. **The shop itself can still be used.**
+3. Run the files it checked, never a second copy.
+4. Give it no name, phone, address, pincode or email.
+5. Take back only item ids and amounts from the shop's catalogue, and ask the shop for the price. The adviser's other words are not passed on.
+
+The rules are in [adviser.js](../site/lifecycle/adviser.js), the page's part in [advice.js](../site/advice.js), and Harbour's files are made from its own catalogue by [adviser.js](../shops/fresh-fruits/adviser.js).
 
 ## The standard files
 

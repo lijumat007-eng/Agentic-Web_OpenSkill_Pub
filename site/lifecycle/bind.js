@@ -8,7 +8,7 @@ import { readAdded } from "../added-shops.js";
 import { canCall, shopJson } from "./net.js";
 
 export const events = new EventTarget();
-const emit = (origin, step, state, detail = "", rules = null) => events.dispatchEvent(new CustomEvent("step", { detail: { origin, step, state, detail, rules, at: Date.now() } }));
+export const emit = (origin, step, state, detail = "", rules = null) => events.dispatchEvent(new CustomEvent("step", { detail: { origin, step, state, detail, rules, at: Date.now() } }));
 
 const PAGE = location.origin;
 const MAX_SHOPS = 5; // compared at once
@@ -101,21 +101,25 @@ export class Shops {
    * that fails its checks doesn't stop the others.
    *
    * :param pincode: Optional; leaves out shops listed as serving other areas only.
-   * :return: {shops: [{entry, bound} or {entry, problem}], left_out: number of shops over the limit}.
+   * :param options.advice: The words meant for a shop's adviser, to show in the question.
+   * :return: {shops: [{entry, bound} or {entry, problem}], left_out: number of shops over the
+   *   limit, asked: whether the visitor has just answered yes to the question}.
    * :raises Error: When the visitor allows none of them.
    */
-  static async bindAll(pincode) {
+  static async bindAll(pincode, { advice = "" } = {}) {
     const suitable = (await Shops.list()).filter((s) => !pincode || !s.serves?.length || s.serves.some((p) => pincode.startsWith(p)));
     const entries = suitable.slice(0, MAX_SHOPS);
     let declined = [];
+    let asked = false;
     while (Shops.asking) await Shops.asking;
     const fresh = entries.filter(({ origin }) => ![Shops.bound, Shops.refused, Shops.pending, Shops.allowed].some((known) => known.has(origin)));
     // Named in the question too, so the visitor can see every shop this search will use.
     const already = entries.filter((entry) => !fresh.includes(entry) && !Shops.refused.has(entry.origin));
-    if (fresh.length > 1 || (fresh.length === 1 && already.length)) {
-      const answer = Shops.askToContact(fresh, already).catch(() => false);
+    if (fresh.length > 1 || (fresh.length === 1 && (already.length || advice))) {
+      const answer = Shops.askToContact(fresh, already, advice).catch(() => false);
       Shops.asking = answer.then(() => { Shops.asking = null; });
       const yes = await answer;
+      asked = yes;
       for (const entry of fresh) {
         const { origin } = entry;
         if (yes) { Shops.allowed.add(origin); continue; }
@@ -128,7 +132,20 @@ export class Shops {
     const shops = await Promise.all(entries.map((entry) => (declined.includes(entry)
       ? { entry, problem: "The visitor did not allow contacting it." }
       : Shops.bind(entry.origin).then((bound) => ({ entry, bound }), (error) => ({ entry, problem: error.message })))));
-    return { shops, left_out: suitable.length - entries.length };
+    return { shops, left_out: suitable.length - entries.length, asked };
+  }
+
+  /**
+   * Read a shop's contract again before trusting it with something new. A changed contract
+   * goes through every check again, with its questions to the visitor.
+   *
+   * :return: The shop as bind() returns it.
+   */
+  static async recheck(bound) {
+    const { origin } = bound.entry;
+    const now = await shopJson(origin, bound.contractPath, { maxChars: 64 * 1024 });
+    if (JSON.stringify(now) === JSON.stringify(bound.contract)) return bound;
+    return Shops.check(origin);
   }
 
   static source({ name, added }) {
@@ -205,7 +222,7 @@ export class Shops {
       if (!await answer) fail("gate", `The visitor did not accept ${entry.name}: ${gate.review.join(" ")}`, false);
     }
     emit(origin, "gate", "done", gate.verdict === "ALLOW" ? "ALLOW: no concerns" : "REVIEW: you accepted it");
-    const bound = { entry, contract, catalog, catalogAt: Date.now(), verdict: gate.verdict, endpoints };
+    const bound = { entry, contract, contractPath, catalog, catalogAt: Date.now(), verdict: gate.verdict, endpoints };
     Shops.bound.set(origin, bound);
     emit(origin, "bound", "done", "Ready for search, quote and order");
     return bound;

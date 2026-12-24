@@ -4,6 +4,11 @@
   "order_prefix": "HFK",
   "delivery": { "areas": [{ "pincode_prefix": "682" }], "fee": 90, "free_over": 1500, "min_order": 150, "max_order": 8000, "lead_time_hours": 12 },
   "group_orders": { "accepted": true, "cut_off": "16:00+05:30" },
+  "adviser": {
+    "url": "/adviser/harbour_adviser",
+    "about": "Suggests a basket for an occasion, a number of guests and a budget.",
+    "advice": "Plan about 200 g of fruit for each guest, with 3 to 5 kinds. A dozen bananas is about 1.5 kg and a pineapple about 1 kg."
+  },
   "page": {
     "tagline": "Market prices by the harbour",
     "example": "Order 4 kg Shimla apples and 1 dozen Nendran bananas from Harbour Fruits.",

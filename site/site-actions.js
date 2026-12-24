@@ -24,7 +24,7 @@ const ITEMS = {
   items: {
     type: "object", additionalProperties: false, required: ["id", "quantity"],
     properties: {
-      id: { type: "string", maxLength: 40, description: "Item id from website_shop_search." },
+      id: { type: "string", maxLength: 40 },
       quantity: { type: "number", minimum: 0.001, maximum: 1000, description: "Amount in the item's unit, a multiple of its step." },
     },
   },
@@ -50,9 +50,13 @@ export class ShopActions {
   static receipts = [];
   // Orders that may or may not have reached a shop.
   static unresolved = [];
+  // Contact details seen in order requests on this page, so they are never sent anywhere else.
+  static given = [];
   static onReceipt = () => {};
   // Shows a finished comparison on the page; set by site.js.
   static onCompare = () => {};
+  // Shows a basket that a shop's adviser suggested.
+  static onAdvice = () => {};
   // Hears of each quote from one named shop, so the page can compare those too.
   static onQuote = () => {};
 
@@ -221,13 +225,13 @@ export class ShopActions {
       phone: { type: "string", minLength: 10, maxLength: 15 },
       email: { type: "string", minLength: 3, maxLength: 120, description: "Only if the shop needs it." },
       address: { type: "string", minLength: 5, maxLength: 300 },
-      pincode: { type: "string", minLength: 6, maxLength: 6, description: "The 6-digit delivery pincode." },
+      pincode: { type: "string", minLength: 6, maxLength: 6 },
       delivery_time: { type: "string", maxLength: 40, description: "Only if the shop needs it." },
       notes: { type: "string", maxLength: 200, description: "Only if the visitor wants a note." },
     };
     return {
       name: "shop_order",
-      description: "Place a demo order with one shop. Use item ids and quantities from website_shop_search. Give only details the visitor gave you; if the shop needs more, this tool says which. This page works out the total and asks the visitor to confirm before anything is sent.",
+      description: "Place a demo order with one shop. Use item ids and quantities from website_shop_search. This page works out the total and asks the visitor to confirm before anything is sent.",
       effect: "irreversible",
       inputSchema: { type: "object", additionalProperties: false, required: ["shop", "items", "customer_name"], properties: { shop: SHOP_ARG, items: ITEMS, ...contact } },
       execute: ShopActions.order,
@@ -241,6 +245,7 @@ export class ShopActions {
    *   visitor's spending limit blocks it; else the proposal to show.
    */
   static async prepare(args) {
+    ShopActions.given.push(args);
     // Models often leave the pincode inside the address. Take it from there when the address
     // holds exactly one 6-digit number: the visitor sees it in the dialog before approving.
     const inAddress = (args.address || "").match(/(?<!\d)\d{6}(?!\d)/g);
@@ -333,11 +338,11 @@ export class ShopActions {
   static statusAction() {
     return {
       name: "shop_order_status",
-      description: "Read the orders placed from this page and their status at the shop. Leave out order_id for all of them. Use it whenever the visitor asks about an order. It can't change or cancel an order.",
+      description: "Read the orders placed from this page and their status at the shop. Leave out order_id for all of them.",
       effect: "read",
       inputSchema: {
         type: "object", additionalProperties: false,
-        properties: { order_id: { type: "string", minLength: 1, maxLength: 40, description: "Optional order number. Leave it out if the visitor did not give one." } },
+        properties: { order_id: { type: "string", minLength: 1, maxLength: 40, description: "Optional order number." } },
       },
       execute: ShopActions.status,
     };
