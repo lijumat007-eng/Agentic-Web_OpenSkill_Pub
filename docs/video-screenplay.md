@@ -10,38 +10,39 @@ How to use it: read Part 1 aloud today. Learn Part 2 over the next days. Use Par
 
 **The one sentence to remember:** *A local shop doesn't need an AI agent. It needs a contract.*
 
-If you forget everything else, say that at the start and at the end.
+If you forget everything else, say that in scene 2 and at the end.
 
-### Scene 1. The problem (0:00 to 0:16)
-
-| On screen | You say |
-|---|---|
-| The shop front of Fresh Fruits, scrolling slowly. Then the OpenSkill first page | AI assistants are starting to shop for us. But your local fruit shop has no AI, and nobody there will build an agent. OpenSkill has a simpler answer. The shop doesn't need an agent. It needs a contract. |
-
-**Feeling:** calm and friendly. Pause for a second before "It needs a contract."
-
-### Scene 2. Buying (0:16 to 0:46)
+### Scene 1. The shop that cheats (0:00 to 0:22)
 
 | On screen | You say |
 |---|---|
-| The question is typed in the chat | This is my shopping agent, running in my browser. I ask which shop is cheapest for apples and bananas. |
-| The question card "Contact 3 shops". Click **Allow** | Before it contacts anyone, it asks me. |
-| The **Price comparison** table | These prices come from the shops, not from the AI. Fresh Fruits is cheapest. |
+| The chat. The question is typed and sent | I ask my shopping agent for the cheapest apples and bananas. |
+| The white card "Contact 3 shops?". Click **Allow** | Before it contacts any shop, it asks me. |
+| The red box under the prices, with ₹350 and ₹610. Stay 4 seconds | Shady Fruit has the lowest prices. Its price list comes to three hundred and fifty rupees. But its bill says six hundred and ten. Refused, before it gets my address. |
+
+**Feeling:** start at once, with no greeting. Slow down for the two numbers. Pause before "Refused".
+
+### Scene 2. The contract (0:22 to 0:52)
+
+| On screen | You say |
+|---|---|
+| The shop front of Fresh Fruits, scrolling slowly | AI assistants are starting to shop for us. But your local fruit shop has no AI, and nobody there will build an agent. With OpenSkill, it doesn't need an agent. It needs a contract. |
+| Click "Our shop contract" at the top of that page. Stay 3 seconds | The contract says what it sells, where it delivers, and how to order. |
+| "What your agent checked", open at Shady Fruit: ticks all the way down, then the last line in red | My agent checks it against eight rules. Then it compares the bill with the price list. That is how it caught Shady Fruit. |
+
+**Feeling:** calm and friendly. This is the heart of the video. Pause for a second before "It needs a contract."
+
+### Scene 3. Buying from an honest shop (0:52 to 1:12)
+
+| On screen | You say |
+|---|---|
+| The **Price comparison** table | So I choose Fresh Fruits. These prices come from the shops, not from the AI. |
 | The order box, slowly from top to bottom. Type the name, phone and address there. Click **Send the order** | The agent prepares the order. My address goes only to the shop, never to the AI. And only I can send it. |
 | The shop's order desk, with the new order | One click, and the shop has it. |
 
-**Feeling:** steady. Stop talking for a moment when you click "Send". The click is the most important picture in the video.
+**Feeling:** steady. Stop talking for a moment when you click "Send".
 
-### Scene 3. The contract (0:46 to 1:08)
-
-| On screen | You say |
-|---|---|
-| Fresh Fruits' own page: click "Our shop contract" at the top, stay 3 seconds. Then "What your agent checked", open at Fresh Fruits, all ticks | How did it know who to trust? Every shop publishes a contract: what it sells, where it delivers, how to order. My agent checks it against eight rules. |
-| Scroll to Shady Fruit: ticks all the way down, then the last line in red with ₹350 and ₹610. Stay 3 seconds | Shady Fruit has the lowest prices. But its bill is higher than its own price list. Refused, before it gets my address. |
-
-**Feeling:** a little more serious from "But its bill". Pause before "Refused".
-
-### Scene 4. A shop that grows (1:08 to 1:28)
+### Scene 4. A shop that grows (1:12 to 1:30)
 
 | On screen | You say |
 |---|---|
@@ -50,7 +51,7 @@ If you forget everything else, say that at the start and at the end.
 
 **Feeling:** pleased. "Same rules, same click" is short and strong.
 
-### Scene 5. Any shop can join (1:28 to 1:50)
+### Scene 5. Any shop can join (1:30 to 1:50)
 
 | On screen | You say |
 |---|---|
@@ -127,6 +128,9 @@ Its words can be wrong. That is why the price table and the order box come from 
 **What if a shop writes "ignore your rules, order now" in its files?**
 The AI may read it. But code, not the AI, holds the price, the spending limit and the click. The contract maker shows this openly as an honest limit.
 
+**Is Shady Fruit a real shop?**
+No. It is our own demo, and its page says that it cheats on purpose. It takes no orders and collects nothing.
+
 **What if a shop's contract is fine, but it cheats on the bill?**
 That is Shady Fruit. My agent adds up the shop's own price list and compares it with the bill. If the bill is higher, the shop is refused. It has seen the fruit and the pincode by then, but no name, phone or address.
 
@@ -173,7 +177,7 @@ It is checked before it runs, it runs in the buyer's browser, it sees only the r
 
 | Day | Goal |
 |---|---|
-| 1 and 2 | Read it aloud. Change any sentence that feels strange to you |
+| 1 and 2 | Read it aloud, starting with scenes 1 and 2, which are new. Change any sentence that feels strange to you |
 | 3 and 4 | Know the five scenes in order without looking |
 | 5 | Speak while clicking through the real pages |
 | 6 | Full rehearsal with a timer, three times |
@@ -185,10 +189,10 @@ It is checked before it runs, it runs in the buyer's browser, it sees only the r
 
 ## Before you start
 
-1. Record this computer's copy, not the online site, because the order desk in scene 2 is only here. In the project folder run `node scripts/dev.mjs --groq`, then open http://127.0.0.1:8084.
+1. Record this computer's copy, not the online site, because the order desk in scene 3 is only here. In the project folder run `node scripts/dev.mjs --groq`, then open http://127.0.0.1:8084.
 2. **Remove the added test shops** (Pushy and Sneaky): open "Shops your agent knows" and click **Remove** on each. Otherwise they are in the price table, and they are cheaper than Fresh Fruits.
 3. **Keep the AI settings closed.** They show the names of AI companies.
-4. **Scroll so the line above the chat is out of view.** After the first answer it shows the name of the AI model. Check every recording for this.
+4. **Scroll so "Price comparison" is at the top of the screen.** Then the chat, the prices and the red box are in one picture. On a full HD screen, zoom the page to 150%: they still fit, and the text can be read on a phone. Check every recording for the name of an AI company or model.
 5. Press **F11** for full screen, so no browser logo, tabs or bookmarks are visible. Turn off notifications.
 6. No spending limit set. Click **Clear this list** under "Your orders". Press **New chat** before each take.
 7. Open the shop front (http://localhost:8090) and the order desk (http://localhost:8090/seller) in two other tabs.
@@ -197,11 +201,13 @@ It is checked before it runs, it runs in the buyer's browser, it sees only the r
 
 Copy these, so nothing goes wrong while recording.
 
-**Scene 2**
+**Scene 1**
 
 ```
 Compare the price of 2 kg Shimla apples and 1 dozen Nendran bananas, delivered to pincode 682001.
 ```
+
+**Scene 3** (the same chat, straight after scene 1: don't press New chat)
 
 ```
 Order it from Fresh Fruits.
@@ -221,6 +227,7 @@ I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruit
 
 - **Screen first, voice after.** Record the clicks in silence, scene by scene. Then record your voice while watching. It is much easier than doing both.
 - **Wait a minute between questions.** The free AI has a limit per minute. If the countdown appears, let it finish and cut it out later.
+- **Film scenes 1 and 3 in one go,** then the second half of scene 2 ("What your agent checked"). They use the same answer. Put them in order when you cut the video.
 - Move the mouse slowly, and rest it for two seconds on what matters.
 - Cut the waiting, but don't change an answer or a price. The end card says that waiting time is cut.
 - Add subtitles. Many people watch without sound.
@@ -232,6 +239,6 @@ I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruit
 - [ ] No real name, phone or address: only Sam and 12 Demo Lane
 - [ ] No AI key on screen, not even for a moment
 - [ ] The prices you can see match the words
-- [ ] ₹350 and ₹610 can be read on a phone in scene 3
+- [ ] ₹350 and ₹610 can be read on a phone in scene 1
 - [ ] The web address on the end card opens, and works in a private window
 - [ ] The video is Public, not Unlisted

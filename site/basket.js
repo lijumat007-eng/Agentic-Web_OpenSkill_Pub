@@ -59,3 +59,9 @@ export function readBasket(hash) {
   const pincode = parts.get("pincode") || "";
   return { items, pincode: /^\d{6}$/.test(pincode) ? pincode : "" };
 }
+
+/** A refusal in which the amounts stand out, because they are the reason. The words stay the same. */
+export function showAmounts(element, text) {
+  element.replaceChildren(...text.split(/(₹[\d.,]*\d)/).map((part, i) => (i % 2 ? Object.assign(document.createElement("strong"), { className: "amount", textContent: part }) : part)));
+  return element;
+}

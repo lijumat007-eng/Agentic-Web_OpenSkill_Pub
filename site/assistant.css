@@ -40,6 +40,9 @@
 #agent-app input[type="checkbox"],
 #agent-app input[type="radio"] { width: auto; }
 #agent-app .ns-header { flex-wrap: wrap; }
+/* Says that an AI answered, without its maker's name. The model is named under "AI model settings". */
+#agent-app .ns-llmbadge.real { font-size: 0; }
+#agent-app .ns-llmbadge.real::after { content: "✓ AI connected"; font-size: 12px; }
 /* Site label rules add margins and bold text, and the inputs inside the labels inherit
    the weight. */
 #agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }

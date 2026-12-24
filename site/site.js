@@ -3,7 +3,7 @@
 // list of real orders, and the lifecycle panel. Based on the agentify-website template.
 import { Advice } from "./advice.js";
 import { patientFetch } from "./ai-limit.js";
-import { forPeople, tipText, writeBasket } from "./basket.js";
+import { forPeople, showAmounts, tipText, writeBasket } from "./basket.js";
 import { MAX_ADDED, addedCookie, readAdded, typedAddress } from "./added-shops.js";
 import { DEV, Shops, events } from "./lifecycle/bind.js";
 import { comes, detailFields, privacy, typed } from "./order-form.js";
@@ -538,7 +538,7 @@ export class AssistantMount {
     rest.replaceChildren();
     for (const o of others) {
       // One that passed the checks and then showed a higher bill is news, so its reason is here.
-      if (Shops.caught.has(o.origin)) add(rest, "li", `✗ ${Shops.refused.get(o.origin)}${Shops.caught.get(o.origin)}`).className = "compare-refused";
+      if (Shops.caught.has(o.origin)) showAmounts(add(rest, "li", ""), `✗ ${Shops.refused.get(o.origin)}${Shops.caught.get(o.origin)}`).className = "compare-refused";
       else add(rest, "li", `${o.shop}: ${o.cannot_supply ? forPeople(o.cannot_supply) : "not used. The reasons are under “What your agent checked”."}`);
     }
     if (left_out) add(rest, "li", `${left_out} more ${left_out === 1 ? "shop was" : "shops were"} not asked. Your agent asks only a few shops at once, starting with those you added.`);

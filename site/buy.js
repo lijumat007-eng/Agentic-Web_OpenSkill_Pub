@@ -1,7 +1,7 @@
 // Shopping without an AI and without a key. The buyer picks fruit from a list; the same code the
 // agent uses checks the shops, compares their quotes and sends the one order the buyer approves.
 // A link may carry a basket (basket.js). It only fills in the form: it contacts and orders nothing.
-import { fruitList, readBasket, tipText } from "./basket.js";
+import { fruitList, readBasket, showAmounts, tipText } from "./basket.js";
 import { Shops } from "./lifecycle/bind.js";
 import { $, placed, plain, say, showOrder, typed } from "./order-form.js";
 import { ShopActions } from "./site-actions.js";
@@ -88,7 +88,7 @@ async function compare(event) {
   // A shop that failed its checks is already named on the page, with its reasons. One that passed
   // them and then sent a bill above its price list is not.
   $("cannot").replaceChildren(...others.filter((o) => !failed.includes(o.origin)).map((o) => (o.not_used
-    ? element("li", { className: "blocked", textContent: `✗ ${o.not_used}${Shops.caught.get(o.origin) || ""}` })
+    ? showAmounts(element("li", { className: "blocked" }), `✗ ${o.not_used}${Shops.caught.get(o.origin) || ""}`)
     : element("li", { textContent: `${o.shop}: ${plain(o.cannot_supply)}` }))));
   show("offers", true);
   say(offers.length ? "These are the shops' own prices, delivery included. Choose a shop." : "No shop can supply all of it. The reasons are below; change the amounts and compare again.", offers.length ? "" : "bad");
