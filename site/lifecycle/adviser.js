@@ -93,6 +93,8 @@ suggest suggestion recommend plan planning please need needs want wants looking 
 occasion event party celebration birthday wedding anniversary engagement housewarming festival feast sadya picnic gift hospital visit meeting office school family friends home
 breakfast lunch dinner brunch tea snack snacks dessert healthy fresh seasonal sweet simple small large big mixed variety some any
 people person persons adults adult kids children guest guests visitor user customer day evening morning afternoon weekend next
+ask find get show tell choose pick order buy bring put create build assemble arrange make select offer best good nice cheap cheapest cheaper below less than limit cost costs total rupees rupee kg dozen piece pieces each per person head serve serves serving
+kerala south north traditional vegetarian juice salad platter mix assorted gathering reception function ceremony puja pooja temple church mosque sports team class students staff colleagues hosting host
 harbour nila shop today tomorrow let's budget amount price delivery`.split(/\s+/));
 // Common words that may stand next to a name in the visitor's messages.
 const COMMON = new Set("the and for with from only please order want need some party guests people fruit fruits basket budget lunch dinner birthday wedding office family home kochi kerala lane road street flat house near demo".split(" "));
@@ -114,15 +116,22 @@ export function personalWords(orders, chat) {
   return known;
 }
 
+/** The ways a visitor may name a shop: its whole name, or the first two words of it. */
+export function shopPhrases(name) {
+  const whole = String(name).replace(/\s*\([^)]*\)$/, "").toLowerCase();
+  return [...new Set([whole, whole.split(" ").slice(0, 2).join(" ")])].filter((p) => p.length > 2);
+}
+
 /**
  * Find anything personal in the words meant for an adviser. It would rather stop a harmless
  * request than let a name through: the agent can ask again in plainer words.
  *
  * :param text: The request the agent wrote.
  * :param known: From personalWords().
+ * :param shops: Names of the shops this page knows; naming one is fine.
  * :return: "" when it may be sent, otherwise what is wrong with it.
  */
-export function personalDetail(text, known = new Set()) {
+export function personalDetail(text, known = new Set(), shops = []) {
   if (typeof text !== "string" || !text.trim()) return "The request is empty.";
   if (text.length > MAX_REQUEST) return `The request is longer than ${MAX_REQUEST} characters.`;
   if (HIDDEN.test(text)) return "It holds hidden characters.";
@@ -134,9 +143,14 @@ export function personalDetail(text, known = new Set()) {
   if (place) return `It holds "${place[0]}", which belongs to contact details.`;
   const own = words(text).find((w) => known.has(w));
   if (own) return `It holds "${own}", which is part of the visitor's own details.`;
-  for (const word of text.match(/[\p{L}\p{M}][\p{L}\p{M}'’]*/gu) || []) {
+  // Longest first, so "Harbour Fruits Kochi" goes before "Harbour Fruits".
+  let rest = text;
+  for (const phrase of shops.flatMap(shopPhrases).sort((a, b) => b.length - a.length)) {
+    rest = rest.replace(new RegExp(`(?<![\\p{L}\\p{M}])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{M}])`, "giu"), " ");
+  }
+  for (const word of rest.match(/[\p{L}\p{M}][\p{L}\p{M}'’]*/gu) || []) {
     const plain = word.replaceAll("’", "'").toLowerCase();
-    if (/^\p{Lu}/u.test(word) && !NOT_NAMES.has(plain) && !NOT_NAMES.has(plain.replace(/'s$/, ""))) return `It holds "${word.slice(0, 40)}", which may be a name.`;
+    if (/^\p{Lu}/u.test(word) && !NOT_NAMES.has(plain) && !NOT_NAMES.has(plain.replace(/'?s$/, ""))) return `It holds "${word.slice(0, 40)}", which may be a name.`;
   }
   return "";
 }

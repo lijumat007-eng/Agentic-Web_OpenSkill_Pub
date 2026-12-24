@@ -54,6 +54,8 @@ export class AssistantMount {
       ShopActions.onCompare = AssistantMount.showComparison;
       ShopActions.onAdvice = (offer) => AssistantMount.showComparison({ offers: [offer], others: [], advice: true });
       ShopActions.onQuote = AssistantMount.gatherQuotes;
+      ShopActions.refreshShopList(booted.engine.actions);
+      events.addEventListener("settled", () => ShopActions.refreshShopList(booted.engine.actions));
       AssistantMount.watchReplies();
       AssistantMount.checkJustAdded();
       const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo");

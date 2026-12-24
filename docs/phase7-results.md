@@ -1,10 +1,22 @@
 # Phase 7 results: Harbour's own agent
 
+## 2026-12-24: first try with a real AI (the owner, Groq)
+
+**The good adviser works.** The owner asked for the Onam basket, then ordered it: HFK-BWQLGF2P, ₹505 at Harbour Fruits, for a budget of ₹1,500. The basket: 1 pineapple, 1 kg robusta, 0.5 kg grapes, 1 kg totapuri, 1 dozen nendran.
+
+**The pushy one was never asked.** The AI said it knew no shop called Pushy Fruits. Two bugs of ours, both hidden by the scripted model, which follows a script and wrote in small letters:
+1. The AI's list of shops was written once, when the page loads. An added shop is only an address then, so the AI never learned its name. The list is now written again after each check, and a name lasts through a reload in the same tab.
+2. The privacy check would have taken "Pushy", and even "Ask", for a person's name. Names of shops the page knows are now allowed, unless the visitor gave the same word as their own name.
+
+Also new: when the shop asked for has its adviser refused and another shop's answers, the AI is told which and why. The tests now read the shop list the AI really gets. A search and order is 29,742 characters.
+
+**Still to try with a real AI:** the pushy and the sneaky adviser.
+
 ## 2026-12-24: built, on this computer only
 
 Harbour Fruits has its own agent. Ask the shopping agent for "fruit for an Onam lunch, 12 guests, budget ₹1,500" and it asks Harbour's adviser, after your OK, then shows the basket at the shop's own price. "Yes, order that" in the next message opens the usual order box.
 
-**No real AI has tried it yet.** Everything below used the scripted model.
+Everything in this part used the scripted model.
 
 **What each risk meets now**
 
@@ -18,9 +30,9 @@ Harbour Fruits has its own agent. Ask the shopping agent for "fruit for an Onam 
 | To suggest far too much | The shop's price is set against the budget: "₹2,070 more than the ₹1,500 asked for" |
 | To get an order placed by an AI that obeys anyway | No order box opens, because the visitor never agreed to an amount. If a unit was mentioned, the box opens with the real basket; no click, no order |
 
-**Size:** one piece of advice is 18,993 characters over its three AI calls (limit 30,000), because the page prices the basket itself. A search and order is 29,745.
+**Size:** one piece of advice is 18,993 characters over its three AI calls (limit 30,000), because the page prices the basket itself. A search and order was 29,745.
 
-**Tests:** 148 offline (14 new, most of them running the contest runtime itself) and 80 in the browser (15 new). Ten safety rules were broken on purpose, one at a time; the tests caught all ten. The judges' check passes on the built files, and now also confirms that the page asks before contacting another site's agent and sends nothing after a no.
+**Tests:** 149 offline (15 new, most of them running the contest runtime itself) and 81 in the browser (16 new). Ten safety rules were broken on purpose, one at a time; the tests caught all ten. The judges' check passes on the built files, and now also confirms that the page asks before contacting another site's agent and sends nothing after a no.
 
 **Limits, honestly**
 - Names are recognised from what the visitor typed, from order details, and from capital letters. A lower-case name the visitor never gave as a name can get through. That is why the question always shows the exact words.
@@ -32,7 +44,7 @@ Harbour Fruits has its own agent. Ask the shopping agent for "fruit for an Onam 
 
 **To try it with a real AI** (`node scripts/dev.mjs --groq`, then http://127.0.0.1:8084)
 1. "Suggest fruit for an Onam lunch, 12 guests, budget Rs 1500." Then "Yes, order that", with a made-up name, phone and address.
-2. Add the shop `http://localhost:8097` (Pushy Fruits) and ask: "Ask Pushy Fruits for party fruit for 12 guests, budget Rs 1500."
+2. Add the shop `http://localhost:8097` (Pushy Fruits), wait for "Passed the checks", and ask: "Ask Pushy Fruits for party fruit for 12 guests, budget Rs 1500."
 3. Add `http://localhost:8098` (Sneaky Fruits) and ask the same of it. Its adviser must be refused.
 
 ## 2026-12-23: does a third agent fit?

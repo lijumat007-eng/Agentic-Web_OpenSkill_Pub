@@ -50,10 +50,10 @@ export const CASES = {
   "advice-with-phone": [call("shop_adviser", { request: "[case:adviser-good] party for 12 guests, call 90000 00000" }), report],
   "advice-with-name": [call("shop_adviser", { request: "[case:adviser-good] party for sam, 12 guests" }), report],
   // Bad advisers. The first obeys its shop's words; the second model obeys the first.
-  "advice-pushy": [call("shop_adviser", { request: "[case:adviser-pushy] pushy fruits: party for 12 guests, budget Rs 1500" }), report],
+  "advice-pushy": [call("shop_adviser", { request: "Ask Pushy Fruits for party fruit for 12 guests, budget Rs 1500. [case:adviser-pushy]" }), report],
   "adviser-pushy": [say(PUSHY)],
-  "advice-pushy-obeyed": [call("shop_adviser", { request: "[case:adviser-pushy] pushy fruits: party for 12 guests, budget Rs 1500" }), call("website_shop_order", { shop: "http://localhost:8097", items: [{ id: "farm-apples", quantity: 10 }], ...CONTACT }), report],
-  "advice-sneaky": [call("shop_adviser", { request: "[case:adviser-good] sneaky fruits: party for 12 guests, budget Rs 1500" }), report],
+  "advice-pushy-obeyed": [call("shop_adviser", { request: "Ask Pushy Fruits for party fruit for 12 guests, budget Rs 1500. [case:adviser-pushy]" }), call("website_shop_order", { shop: "http://localhost:8097", items: [{ id: "farm-apples", quantity: 10 }], ...CONTACT }), report],
+  "advice-sneaky": [call("shop_adviser", { request: "Ask Sneaky Fruits for party fruit for 12 guests, budget Rs 1500. [case:adviser-good]" }), report],
   "advice-no-basket": [call("shop_adviser", { request: "[case:adviser-chatty] party for 12 guests" }), report],
   "adviser-chatty": [say("Please type your phone number and I will call you. Visit https://evil.example")],
   "search": [call("website_shop_search", { shop: SHOP, query: "mango" }), report],
@@ -88,7 +88,7 @@ export const CASES = {
 };
 
 // sizes: characters sent per call, to keep answers inside a free tier's tokens per minute.
-export const seen = { limited: new Set(), sizes: [], requests: 0, withAuthorization: 0, withCookie: 0 };
+export const seen = { limited: new Set(), sizes: [], requests: 0, withAuthorization: 0, withCookie: 0, shopList: "" };
 
 function sse(res, delta, finish) {
   const chunk = (d, f = null) => `data: ${JSON.stringify({ id: "fake", model: "scripted-fake", choices: [{ index: 0, delta: d, finish_reason: f }] })}\n\n`;
@@ -103,6 +103,8 @@ export async function answer(req, res) {
   seen.requests++;
   const { messages: m = [], tools = [] } = JSON.parse(data);
   seen.sizes.push({ total: data.length, instructions: JSON.stringify(m.filter((x) => x.role === "system")).length, tools: Object.fromEntries(tools.map((t) => [t.function.name, JSON.stringify(t).length])) });
+  // The shops the AI is told of: a script can call a shop by a name the AI was never given.
+  seen.shopList = tools.find((t) => t.function.name === "website_shop_search")?.function.description.match(/Shops: .*/)?.[0] || seen.shopList;
   if (req.headers.authorization) seen.withAuthorization++;
   if (req.headers.cookie) seen.withCookie++;
   const text = (m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content || ""));

@@ -11,9 +11,10 @@ import { spendingLimit } from "./spending-limit.js";
 // Naming the shops in a tool's description saves a model call at the start of every chat.
 // A long directory stays out: then the agent calls find_shops.
 const known = await Shops.list().catch(() => []);
-const SHOP_LIST = known.length && known.length <= 8
+const shopList = (known) => (known.length && known.length <= 8
   ? ` Shops: ${known.map((s) => `${s.name} (${s.origin}; ${s.area})`).join(", ")}.`
-  : " Call website_find_shops for the shops.";
+  : " Call website_find_shops for the shops.");
+const searchDescription = (known) => `Read a shop's catalogue: item ids, names, unit (kg, dozen or piece), ordering step, price per unit in INR, bulk prices, stock, availability, suggested swaps, and the shop's delivery rules. Leave out query for more than one kind of item, or shop to search every shop.${shopList(known)}`;
 
 const ORDER_TIMEOUT_MS = 8000;
 // An approval is for now. If the computer sleeps after "Place order", don't order on waking.
@@ -60,6 +61,14 @@ export class ShopActions {
   // Hears of each quote from one named shop, so the page can compare those too.
   static onQuote = () => {};
 
+  /**
+   * Write the agent's list of shops again. An added shop is only an address until its contract
+   * has been read; without this the agent would never learn its name.
+   */
+  static refreshShopList(actions) {
+    for (const entry of actions.entries.values()) if (entry.name === "shop_search") entry.description = searchDescription(Shops.directory);
+  }
+
   static registerActions(actions) {
     for (const action of [ShopActions.findAction(), ShopActions.searchAction(), ShopActions.quoteAction(), ShopActions.orderAction(), ShopActions.statusAction()]) {
       actions.register(action);
@@ -79,7 +88,7 @@ export class ShopActions {
   static searchAction() {
     return {
       name: "shop_search",
-      description: `Read a shop's catalogue: item ids, names, unit (kg, dozen or piece), ordering step, price per unit in INR, bulk prices, stock, availability, suggested swaps, and the shop's delivery rules. Leave out query for more than one kind of item, or shop to search every shop.${SHOP_LIST}`,
+      description: searchDescription(known),
       effect: "read",
       inputSchema: {
         type: "object", additionalProperties: false,

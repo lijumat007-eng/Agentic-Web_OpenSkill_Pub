@@ -14,6 +14,15 @@ const PAGE = location.origin;
 const MAX_SHOPS = 5; // compared at once
 export const DEV = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) || location.hostname.endsWith(".localhost");
 
+const ADDED = "added by the visitor";
+// Adding a shop reloads the page, which would forget what the others are called. The names are
+// the cleaned ones from addedShopName(), and are replaced when the contract is read again.
+const NAMES_KEY = "openskill-added-names";
+const names = {
+  read() { try { return JSON.parse(sessionStorage.getItem(NAMES_KEY)) || {}; } catch { return {}; } },
+  keep(origin, name) { try { sessionStorage.setItem(NAMES_KEY, JSON.stringify({ ...names.read(), [origin]: name })); } catch { /* only a convenience */ } },
+};
+
 export class Shops {
   static directory = null;
   static example = ""; // a demo shop that is not listed, for trying the test box
@@ -47,7 +56,7 @@ export class Shops {
       // Until its contract is read, an added shop is only an address.
       Shops.directory.unshift(...readAdded(document.cookie, { allowLoopback: DEV })
         .filter((origin) => !Shops.directory.some((s) => s.origin === origin))
-        .map((origin) => ({ name: new URL(origin).host, origin, area: "added by the visitor", about: "", added: true })));
+        .map((origin) => ({ name: names.read()[origin] || new URL(origin).host, origin, area: names.read()[origin] ? ADDED : `${ADDED}; its name is not known until every shop is searched`, about: "", added: true })));
     }
     return Shops.directory;
   }
@@ -196,7 +205,9 @@ export class Shops {
     if (gate.verdict === "DENY") refuse(gate.deny, gate.rules);
     emit(origin, "check", "done", "No rule broken", gate.rules);
     if (entry.added) {
+      entry.area = ADDED;
       entry.name = addedShopName(contract.shop.name, new URL(origin).host, (await Shops.list()).filter((s) => s !== entry).map((s) => s.name));
+      names.keep(origin, entry.name);
       emit(origin, "found", "done", Shops.source(entry));
     }
     let catalog;

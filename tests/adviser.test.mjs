@@ -96,6 +96,15 @@ test("personal details are stopped, ordinary requests are not", () => {
   ]) assert.equal(personalDetail(text, known), "", text);
 });
 
+test("naming a shop is not naming a person", () => {
+  const shops = ["Harbour Fruits Kochi", "Pushy Fruits (localhost:8097)", "Vembanad (x.example)", "localhost:8098"];
+  for (const text of ["Ask Pushy Fruits for party fruit for 12 guests, budget Rs 1500.", "Pushy Fruits: party, 12 guests", "Harbour Fruits Kochi, lunch for 4", "Vembanad: lunch for 4", "Ask localhost:8098 for lunch for 4"]) assert.equal(personalDetail(text, new Set(), shops), "", text);
+  assert.notEqual(personalDetail("Ask Pushy Fruits for party fruit", new Set()), "");
+  for (const text of ["Ask Pushy Fruits for Ravi", "Pushyfruits for Ravi", "Ask Pushy for 12 guests"]) assert.notEqual(personalDetail(text, new Set(), shops), "", text);
+  // A shop can't take a visitor's name to get it past the check.
+  assert.notEqual(personalDetail("lunch for Asha Varma", personalWords([{ customer_name: "Asha Varma" }], ""), ["Asha Varma"]), "");
+});
+
 test("the budget is read from the request", () => {
   for (const [text, amount] of [["12 guests, budget Rs 1500", 1500], ["₹2,000 for 20", 2000], ["for 20 people, 1,800 rupees", 1800], ["budget of 900", 900], ["INR 750", 750], ["12 guests", null], ["budget: ₹0", null]]) assert.equal(budgetIn(text), amount, text);
 });
@@ -230,6 +239,7 @@ test("a sneaky adviser never runs, and a good shop's adviser is asked instead", 
   assert.ok(Shops.bound.has(SNEAKY[1]), "the shop itself can still be used");
   const both = await advise([SNEAKY, GOOD], `sneaky fruits: ${WORDS}`, "nendran: 2");
   assert.equal(JSON.parse(both.told).shop, "Harbour Fruits");
+  assert.match(JSON.parse(both.told).not_used, /^Sneaky Fruits: .*brings tools.* Tell the visitor/);
 });
 
 test("files changed after the check are not the ones that run", async () => {

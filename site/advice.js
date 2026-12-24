@@ -7,7 +7,7 @@
 //      fetching them a second time.
 //   5. Only item ids and amounts are taken from the answer. The shop's own quote prices them.
 // It changes no runtime file: it replaces three of the engine's methods on this page.
-import { adviserFiles, basketFrom, budgetIn, checkAdviser, personalDetail, personalWords } from "./lifecycle/adviser.js";
+import { adviserFiles, basketFrom, budgetIn, checkAdviser, personalDetail, personalWords, shopPhrases } from "./lifecycle/adviser.js";
 import { Shops, emit } from "./lifecycle/bind.js";
 import { shopJson } from "./lifecycle/net.js";
 import { ShopActions } from "./site-actions.js";
@@ -51,8 +51,8 @@ export class Advice {
 
   /** Find an adviser that may be asked, and return its address. */
   static async link(engine, request, composition) {
-    const problem = personalDetail(request, personalWords(ShopActions.given, Advice.chat()));
-    if (problem) throw new Error(`Nothing was sent to an adviser. ${problem} Ask again with only the occasion, the number of guests and the budget.`);
+    const problem = personalDetail(request, personalWords(ShopActions.given, Advice.chat()), (await Shops.list()).map((s) => s.name));
+    if (problem) throw new Error(`Nothing was sent to an adviser. ${problem} Ask again with only the occasion, the number of guests and the budget${Shops.directory.some((s) => s.name === new URL(s.origin).host) ? ". If that is the name of a shop the visitor added, call website_shop_search without shop first, so this page learns it" : ""}.`);
     // While the visitor reads a question, the message's time limit stands still.
     const { address, origin } = await engine.askVisitor(() => Advice.choose(request), composition);
     engine.runtimeAllowedPeers.add(origin); // for this call only; taken back in session()
@@ -61,7 +61,7 @@ export class Advice {
 
   static async choose(request) {
     const { shops, asked } = await Shops.bindAll(undefined, { advice: request });
-    const named = ({ entry }) => request.toLowerCase().includes(entry.name.toLowerCase().split(" ").slice(0, 2).join(" "));
+    const named = ({ entry }) => shopPhrases(entry.name).some((p) => request.toLowerCase().includes(p));
     const offering = shops.filter((s) => s.bound?.contract.adviser).sort((a, b) => named(b) - named(a));
     if (!offering.length) throw new Error("No shop this page may use has an adviser. You can still search and compare prices.");
     const reasons = [];
@@ -74,7 +74,7 @@ export class Advice {
         const files = await Advice.read(origin, url);
         const address = origin + url;
         const requests = Advice.checked.get(address)?.requests || new Set();
-        Advice.checked.set(address, { bound: now, files, requests: requests.add(request) });
+        Advice.checked.set(address, { bound: now, files, skipped: reasons.join(" ").slice(0, 400), requests: requests.add(request) });
         if (asked) Advice.agreed.add(`${address} ${request}`);
         emit(origin, "adviser", "done", "One agent, words only. It gets no personal details");
         return { address, origin };
@@ -109,7 +109,7 @@ export class Advice {
   static async session(engine, load, address, rest) {
     const known = Advice.checked.get(String(address));
     if (!known) throw new Error("This page has not checked that agent. Nothing was sent to it.");
-    const { bound, files, requests } = known;
+    const { bound, files, requests, skipped } = known;
     const { origin } = bound.entry;
     const { folder, name, manifest, network } = adviserFiles(address.slice(origin.length));
     const pins = { [origin + manifest]: files.manifest, [origin + network]: files.network, [`${origin}${folder}/links.json`]: "{}" };
@@ -127,7 +127,7 @@ export class Advice {
         const words = request.user_message.text;
         if (!requests.delete(words) || Object.keys(request.sly_data || {}).length) throw new Error("Nothing was sent: these are not the words this page checked.");
         const { result } = await session.invoke(request, options);
-        return { result: await Advice.basket(bound, words, result.text), slyData: {} };
+        return { result: { ...await Advice.basket(bound, words, result.text), ...(skipped ? { not_used: `${skipped} Tell the visitor whose adviser was not used, and why.` } : {}) }, slyData: {} };
       },
     };
   }
