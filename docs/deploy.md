@@ -260,3 +260,16 @@ Before: 149 offline tests, and on the final built files the 32 main browser test
 - No errors in the logs, only our own probes and the missing tab icon. **No order was placed.** The adviser has not been tried online with a real model.
 
 To go back: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `openskill-agent-00009-bnl` or `harbour-fruits-00002-lbv`.
+
+**Eleventh deploy, 2026-12-24** (Phase 8): `openskill-agent-00011-vjp`, with [the contract maker](contract-maker.md) at `/make.html`, and a price table that says when shops were left out. Same settings as before. The shops and the connector were not redeployed.
+
+Before: 157 offline tests, and on the final built files 32 main browser tests, 12 for comparing, 14 for the contract maker and the judges' check. Checked live, without any AI:
+
+- All 73 site files match the build; private files give 404; the judges' check passes with no FAIL or WARN. At most 1 instance.
+- The contract maker accepts the example shop, refuses four of the five tricks with a reason and a fix, and accepts the steering words as an honest limit. The browser lets the page contact nothing.
+- The page without AI still gives ₹550 and ₹565 for the usual basket.
+- **No order was placed.** The contract maker was tried with a real AI on this computer, not on the live site.
+
+**Known limit:** the page's steps for opening a shop need this project, and its repository is private until Phase 9. Until then a visitor can make, check, break and save a contract, but not run the shop.
+
+To go back: `gcloud run services update-traffic openskill-agent --to-revisions openskill-agent-00010-2pj=100 --region asia-south1 --project openskill-dev`.

@@ -2,7 +2,7 @@
 
 **A local shop doesn't need an AI agent. It needs a contract.** A shop publishes a small contract; a personal agent running in the visitor's browser finds it, checks it, and buys through typed calls instead of scraping web pages, asking the human before anything that spends money or shares personal data.
 
-> Status: [online as a demo](https://openskill-agent-199289338663.asia-south1.run.app) since 2026-12-20, with two agents (`shopping_agent`, and `price_finder`, which compares but can't order) and three demo shops. Nothing is paid or delivered. The shops also publish the open standard files Poppy and OpenAPI, so other assistants can read them. A connector lets a buyer's own assistant shop here, with approval on our page. A bigger shop, Harbour Fruits, also publishes an optional adviser agent. New: a page that makes a shop's contract from a form, not online yet. Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). See [PLAN.md](PLAN.md).
+> Status: [online as a demo](https://openskill-agent-199289338663.asia-south1.run.app) since 2026-12-20, with two agents (`shopping_agent`, and `price_finder`, which compares but can't order) and three demo shops. Nothing is paid or delivered. The shops also publish the open standard files Poppy and OpenAPI, so other assistants can read them. A connector lets a buyer's own assistant shop here, with approval on our page. A bigger shop, Harbour Fruits, also publishes an optional adviser agent. [A page](https://openskill-agent-199289338663.asia-south1.run.app/make.html) makes a shop's contract from a form, and lets you try to break it. Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). See [PLAN.md](PLAN.md).
 
 ## Run it on your computer
 
@@ -26,7 +26,7 @@ node --test tests/
 | `shops/` | Demo shops: `fresh-fruits`, `harbour-fruits` and `nila-fruits` (good), `shady-fruit` (bad, never online) |
 | `site/buy.html` | Shopping without AI or a key: pick fruit, compare the shops, approve ([details](docs/buy-page.md), [try it](https://openskill-agent-199289338663.asia-south1.run.app/buy.html)) |
 | `connector/` | Lets a buyer's own assistant use the shops, with approval on our page ([details](docs/connector.md)). Online at `https://openskill-connector-199289338663.asia-south1.run.app/mcp` |
-| `site/make.html` | The contract maker: fill in a form, get a shop's files, and try to break them ([details](docs/contract-maker.md)). On your computer only for now |
+| `site/make.html` | The contract maker: fill in a form, get a shop's files, and try to break them ([details](docs/contract-maker.md), [try it](https://openskill-agent-199289338663.asia-south1.run.app/make.html)) |
 | `tests/` | Unit tests (`node --test`) |
 | `docs/` | Notes, contract spec, architecture, security |
 

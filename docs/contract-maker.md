@@ -1,6 +1,6 @@
 # The contract maker
 
-**Page:** `site/make.html`. A shop owner fills in a form. The page writes the shop's files and shows what a buyer's agent would say about them. No AI, no key, and the browser stops the page from contacting anything (`connect-src 'none'`).
+**Page:** `site/make.html`, [online](https://openskill-agent-199289338663.asia-south1.run.app/make.html) since 2026-12-24. A shop owner fills in a form. The page writes the shop's files and shows what a buyer's agent would say about them. No AI, no key, and the browser stops the page from contacting anything (`connect-src 'none'`).
 
 ## What it does
 
