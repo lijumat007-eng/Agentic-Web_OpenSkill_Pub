@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- This page can contact nothing at all: what a shop owner types stays in the browser. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>Make your shop's contract: OpenSkill</title>
+    <link rel="stylesheet" href="order.css">
+    <script type="module" src="make.js"></script>
+  </head>
+  <body class="wide">
+    <main>
+      <h1>Make your shop's contract</h1>
+      <p>Your shop doesn't need an AI agent. It needs a contract: small files that tell a buyer's own assistant what you sell, where you deliver and how to order. Fill in the form. The page writes the files, and checks them with the rules our shopping agent uses.</p>
+      <p class="quiet">Nothing you type leaves this page. It starts with a made-up shop. <button type="button" class="second small" id="clear">Start empty</button></p>
+      <noscript>This page needs JavaScript.</noscript>
+      <div class="sides">
+        <form id="form" autocomplete="off">
+          <h2>Your shop</h2>
+          <label for="name">Shop name</label>
+          <input id="name" required maxlength="80">
+          <label for="origin">Web address</label>
+          <input id="origin" required maxlength="200" inputmode="url" spellcheck="false" aria-describedby="origin-note">
+          <p class="quiet note" id="origin-note">Where your files will be, such as https://shop.example</p>
+          <label for="description">In one sentence</label>
+          <input id="description" maxlength="300">
+          <h2>Delivery</h2>
+          <label for="areas">Pincodes you deliver to, or how they begin</label>
+          <input id="areas" required pattern="\s*[0-9]{1,6}([\s,]+[0-9]{1,6})*[\s,]*" inputmode="numeric" aria-describedby="areas-note">
+          <p class="quiet note" id="areas-note">682 means every pincode starting with 682. Put commas between several.</p>
+          <div class="pair">
+            <div><label for="fee">Delivery fee (₹)</label><input id="fee" type="number" min="0" max="100000" step="any" required></div>
+            <div><label for="free_over">Free from (₹, optional)</label><input id="free_over" type="number" min="0" max="1000000" step="any"></div>
+            <div><label for="min_order">Smallest order (₹)</label><input id="min_order" type="number" min="0" max="1000000" step="any" required></div>
+            <div><label for="max_order">Largest order (₹, optional)</label><input id="max_order" type="number" min="0" max="1000000" step="any"></div>
+            <div><label for="lead_time_hours">Hours needed before delivery</label><input id="lead_time_hours" type="number" min="0" max="720" step="any" required></div>
+          </div>
+          <h2>What you sell</h2>
+          <div id="products"></div>
+          <div class="buttons"><button type="button" class="second" id="add">Add a product</button></div>
+        </form>
+        <div>
+          <section aria-labelledby="break-title">
+            <h2 id="break-title">Try to break it</h2>
+            <p>What if a shop is dishonest? Turn on a switch, and see below what a buyer's agent does.</p>
+            <ul id="switches" class="plain"></ul>
+          </section>
+          <section id="verdict" aria-labelledby="verdict-title">
+            <h2 id="verdict-title">What a buyer's agent says</h2>
+            <p id="answer" role="status"></p>
+            <ul id="reasons" class="plain"></ul>
+            <details id="rules-box"><summary>The eight rules</summary><ul id="rules" class="plain"></ul></details>
+          </section>
+          <section aria-labelledby="seen-title">
+            <h2 id="seen-title">As another agent sees it</h2>
+            <dl id="seen"></dl>
+          </section>
+        </div>
+      </div>
+      <section aria-labelledby="files-title">
+        <h2 id="files-title">Your files</h2>
+        <p id="files-note"></p>
+        <div class="buttons"><button type="button" id="save-shop">Save shop.json</button><button type="button" id="save-catalog">Save catalog.json</button></div>
+        <h3>What your shop then publishes</h3>
+        <div id="files"></div>
+      </section>
+      <section aria-labelledby="use-title">
+        <h2 id="use-title">Open your shop</h2>
+        <p>Files alone can't take orders. A small server gives prices and receives orders, and ours is part of this project. It runs no AI.</p>
+        <ol>
+          <li>Save both files above in one new folder.</li>
+          <li>In the project's folder, with Node.js 22 or newer, start your shop: <code id="command"></code></li>
+          <li id="where"></li>
+          <li id="start-agent">Start the shopping agent on the same computer: <code>node scripts/dev.mjs --groq</code> It needs your own AI key.</li>
+          <li>In the <a id="agent" href="./">shopping agent</a>, open "Shops your agent knows", then "For shop owners: test your shop", and add your shop's address. Then ask for something you sell.</li>
+        </ol>
+        <p id="online"></p>
+        <p class="quiet">Shops made here are demos: they say so in their contract, and nothing is paid or delivered.</p>
+      </section>
+    </main>
+  </body>
+</html>

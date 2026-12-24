@@ -13,60 +13,12 @@ import { adviserReply } from "./adviser.js";
 import catalog from "./catalog.json" with { type: "json" };
 import { priceItems } from "./pricing.js";
 import shop from "./shop.json" with { type: "json" };
-import { CONTRACT_PATH, openapi, poppy } from "./standards.js";
+import { CONTRACT_PATH, ITEM_LIST, ORDER_FIELDS, contract, openapi, poppy } from "./standards.js";
 import { storefront } from "./storefront.js";
 
-const ITEM_LIST = {
-  type: "array", minItems: 1, maxItems: 20,
-  items: {
-    type: "object", additionalProperties: false, required: ["id", "quantity"],
-    properties: {
-      id: { type: "string", minLength: 1, maxLength: 40 },
-      quantity: { type: "number", minimum: 0.001, maximum: 1000 },
-    },
-  },
-};
-const ORDER_FIELDS = {
-  request_id: { type: "string", minLength: 16, maxLength: 64, description: "Buyer-generated unique id (UUID); the idempotency key." },
-  quote_id: { type: "string", maxLength: 64 },
-  items: ITEM_LIST,
-  customer_name: { type: "string", minLength: 1, maxLength: 80 },
-  phone: { type: "string", minLength: 10, maxLength: 15 },
-  address: { type: "string", minLength: 5, maxLength: 300 },
-  pincode: { type: "string", minLength: 6, maxLength: 6 },
-  expected_total: { type: "number", minimum: 0, description: "The total the buyer approved; the shop refuses with price_changed if its total differs." },
-};
 const QUOTE_MINUTES = 15;
 export const KEEP_SECONDS = 2 * 24 * 3600; // request_ids are kept for at least 24 hours (§5.3)
 const STATUSES = ["received", "confirmed", "out_for_delivery", "delivered", "cancelled", "rejected"];
-
-/** The contract, with this deployment's own origin and allowed callers. v0.2 only when it uses it. */
-function contract({ name, description, delivery, group_orders, adviser }, origin, callers) {
-  return {
-    openskill_shop: group_orders || adviser ? "0.2" : "0.1",
-    shop: {
-      name, description, origin, currency: "INR", locale: "en-IN", demo: true,
-      contact_url: "/contact.html",
-    },
-    delivery,
-    ...(group_orders ? { group_orders } : {}),
-    ...(adviser ? { adviser: { url: adviser.url, about: adviser.about } } : {}),
-    capabilities: {
-      search: { method: "GET", url: "/catalog.json", effect: "read" },
-      quote: {
-        method: "POST", url: "/quote", effect: "read", data_received: ["items", "pincode"],
-        input_schema: { type: "object", additionalProperties: false, required: ["items"], properties: { items: ITEM_LIST, pincode: ORDER_FIELDS.pincode } },
-      },
-      order: {
-        mode: "direct", method: "POST", url: "/order", effect: "irreversible",
-        data_received: ["items", "customer_name", "phone", "address", "pincode"],
-        auth: { type: "none" }, callers,
-        input_schema: { type: "object", additionalProperties: false, required: ["request_id", "items", "customer_name", "phone", "address", "pincode", "expected_total"], properties: ORDER_FIELDS },
-      },
-      order_status: { method: "GET", url: "/order-status", effect: "read" },
-    },
-  };
-}
 
 // create() saves only if the key is new and says whether it did. Firestore and memory do
 // that in one step; KV can't, so there two identical requests at the same instant could race.

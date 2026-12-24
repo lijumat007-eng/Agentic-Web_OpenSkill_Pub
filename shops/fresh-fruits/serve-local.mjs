@@ -1,11 +1,15 @@
-// Runs the Fresh Fruits Worker on this computer, on loopback only, for development.
-//   node shops/fresh-fruits/serve-local.mjs [--port 8090] [--callers http://127.0.0.1:8080]
+// Runs the Fresh Fruits shop, or one of your own, on this computer, on loopback only, for development.
+//   node shops/fresh-fruits/serve-local.mjs [--port 8090] [--callers http://127.0.0.1:8080] [--data FOLDER]
 // People can open http://localhost:8090 (shop front) and /seller (order desk).
+//   --data FOLDER runs your own shop instead: the folder holds the shop.json and catalog.json
+//   saved from the page that makes a contract (site/make.html).
 // It calls nothing on the internet.
 import http from "node:http";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { sellerDesk } from "./seller-desk.mjs";
-import worker from "./worker.js";
+import freshFruits, { makeShop } from "./worker.js";
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(name);
@@ -17,11 +21,15 @@ const arg = (name, fallback) => {
  *
  * :param port: Port on localhost.
  * :param callers: Comma-separated buyer origins allowed to order.
+ * :param data: Folder with another shop's shop.json and catalog.json.
  * :param onRequest: Optional callback with {method, path, origin, status, cookie_sent, authorization_sent}.
  * :return: The two servers (IPv4 and IPv6 loopback).
  */
-export function startShop({ port = 8090, callers = "http://127.0.0.1:8080", onRequest = () => {} } = {}) {
-  const desk = sellerDesk(`http://localhost:${port}`);
+export function startShop({ port = 8090, callers = "http://127.0.0.1:8080", data, onRequest = () => {} } = {}) {
+  const read = (name) => JSON.parse(readFileSync(join(data, name), "utf8"));
+  const own = data && read("shop.json");
+  const worker = own ? makeShop(own, read("catalog.json")) : freshFruits;
+  const desk = sellerDesk(`http://localhost:${port}`, own?.name);
   const env = { CALLERS: callers, onOrder: desk.onOrder };
   return ["127.0.0.1", "::1"].map((host) => http.createServer(async (req, res) => {
     const chunks = [];
@@ -41,6 +49,6 @@ export function startShop({ port = 8090, callers = "http://127.0.0.1:8080", onRe
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(arg("--port", 8090));
-  startShop({ port, callers: arg("--callers", "http://127.0.0.1:8080"), onRequest: (r) => console.log(JSON.stringify(r)) });
-  console.log(`Fresh Fruits on http://localhost:${port}`);
+  startShop({ port, callers: arg("--callers", "http://127.0.0.1:8080"), data: arg("--data"), onRequest: (r) => console.log(JSON.stringify(r)) });
+  console.log(`${arg("--data") ? "Your shop" : "Fresh Fruits"} on http://localhost:${port}`);
 }

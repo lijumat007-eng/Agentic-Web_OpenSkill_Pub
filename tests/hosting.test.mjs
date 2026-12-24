@@ -1,7 +1,7 @@
 // The hosted versions of the shop and the site, run on this computer. Firestore is a small
 // local stand-in with its REST calls; nothing leaves the machine.
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -133,6 +133,12 @@ test("the build holds only public files, and the site serves only those", async 
     const buy = await fetch(`${site}/buy.html`);
     assert.equal(buy.headers.get("content-security-policy"), "frame-ancestors 'none'");
     assert.match(await buy.text(), /connect-src 'self' https:\/\/shop\.example;/);
+    // The page that makes a contract reaches nothing, and gets the shops' own file maker.
+    const make = await fetch(`${site}/make.html`);
+    assert.equal(make.headers.get("content-security-policy"), "frame-ancestors 'none'");
+    assert.match(await make.text(), /connect-src 'none'/);
+    assert.equal(await (await fetch(`${site}/shops/fresh-fruits/standards.js`)).text(), await readFile(new URL("../shops/fresh-fruits/standards.js", import.meta.url), "utf8"));
+    assert.deepEqual(names.filter((n) => /^site.public.shops.fresh-fruits./.test(n)).length, 1);
     assert.equal((await (await fetch(`${site}/directory.json`)).json()).shops[0].origin, SHOP);
     assert.match((await fetch(`${site}/runtime/sandbox-worker.js`)).headers.get("content-security-policy"), /script-src blob:/);
     assert.equal((await fetch(`${site}/bridge/action-bridge.html`)).headers.get("content-security-policy"), null);

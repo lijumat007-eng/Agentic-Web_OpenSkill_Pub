@@ -1,5 +1,6 @@
-// The files other people's shopping agents look for, made from the shop's own contract, so
-// they can't disagree with it:
+// The files a shop publishes, all made from its shop.json, so they can't disagree. The shops use
+// this, and so does the page that makes a contract (site/make.html):
+//   /.well-known/openskill-shop.json   the contract
 //   /.well-known/poppy.json   Personal Agent Protocol (Poppy) 1.0: who we are, where to start
 //   /openapi.json             OpenAPI 3.1: what exactly can be called
 // Pure functions. Nothing here is specific to one shop.
@@ -7,6 +8,61 @@
 /** Our contract as a Poppy extension. The name must start with a domain we control. */
 export const CONTRACT_EXTENSION = "openskill-agent-199289338663.asia-south1.run.app/shop-contract";
 export const CONTRACT_PATH = "/.well-known/openskill-shop.json";
+
+export const ITEM_LIST = {
+  type: "array", minItems: 1, maxItems: 20,
+  items: {
+    type: "object", additionalProperties: false, required: ["id", "quantity"],
+    properties: {
+      id: { type: "string", minLength: 1, maxLength: 40 },
+      quantity: { type: "number", minimum: 0.001, maximum: 1000 },
+    },
+  },
+};
+export const ORDER_FIELDS = {
+  request_id: { type: "string", minLength: 16, maxLength: 64, description: "Buyer-generated unique id (UUID); the idempotency key." },
+  quote_id: { type: "string", maxLength: 64 },
+  items: ITEM_LIST,
+  customer_name: { type: "string", minLength: 1, maxLength: 80 },
+  phone: { type: "string", minLength: 10, maxLength: 15 },
+  address: { type: "string", minLength: 5, maxLength: 300 },
+  pincode: { type: "string", minLength: 6, maxLength: 6 },
+  expected_total: { type: "number", minimum: 0, description: "The total the buyer approved; the shop refuses with price_changed if its total differs." },
+};
+
+/**
+ * The shop's contract. Marked v0.2 only when it uses something from it.
+ *
+ * :param shop: shop.json.
+ * :param origin: The shop's own address.
+ * :param callers: Buyer sites that may order.
+ */
+export function contract({ name, description, delivery, group_orders, adviser }, origin, callers) {
+  return {
+    openskill_shop: group_orders || adviser || delivery.max_order !== undefined ? "0.2" : "0.1",
+    shop: {
+      name, description, origin, currency: "INR", locale: "en-IN", demo: true,
+      contact_url: "/contact.html",
+    },
+    delivery,
+    ...(group_orders ? { group_orders } : {}),
+    ...(adviser ? { adviser: { url: adviser.url, about: adviser.about } } : {}),
+    capabilities: {
+      search: { method: "GET", url: "/catalog.json", effect: "read" },
+      quote: {
+        method: "POST", url: "/quote", effect: "read", data_received: ["items", "pincode"],
+        input_schema: { type: "object", additionalProperties: false, required: ["items"], properties: { items: ITEM_LIST, pincode: ORDER_FIELDS.pincode } },
+      },
+      order: {
+        mode: "direct", method: "POST", url: "/order", effect: "irreversible",
+        data_received: ["items", "customer_name", "phone", "address", "pincode"],
+        auth: { type: "none" }, callers,
+        input_schema: { type: "object", additionalProperties: false, required: ["request_id", "items", "customer_name", "phone", "address", "pincode", "expected_total"], properties: ORDER_FIELDS },
+      },
+      order_status: { method: "GET", url: "/order-status", effect: "read" },
+    },
+  };
+}
 
 /**
  * The shop's poppy.json. No sign-in and no agent of its own: both are optional in Poppy.

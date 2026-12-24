@@ -57,7 +57,7 @@
     <header>
       <h1>OpenSkill</h1>
       <p>A shopping agent that runs in your browser. It asks shops through their published contracts instead of scraping them, checks each shop first, and asks you before anything is sent. Demo shops only: nothing is paid or delivered, so use a made-up name, phone number and address.</p>
-      <p><a href="buy.html">Shop without AI</a>: pick fruit from a list and compare the shops. No key needed.</p>
+      <p><a href="buy.html">Shop without AI</a>: pick fruit from a list and compare the shops. No key needed. <a href="make.html">Make a contract for your own shop</a>, or break one to see it refused.</p>
     </header>
     <main class="columns">
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
@@ -100,6 +100,7 @@
               <input id="add-address" type="url" inputmode="url" maxlength="200" placeholder="https://shop.example" autocomplete="off" spellcheck="false" aria-describedby="add-note add-about">
               <button id="add-save" type="button">Add and check</button>
             </div>
+            <p class="assistant-note">No contract yet? <a href="make.html">Make your shop's contract</a>. No AI and no key needed.</p>
             <p id="add-note" role="alert"></p>
             <p id="add-example" class="assistant-note" hidden></p>
             <p id="add-about" class="assistant-note">The agent reads the shop's contract and checks it before using the shop. The page reloads, so the chat and the list of orders start again. Only this browser remembers the shop.</p>

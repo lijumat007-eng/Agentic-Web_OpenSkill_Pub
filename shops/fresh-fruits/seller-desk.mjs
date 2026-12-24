@@ -3,14 +3,14 @@
 // serve-local.mjs, which listens on loopback, uses it. Everything is in memory: it is gone
 // when the shop stops.
 import { readFileSync } from "node:fs";
-import { STYLE } from "./storefront.js";
+import { STYLE, esc } from "./storefront.js";
 
 const SCRIPT = readFileSync(new URL("./seller-desk-page.js", import.meta.url));
 // What the seller may do next from each status. Names are the contract's (§5.4).
 export const NEXT = { received: ["confirmed", "rejected"], confirmed: ["out_for_delivery"], out_for_delivery: ["delivered"] };
 
-const PAGE = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Order desk, Fresh Fruits Kochi</title>
+const page = (name) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Order desk, ${name}</title>
 <style>${STYLE}
 .sign .name{font-size:34px}
 .sums{display:flex;flex-wrap:wrap;gap:12px 40px;margin:28px 0}
@@ -46,7 +46,7 @@ button:disabled{opacity:.5;cursor:default}
 [hidden]{display:none!important}
 @media (max-width:640px){.ticket{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><div class="demo">Demo shop, on this computer only. Orders disappear when the shop is stopped.</div>
-<header class="sign"><div class="wrap"><div><h1 class="name">Order desk</h1><p>Fresh Fruits Kochi</p></div><nav aria-label="Shop"><a href="/">Shop front</a></nav></div></header><div class="awning"></div>
+<header class="sign"><div class="wrap"><div><h1 class="name">Order desk</h1><p>${name}</p></div><nav aria-label="Shop"><a href="/">Shop front</a></nav></div></header><div class="awning"></div>
 <main class="wrap"><dl class="sums"><div><dt>New orders</dt><dd id="n-new">0</dd></div><div><dt>Being prepared or delivered</dt><dd id="n-open">0</dd></div><div><dt>Order value, without declined</dt><dd id="n-value">₹0</dd></div></dl>
 <p id="lost" role="alert" hidden>The shop isn’t answering. This page will catch up when it’s back.</p>
 <div class="hide" id="say" role="status"></div>
@@ -58,9 +58,10 @@ button:disabled{opacity:.5;cursor:default}
  * The order desk for one running shop.
  *
  * :param origin: The shop's own origin on this computer.
+ * :param name: The shop's name.
  * :return: {onOrder, handle}: give onOrder to the worker, and let handle answer /seller first.
  */
-export function sellerDesk(origin) {
+export function sellerDesk(origin, name = "Fresh Fruits Kochi") {
   const tickets = new Map(); // order_id -> {order, contact}; order is the shop's own record
   const host = new URL(origin).host;
   const send = (res, status, type, body) => {
@@ -82,7 +83,7 @@ export function sellerDesk(origin) {
       // Another website in this browser must not read or change orders: it can't have our
       // Host (so a renamed domain fails), and it gets no CORS header.
       if (req.headers.host !== host) { json(res, 403, { error: "Open the order desk at its own address." }); return true; }
-      if (req.method === "GET" && path === "/seller") send(res, 200, "text/html; charset=utf-8", PAGE);
+      if (req.method === "GET" && path === "/seller") send(res, 200, "text/html; charset=utf-8", page(esc(name)));
       else if (req.method === "GET" && path === "/seller/desk.js") send(res, 200, "text/javascript; charset=utf-8", SCRIPT);
       else if (req.method === "GET" && path === "/seller/orders.json") {
         json(res, 200, { orders: [...tickets.values()].reverse().map(({ order, contact }) => ({ ...order, contact, next: NEXT[order.status] || [] })) });

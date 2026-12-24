@@ -157,6 +157,12 @@ const ADDED = [
   ["nila-order", { message: "Order 2 kg Shimla apples and 1 dozen Nendran bananas from Nila Fruits." }, (r, s, n, o) => !r.cards.length && r.dialogs.length === 1 && r.dialogs[0].details.includes("http://localhost:8094") && r.dialogs[0].details.includes("₹502 (the shop's own quote)") && s.orders.length === o + 1 && /^NFK-/.test(s.orders.at(-1).order_id) && r.orders.includes(s.orders.at(-1).order_id) && !r.warnings.length],
 ];
 export const runAdded = () => runAll(ADDED);
+// With the example shop of /make.html saved, started on port 8100 and added (docs/contract-maker.md).
+// Its orders are its own, so the dev server's list never shows them.
+export const runMade = () => runAll([
+  ["compare", {}, () => totals().startsWith("Periyar Fruits (localhost:8100) ₹488 lowest, Fresh Fruits Kochi ₹550")],
+  ["made-order", { message: "Order 2 kg Shimla apples and 1 dozen Nendran bananas from Periyar Fruits." }, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes("http://localhost:8100") && r.dialogs[0].details.includes("₹488 (the shop's own quote)") && /PFX-[A-Z0-9]{8}/.test(r.orders) && s.orders.length === o && !r.warnings.length],
+]);
 /** With Nila, a refusable shop and a copycat added, none checked: comparing fills in all three. */
 export const runThreeAdded = () => runAll([["compare", {}, (r) => r.cards.length === 1 && r.cards[0].includes("5 shops") && table().rows.length === 3 && table().others.includes("localhost:8095: not used") && totals().startsWith("Nila Fruits (localhost:8094) ₹502 lowest") && totals().includes("localhost:8096 ₹550") && ["8094 ready", "8095 refused", "8096 ready"].every((x) => row(x.slice(0, 4)).dataset.state === x.slice(5)) && document.querySelectorAll("#compare .compare-blocked").length === 1]]);
 

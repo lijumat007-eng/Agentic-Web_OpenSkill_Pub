@@ -59,7 +59,7 @@ function card(item, names, pictures = {}) {
   const swaps = (item.substitutes || []).map((id) => names.get(id)).filter(Boolean);
   const stock = !item.available
     ? `<p class="low">${esc((item.unavailable_reason || "not available").replace(/^./, (c) => c.toUpperCase()))}</p>${swaps.length ? `<p>Try ${esc(swaps.join(" or "))} instead.</p>` : ""}`
-    : item.stock <= 10
+    : item.stock === undefined ? "" : item.stock <= 10
       ? `<p class="low">Only ${esc(amount(item.stock, item.unit))} left</p>`
       : `<p class="stock">${esc(amount(item.stock, item.unit))} in stock</p>`;
   return `<li${item.available ? "" : ' class="off"'}>${art(pictures[item.id] || item.id)}<h3>${esc(item.name)}</h3>
@@ -82,13 +82,13 @@ export function storefront({ name, delivery, page = {} }, items, { desk = false 
   const areas = delivery.areas.map((a) => a.pincode_prefix).join(", ");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(name)}</title><meta name="description" content="Fruit delivered across Kochi. A demo shop."><style>${STYLE}${PAGE_STYLE}${colors ? `:root{${colors}}` : ""}</style></head>
+<title>${esc(name)}</title><meta name="description" content="Fruit delivered${page.place ? ` across ${esc(page.place)}` : ""}. A demo shop."><style>${STYLE}${PAGE_STYLE}${colors ? `:root{${colors}}` : ""}</style></head>
 <body><div class="demo">Demo shop. Nothing is charged and nothing is delivered.</div>
 <header class="sign"><div class="wrap"><div><h1 class="name">${esc(name)}</h1><p><span lang="ml">പഴങ്ങൾ</span> &nbsp;${esc(page.tagline || "Fresh fruit, delivered")}</p></div>
 <nav aria-label="Shop"><a href="#fruit">Fruit</a><a href="#order">How to order</a>${desk ? '<a href="/seller">Order desk</a>' : ""}</nav></div></header><div class="awning"></div>
 <main class="wrap"><dl class="facts">
-<div><dt>Delivery</dt><dd>${rupees(delivery.fee)}, free from ${rupees(delivery.free_over)}</dd></div>
-<div><dt>Where we deliver</dt><dd>Kochi, pincodes starting ${esc(areas)}</dd></div>
+<div><dt>Delivery</dt><dd>${rupees(delivery.fee)}${delivery.free_over === undefined ? "" : `, free from ${rupees(delivery.free_over)}`}</dd></div>
+<div><dt>Where we deliver</dt><dd>${page.place ? `${esc(page.place)}, pincodes` : "Pincodes"} starting ${esc(areas)}</dd></div>
 <div><dt>Smallest order</dt><dd>${rupees(delivery.min_order)} of fruit</dd></div>${delivery.max_order ? `
 <div><dt>Largest order</dt><dd>${rupees(delivery.max_order)} of fruit</dd></div>` : ""}
 <div><dt>When to order</dt><dd>${esc(delivery.lead_time_hours)} hours ahead</dd></div></dl>

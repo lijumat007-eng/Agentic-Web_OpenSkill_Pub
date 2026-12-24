@@ -1,4 +1,5 @@
 // Keeps the order desk up to date. Everything a customer typed is put in as text, never HTML.
+const TITLE = document.title;
 const $ = (id) => document.getElementById(id);
 const rupees = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
 const STATUS = { received: "New", confirmed: "Accepted", out_for_delivery: "Out for delivery", delivered: "Delivered", rejected: "Declined", cancelled: "Cancelled" };
@@ -87,7 +88,7 @@ async function refresh() {
   $("empty").hidden = orders.length > 0;
   $("orders").replaceChildren(...orders.map(ticket));
   seen = new Set(orders.map((o) => o.order_id));
-  document.title = `${waiting ? `(${waiting}) ` : ""}Order desk, Fresh Fruits Kochi`;
+  document.title = `${waiting ? `(${waiting}) ` : ""}${TITLE}`;
   if (added.length) $("say").textContent = `New order ${added[0].order_id}, ${rupees(added[0].total)}.`;
 }
 

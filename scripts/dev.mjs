@@ -22,7 +22,7 @@ import harbourFruits from "../shops/harbour-fruits/worker.js";
 import nilaFruits from "../shops/nila-fruits/worker.js";
 import shady from "../shops/shady-fruit/worker.js";
 import { readAdded, unblock } from "../site/added-shops.js";
-import { build } from "./build.mjs";
+import { MAKER, build } from "./build.mjs";
 import { withAllowlist } from "./csp.mjs";
 import { answer, seen } from "./fake-model.mjs";
 
@@ -41,7 +41,7 @@ const HARBOUR = "http://localhost:8093";
 const CONNECTOR = GROQ ? null : "http://localhost:8087";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8" };
 
-const DEV_SCRIPTS = ["/__dev/e2e.js", "/__dev/e2e-buy.js", "/__dev/groq-prompts.js"];
+const DEV_SCRIPTS = ["/__dev/e2e.js", "/__dev/e2e-buy.js", "/__dev/e2e-make.js", "/__dev/groq-prompts.js"];
 const shopLog = [];
 const DIRECTORY = [
   { name: "Fresh Fruits Kochi", origin: SHOP, area: "Kochi, pincodes 682xxx", about: "Mixed fruit shop (demo)." },
@@ -155,8 +155,8 @@ async function handle(req, res) {
   }
   if (req.method !== "GET") return json(res, { error: "method not allowed" }, 405);
   if (built && !DEV_SCRIPTS.includes(path)) return built.emit("request", req, res);
-  const file = DEV_SCRIPTS.includes(path) ? join(ROOT, "scripts", path.slice("/__dev/".length)) : join(SITE, path === "/" ? "index.html" : path);
-  if (!DEV_SCRIPTS.includes(path) && !file.startsWith(SITE + sep)) return json(res, { error: "forbidden" }, 403);
+  const file = path === `/${MAKER}` ? join(ROOT, MAKER) : DEV_SCRIPTS.includes(path) ? join(ROOT, "scripts", path.slice("/__dev/".length)) : join(SITE, path === "/" ? "index.html" : path);
+  if (path !== `/${MAKER}` && !DEV_SCRIPTS.includes(path) && !file.startsWith(SITE + sep)) return json(res, { error: "forbidden" }, 403);
   let body;
   try { body = await readFile(file); } catch { return json(res, { error: "not found" }, 404); }
   if (path === "/agent-manifest.json" && !GROQ) {

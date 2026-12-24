@@ -12,6 +12,7 @@ import { AI_PROVIDERS, withAllowlist } from "./csp.mjs";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SHOP_FILES = ["server.mjs", "worker.js", "adviser.js", "pricing.js", "standards.js", "storefront.js", "art.js", "firestore.mjs", "limiter.js"];
 const SHOP_DATA = ["shop.json", "catalog.json"];
+export const MAKER = "shops/fresh-fruits/standards.js";
 
 /**
  * Build the folders.
@@ -34,6 +35,8 @@ export async function build({ shop, harbour, nila, connector, out = join(ROOT, "
   const pages = join(out, "site", "public");
   // The .hocon is the source of the .network.json next to it, and no page reads it or shares.js.
   await cp(join(ROOT, "site"), pages, { recursive: true, filter: (f) => extname(f) !== ".hocon" && basename(f) !== "shares.js" });
+  // The page that makes a contract writes it with the shops' own code.
+  await cp(join(ROOT, MAKER), join(pages, MAKER));
   const directory = JSON.parse(await readFile(join(pages, "directory.json"), "utf8"));
   directory.shops = [
     { name: "Fresh Fruits Kochi", origin: shop, area: "Kochi, pincodes 682xxx", about: "Mixed fruit shop (demo)." },

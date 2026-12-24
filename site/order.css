@@ -1,4 +1,4 @@
-/* The approval page and the page without AI. */
+/* The approval page, the page without AI and the page that makes a contract. */
 body { color: #1f2328; font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 560px; padding: 24px 16px; }
 table { border-collapse: collapse; margin: 16px 0; width: 100%; }
 th, td { border-bottom: 1px solid #d0d7de; padding: 8px 6px; text-align: left; vertical-align: top; }
@@ -32,4 +32,36 @@ fieldset { border: 0; margin: 0; min-width: 0; padding: 0; }
 #offer-list p { margin: 8px 0; }
 .blocked { color: #b3261e; }
 .tip { border-left: 4px solid #b26a00; padding-left: 12px; }
+/* Making a contract: the form on the left, what an agent makes of it on the right. */
+body.wide { max-width: 1080px; }
+.sides { display: grid; gap: 8px 48px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) { .sides { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.sides > * { min-width: 0; }
+select { background: #fff; border: 1px solid #8c959f; border-radius: 8px; box-sizing: border-box; font: inherit; padding: 8px 10px; width: 100%; }
+.wide input:invalid { border-color: #b3261e; outline: 1px solid #b3261e; }
+button.small { padding: 4px 12px; }
+.note { margin: 4px 0 0; }
+.pair { display: grid; gap: 0 16px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: end; }
+.product { align-items: end; border-bottom: 1px solid #d0d7de; display: grid; gap: 0 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px; padding-bottom: 16px; }
+.product > :first-child { grid-column: 1 / -1; }
+.product label { font-size: .9em; }
+.product .remove { grid-column: 1 / -1; justify-self: start; margin-top: 12px; }
+#answer { background: #f6f8fa; border-left: 4px solid #8c959f; font-weight: 600; margin: 0; padding: 12px; }
+#answer[data-kind="good"] { background: #e8f5e9; border-color: #2e7d32; }
+#answer[data-kind="bad"] { background: #fdf0ef; border-color: #b3261e; color: #b3261e; }
+#reasons li { border-left: 4px solid #b3261e; margin: 12px 0; padding-left: 12px; }
+#reasons p { margin: 4px 0; }
+.why { color: #b3261e; }
+.switch { align-items: center; cursor: pointer; display: flex; gap: 10px; margin: 0; padding: 8px 0; }
+.switch input { flex: none; height: 20px; margin: 0; width: 20px; }
+summary { cursor: pointer; }
+#seen { margin: 0; }
+#seen dt { font-weight: 700; margin-top: 12px; }
+#seen dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+#files details { border-bottom: 1px solid #d0d7de; padding: 10px 0; }
+#files summary { overflow-wrap: anywhere; }
+pre { background: #f6f8fa; border-radius: 8px; font-size: 13px; max-height: 420px; overflow: auto; padding: 12px; }
+pre ins { background: #ffd8d3; text-decoration: none; }
+pre del { background: #ececec; color: #59636e; text-decoration: none; }
+code { background: #f6f8fa; border-radius: 6px; display: block; font-size: 13px; margin: 6px 0; overflow-wrap: anywhere; padding: 8px 10px; }
 [hidden] { display: none !important; }
