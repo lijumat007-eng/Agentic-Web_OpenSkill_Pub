@@ -18,7 +18,7 @@ Harbour Fruits has its own agent. Ask the shopping agent for "fruit for an Onam 
 | To suggest far too much | The shop's price is set against the budget: "₹2,070 more than the ₹1,500 asked for" |
 | To get an order placed by an AI that obeys anyway | No order box opens, because the visitor never agreed to an amount. If a unit was mentioned, the box opens with the real basket; no click, no order |
 
-**Size:** one piece of advice is 18,991 characters over its three AI calls (limit 30,000), because the page prices the basket itself. A search and order is 29,745.
+**Size:** one piece of advice is 18,993 characters over its three AI calls (limit 30,000), because the page prices the basket itself. A search and order is 29,745.
 
 **Tests:** 148 offline (14 new, most of them running the contest runtime itself) and 80 in the browser (15 new). Ten safety rules were broken on purpose, one at a time; the tests caught all ten. The judges' check passes on the built files, and now also confirms that the page asks before contacting another site's agent and sends nothing after a no.
 

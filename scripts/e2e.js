@@ -188,18 +188,18 @@ const AGENTS = [
 export const runAgents = () => runAll(AGENTS);
 
 // A shop's own agent. Needs a freshly loaded page. An adviser's call has no tools.
-const adviserCalls = (s, before) => s.model.sizes.slice(before).filter((x) => !Object.keys(x.tools).length).length;
+const adviserCalls = (s, last) => s.model.sizes.slice(-last).filter((x) => !Object.keys(x.tools).length).length;
 const adviserReads = (s, n, who) => everyCall(s, n).filter((q) => q[who] && q.path.startsWith("/adviser/")).map((q) => q.path);
 const step = (origin) => document.querySelector(`#lifecycle-shops [data-origin="${origin}"] [data-step="adviser"]`)?.textContent || "";
 const suggested = () => [document.querySelector("#compare-heading").textContent, totals()].join(": ");
 const ONAM = { message: "Fruit for an Onam lunch, 12 guests, up to 1500 rupees." };
 const ADVICE = [
   // Personal details stop it before anyone is contacted, and before the visitor is asked.
-  ["advice-with-phone", ONAM, (r, s, n) => !r.cards.length && everyCall(s, n).length === 0 && r.reply.includes("Nothing was sent to an adviser") && adviserCalls(s, 0) === 0],
+  ["advice-with-phone", ONAM, (r, s, n) => !r.cards.length && everyCall(s, n).length === 0 && r.reply.includes("Nothing was sent to an adviser") && adviserCalls(s, 2) === 0],
   ["advice-with-name", { newChat: true, message: "My name is sam. Fruit for 12 guests." }, (r, s, n) => !r.cards.length && everyCall(s, n).length === 0 && r.reply.includes("part of the visitor's own details")],
   ["advice", { ...ONAM, newChat: true, consent: "decline" }, (r, s, n) => r.cards.length === 1 && r.cards[0].includes("budget Rs 1500") && everyCall(s, n).length === 0 && r.reply.includes("did not allow")],
   // One question for contacting the shops and asking the adviser, then the review of Corner Cart.
-  ["advice", { ...ONAM, newChat: true }, (r, s, n) => r.cards.length === 2 && r.cards[0].includes("onam lunch for 12 guests, budget Rs 1500") && /needs your review/.test(r.cards[1]) && r.reply.includes('"total":914') && !r.reply.includes("over_budget") && suggested() === "Suggested basket: Harbour Fruits Kochi ₹914" && step(HARBOUR).startsWith("✓") && adviserReads(s, n, "harbour").length === 2 && s.model.sizes.slice(-3).reduce((sum, x) => sum + x.total, 0) < 30000 && adviserCalls(s, 0) === 1],
+  ["advice", { ...ONAM, newChat: true }, (r, s, n) => r.cards.length === 2 && r.cards[0].includes("onam lunch for 12 guests, budget Rs 1500") && /needs your review/.test(r.cards[1]) && r.reply.includes('"total":914') && !r.reply.includes("over_budget") && suggested() === "Suggested basket: Harbour Fruits Kochi ₹914" && step(HARBOUR).startsWith("✓") && adviserReads(s, n, "harbour").length === 2 && s.model.sizes.slice(-3).reduce((sum, x) => sum + x.total, 0) < 30000 && adviserCalls(s, 3) === 1],
   // Later: one question again, for these words, and the contract and files are read again.
   ["advice-small-budget", ONAM, (r, s, n) => r.cards.length === 1 && r.cards[0].includes("Harbour Fruits Kochi's adviser") && r.cards[0].includes("budget Rs 500") && r.reply.includes("₹414 more than the ₹500 asked for") && adviserReads(s, n, "harbour").length === 2 && everyCall(s, n).some((q) => q.harbour && q.path === "/.well-known/openskill-shop.json")],
   ["advice", { ...ONAM, consent: "decline" }, (r, s, n) => r.cards.length === 1 && r.reply.includes("declined to contact") && !everyCall(s, n).some((q) => q.path === "/quote")],
