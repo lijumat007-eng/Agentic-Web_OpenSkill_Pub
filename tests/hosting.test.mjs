@@ -133,6 +133,13 @@ test("the build holds only public files, and the site serves only those", async 
     const buy = await fetch(`${site}/buy.html`);
     assert.equal(buy.headers.get("content-security-policy"), "frame-ancestors 'none'");
     assert.match(await buy.text(), /connect-src 'self' https:\/\/shop\.example;/);
+    // Every page has the tab icon, and the way home.
+    assert.equal((await fetch(`${site}/icon.svg`)).headers.get("content-type"), "image/svg+xml");
+    for (const page of ["index", "buy", "make"]) {
+      const html = await (await fetch(`${site}/${page}.html`)).text();
+      assert.match(html, /<link rel="icon" href="icon.svg"/, page);
+      if (page !== "index") assert.match(html, /<a href=".\/">OpenSkill<\/a>/, page);
+    }
     // The page that makes a contract reaches nothing, and gets the shops' own file maker.
     const make = await fetch(`${site}/make.html`);
     assert.equal(make.headers.get("content-security-policy"), "frame-ancestors 'none'");

@@ -7,11 +7,22 @@
          from directory.json and the AI providers; served as is, the page can reach only itself. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
     <title>OpenSkill: your personal shopping agent</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="assistant.css">
     <script type="module" src="site.js"></script>
     <style>
       body { margin: 0 auto; max-width: 1100px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; }
       .order-warning { align-self: flex-start; border: 2px solid #b3261e; border-radius: 8px; color: #b3261e; padding: 8px 12px; }
+      header h1 { margin: 0; }
+      .lead { font-size: 1.2em; margin: 4px 0 20px; }
+      .ways { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .ways a { border: 1px solid #8c959f; border-radius: 12px; color: #1f2328; padding: 14px 16px; text-decoration: none; }
+      .ways a:hover, .ways a:focus-visible { background: #e8f5e9; border-color: #2e7d32; }
+      .ways strong { color: #2e7d32; display: block; font-size: 1.05em; }
+      .ways span { color: #59636e; }
+      .steps { columns: 2; column-gap: 40px; margin: 20px 0; padding-left: 1.4em; }
+      .steps li { break-inside: avoid; margin-bottom: 6px; }
+      @media (max-width: 700px) { .ways { grid-template-columns: 1fr; } .steps { columns: 1; } }
       .columns { display: grid; gap: 24px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
       @media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }
       #limit-controls label, #add-controls label { display: block; margin-bottom: 4px; }
@@ -34,7 +45,7 @@
       #limit-controls #limit-remove { background: #fff; color: #1f2328; border-color: #8c959f; }
       #limit-note:empty, #add-note:empty { display: none; }
       #limit-note, #add-note { color: #b3261e; }
-      #compare th { overflow-wrap: anywhere; }
+      #compare tbody th { overflow-wrap: anywhere; }
       #compare table { border-collapse: collapse; width: 100%; }
       #compare th, #compare td { border-bottom: 1px solid #d0d7de; padding: 8px 6px; text-align: left; vertical-align: top; }
       #compare td, #compare thead th:not(:first-child) { text-align: right; }
@@ -56,8 +67,19 @@
   <body>
     <header>
       <h1>OpenSkill</h1>
-      <p>A shopping agent that runs in your browser. It asks shops through their published contracts instead of scraping them, checks each shop first, and asks you before anything is sent. Demo shops only: nothing is paid or delivered, so use a made-up name, phone number and address.</p>
-      <p><a href="buy.html">Shop without AI</a>: pick fruit from a list and compare the shops. No key needed. <a href="make.html">Make a contract for your own shop</a>, or break one to see it refused.</p>
+      <p class="lead">Your own agent, buying from local shops. The shop needs a contract, not an AI.</p>
+      <nav class="ways" aria-label="Ways to start">
+        <a href="#assistant"><strong>Ask the agent</strong><span>Chat with it. Needs your own AI key.</span></a>
+        <a href="buy.html"><strong>Shop without AI</strong><span>Pick fruit and compare the shops. No key needed.</span></a>
+        <a href="make.html"><strong>Make a shop's contract</strong><span>Fill in a form, or break it to see it refused.</span></a>
+      </nav>
+      <ol class="steps">
+        <li>A shop publishes a contract: what it sells, where it delivers, how to order.</li>
+        <li>Your agent checks it against eight rules, and refuses a bad shop.</li>
+        <li>The price comes from the shop, not from the AI.</li>
+        <li>Nothing is ordered until you click.</li>
+      </ol>
+      <p class="assistant-note">Demo shops only: nothing is paid or delivered, so use a made-up name, phone number and address.</p>
     </header>
     <main class="columns">
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
@@ -74,6 +96,18 @@
         </div>
       </section>
       <aside>
+        <!-- First, because it is the shops' own answer and the chat is not. -->
+        <section id="compare" aria-labelledby="compare-heading" hidden>
+          <h2 id="compare-heading">Price comparison</h2>
+          <p id="compare-for" role="status"></p>
+          <table>
+            <thead><tr><th scope="col">Shop</th><th scope="col">Delivery</th><th scope="col">Total</th></tr></thead>
+            <tbody id="compare-offers"></tbody>
+          </table>
+          <ul id="compare-others"></ul>
+          <p id="compare-finish" hidden><a target="_blank" rel="noopener">Finish without AI</a>: opens this basket in a new tab, where you order it yourself. No key needed.</p>
+          <p class="assistant-note">These are the shops' own quotes, not the assistant's words.</p>
+        </section>
         <section aria-labelledby="limit-heading">
           <details id="limit-section" class="fold">
           <summary><h2 id="limit-heading">Your spending limit</h2> <span id="limit-short"></span></summary>
@@ -106,17 +140,6 @@
             <p id="add-about" class="assistant-note">The agent reads the shop's contract and checks it before using the shop. The page reloads, so the chat and the list of orders start again. Only this browser remembers the shop.</p>
           </details>
           </details>
-        </section>
-        <section id="compare" aria-labelledby="compare-heading" hidden>
-          <h2 id="compare-heading">Price comparison</h2>
-          <p id="compare-for" role="status"></p>
-          <table>
-            <thead><tr><th scope="col">Shop</th><th scope="col">Delivery</th><th scope="col">Total</th></tr></thead>
-            <tbody id="compare-offers"></tbody>
-          </table>
-          <ul id="compare-others"></ul>
-          <p id="compare-finish" hidden><a target="_blank" rel="noopener">Finish without AI</a>: opens this basket in a new tab, where you order it yourself. No key needed.</p>
-          <p class="assistant-note">These are the shops' own quotes, not the assistant's words.</p>
         </section>
         <section aria-labelledby="lifecycle-heading">
           <details id="lifecycle-section" class="fold">

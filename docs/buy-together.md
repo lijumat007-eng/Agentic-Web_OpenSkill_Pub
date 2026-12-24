@@ -1,6 +1,6 @@
 # Buy Together: how the cost is shared
 
-`site/shares.js`: plain code, no AI. Built 2026-12-23. **Set aside the same day:** group buying is no longer planned for the contest ([why](../PLAN.md)). No page uses this code. The design is in [plan v3 §4](plan-v3.md).
+Built 2026-12-23 as plain code, no AI (`site/shares.js`). **Set aside the same day:** group buying is no longer planned for the contest ([why](../PLAN.md)). No page ever used the code, so it was removed on 2026-12-24; Git's history still has it. The design is in [plan v3 §4](plan-v3.md).
 
 **The rule:** you pay for your own fruit at the group's price, plus a part of the delivery in proportion to your fruit. Delivery parts are whole rupees when the fee is.
 
@@ -29,4 +29,4 @@
 
 ## Tests
 
-`tests/shares.test.mjs`, 10 tests. One makes 3,000 groups from a fixed seed at the three demo shops and compares each with that shop's own quote: same total or same refusal, shares that add up, and nobody worse off. Five deliberate mistakes in the code were each caught.
+`tests/shares.test.mjs`, 10 tests, removed with the code. One makes 3,000 groups from a fixed seed at the three demo shops and compares each with that shop's own quote: same total or same refusal, shares that add up, and nobody worse off. Five deliberate mistakes in the code were each caught.

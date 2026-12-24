@@ -59,7 +59,14 @@ export class AssistantMount {
       AssistantMount.watchReplies();
       AssistantMount.checkJustAdded();
       const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
-      status.textContent = needsKey ? "Assistant needs your AI provider key. Add it in AI model settings below." : "Assistant connected to this page.";
+      status.textContent = needsKey ? "To chat, add your own AI key in “AI model settings” under the chat. No key? " : "Assistant connected to this page.";
+      if (needsKey) {
+        const link = document.createElement("a");
+        link.href = "buy.html";
+        link.textContent = "Shop without AI";
+        status.append(link, ".");
+      }
+      document.querySelector("#assistant").classList.toggle("needs-key", needsKey);
       if (!needsKey) {
         const first = document.querySelector("#ns-msgs .ns-msg.bot");
         if (first) first.textContent = AssistantMount.GREETING;

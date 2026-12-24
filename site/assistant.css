@@ -1,5 +1,5 @@
 /* Assistant layout. Append to the site's stylesheet and set the colors to the site's palette. */
-.assistant { margin-top: 48px; }
+.assistant { margin-top: 24px; }
 
 /* The runtime reads these variables for its chat, settings and agent panels.
    The chat background below also uses --ns-bg. White text sits on --ns-primary (the
@@ -28,6 +28,9 @@
 /* Set the height once the runtime has mounted the chat, so a failed load leaves no
    empty box. */
 #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 720px; }
+/* Before a key is set, the settings below the chat matter more than an empty chat.
+   480px is the least the runtime's chat fits in. */
+#assistant.needs-key #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 480px; }
 /* The runtime gives the chat no background of its own. Keep --ns-msgbg different from
    --ns-bg, or bot replies lose their bubble. */
 #agent-app .ns-chat { background: var(--ns-bg); }
@@ -89,6 +92,11 @@ body > dialog button { margin-right: 8px; }
 
 @media (max-width: 760px) {
   .assistant-panels { grid-template-columns: 1fr; }
+  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: max(480px, 78vh); }
+  /* Phones zoom in on a field with smaller text, and small buttons are hard to hit. */
+  #agent-app :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { font-size: 16px; min-height: 40px; }
+  #agent-app :is(button, summary) { min-height: 40px; }
+  #agent-app summary { align-content: center; }
   /* On a phone, each detail goes under its label, so an email is not split. */
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }

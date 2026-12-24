@@ -39,7 +39,7 @@ const CART = "http://localhost:8092";
 const HARBOUR = "http://localhost:8093";
 // For the visitor's own assistant. Its links open the approval page on this site.
 const CONNECTOR = GROQ ? null : "http://localhost:8087";
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
 
 const DEV_SCRIPTS = ["/__dev/e2e.js", "/__dev/e2e-buy.js", "/__dev/e2e-make.js", "/__dev/groq-prompts.js"];
 const shopLog = [];

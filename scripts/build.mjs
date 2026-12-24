@@ -4,7 +4,7 @@
 //   node scripts/build.mjs --shop https://fresh-fruits-123.asia-south1.run.app [--harbour https://...] [--nila https://...] [--connector https://...]
 // It calls nothing on the internet.
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { basename, dirname, extname, join } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { addressProblem } from "../site/lifecycle/validate.js";
 import { AI_PROVIDERS, withAllowlist } from "./csp.mjs";
@@ -33,8 +33,8 @@ export async function build({ shop, harbour, nila, connector, out = join(ROOT, "
   await rm(out, { recursive: true, force: true });
 
   const pages = join(out, "site", "public");
-  // The .hocon is the source of the .network.json next to it, and no page reads it or shares.js.
-  await cp(join(ROOT, "site"), pages, { recursive: true, filter: (f) => extname(f) !== ".hocon" && basename(f) !== "shares.js" });
+  // The .hocon is the source of the .network.json next to it, and no page reads it.
+  await cp(join(ROOT, "site"), pages, { recursive: true, filter: (f) => extname(f) !== ".hocon" });
   // The page that makes a contract writes it with the shops' own code.
   await cp(join(ROOT, MAKER), join(pages, MAKER));
   const directory = JSON.parse(await readFile(join(pages, "directory.json"), "utf8"));
