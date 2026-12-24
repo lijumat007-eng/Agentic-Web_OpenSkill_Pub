@@ -54,7 +54,7 @@ If you forget everything else, say that at the start and at the end.
 
 | On screen | You say |
 |---|---|
-| The contract maker. A name and a price are typed, "Accepted" is green | And a new shop? It fills in one form, and gets its contract. No AI needed. |
+| The first page: click "Make your shop's contract" beside "Own a shop?". A name and a price are typed, "Accepted" is green | And a new shop? It fills in one form, and gets its contract. No AI needed. |
 | Turn on **Ask buyers for their UPI PIN**. "Refused" is red | If it asks for a UPI PIN, it's refused, and told how to fix it. |
 | End card: the name, the sentence, the web address | OpenSkill. A local shop doesn't need an AI agent. It needs a contract. |
 
@@ -199,7 +199,7 @@ Order it from Fresh Fruits. Name Sam, phone 9000000000, address 12 Demo Lane, Ko
 I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruits for advice.
 ```
 
-**Scene 5:** on the contract maker, http://127.0.0.1:8084/make.html, change the shop name and one price, then use the switch.
+**Scene 5:** at the top of the first page, click "Make your shop's contract" beside "Own a shop?". This is the shop owner's side. Change the shop name and one price, then use the switch.
 
 ## How to record
 

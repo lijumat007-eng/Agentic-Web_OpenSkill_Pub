@@ -3,6 +3,9 @@ body { color: #1f2328; font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max
 .home { font-weight: 700; margin: 0; }
 .home a { color: #2e7d32; }
 h1 { margin-top: 12px; }
+/* The shop owner's side, set apart from the buyer's pages. */
+.owner-bar { background: #f6f8fa; border-left: 4px solid #2e7d32; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; margin-bottom: 24px; padding: 10px 16px; }
+.owner-bar p { margin: 0; }
 table { border-collapse: collapse; margin: 16px 0; width: 100%; }
 th, td { border-bottom: 1px solid #d0d7de; padding: 8px 6px; text-align: left; vertical-align: top; }
 td:last-child { text-align: right; white-space: nowrap; }

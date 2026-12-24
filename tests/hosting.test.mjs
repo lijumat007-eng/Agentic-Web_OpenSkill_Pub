@@ -138,6 +138,9 @@ test("the build holds only public files, and the site serves only those", async 
     for (const page of ["index", "buy", "make"]) {
       const html = await (await fetch(`${site}/${page}.html`)).text();
       assert.match(html, /<link rel="icon" href="icon.svg"/, page);
+      // The first page is the buyer's. A shop owner has a page of their own, one click away.
+      if (page === "index") assert.match(html, /Own a shop\? <a href="make.html">/);
+      if (page === "make") assert.match(html, /<a href=".\/">OpenSkill<\/a> for shop owners/);
       if (page !== "index") assert.match(html, /<a href=".\/">OpenSkill<\/a>/, page);
     }
     // The page that makes a contract reaches nothing, and gets the shops' own file maker.

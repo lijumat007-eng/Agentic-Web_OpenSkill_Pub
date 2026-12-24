@@ -15,11 +15,14 @@
       .order-warning { align-self: flex-start; border: 2px solid #b3261e; border-radius: 8px; color: #b3261e; padding: 8px 12px; }
       header h1 { margin: 0; }
       .lead { font-size: 1.2em; margin: 4px 0 20px; }
-      .ways { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .ways { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .ways a { border: 1px solid #8c959f; border-radius: 12px; color: #1f2328; padding: 14px 16px; text-decoration: none; }
       .ways a:hover, .ways a:focus-visible { background: #e8f5e9; border-color: #2e7d32; }
       .ways strong { color: #2e7d32; display: block; font-size: 1.05em; }
       .ways span { color: #59636e; }
+      /* For another reader than the rest of the page, so it stands apart. */
+      .owners { background: #f6f8fa; border-left: 4px solid #8c959f; margin: 20px 0 0; padding: 10px 16px; }
+      .owners a { color: #2e7d32; font-weight: 700; }
       .steps { columns: 2; column-gap: 40px; margin: 20px 0; padding-left: 1.4em; }
       .steps li { break-inside: avoid; margin-bottom: 6px; }
       @media (max-width: 700px) { .ways { grid-template-columns: 1fr; } .steps { columns: 1; } }
@@ -68,10 +71,9 @@
     <header>
       <h1>OpenSkill</h1>
       <p class="lead">Your own agent, buying from local shops. The shop needs a contract, not an AI.</p>
-      <nav class="ways" aria-label="Ways to start">
+      <nav class="ways" aria-label="Ways to shop">
         <a href="#assistant"><strong>Ask the agent</strong><span>Chat with it. Needs your own AI key.</span></a>
         <a href="buy.html"><strong>Shop without AI</strong><span>Pick fruit and compare the shops. No key needed.</span></a>
-        <a href="make.html"><strong>Make a shop's contract</strong><span>Fill in a form, or break it to see it refused.</span></a>
       </nav>
       <ol class="steps">
         <li>A shop publishes a contract: what it sells, where it delivers, how to order.</li>
@@ -80,6 +82,7 @@
         <li>Nothing is ordered until you click.</li>
       </ol>
       <p class="assistant-note">Demo shops only: nothing is paid or delivered, so use a made-up name, phone number and address.</p>
+      <p class="owners">Own a shop? <a href="make.html">Make your shop's contract</a>: fill in a form, or break it to see it refused. No AI and no key needed.</p>
     </header>
     <main class="columns">
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
