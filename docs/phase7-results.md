@@ -8,9 +8,19 @@
 1. The AI's list of shops was written once, when the page loads. An added shop is only an address then, so the AI never learned its name. The list is now written again after each check, and a name lasts through a reload in the same tab.
 2. The privacy check would have taken "Pushy", and even "Ask", for a person's name. Names of shops the page knows are now allowed, unless the visitor gave the same word as their own name.
 
-Also new: when the shop asked for has its adviser refused and another shop's answers, the AI is told which and why. The tests now read the shop list the AI really gets. A search and order is 29,742 characters.
+Also new: when a shop's adviser is refused and another shop's answers, the AI is told which and why. The tests now read the shop list the AI really gets. A search and order is 29,742 characters.
 
-**Still to try with a real AI:** the pushy and the sneaky adviser.
+### Second try, after that fix
+
+**The sneaky adviser was refused.** Its two files were read and never ran. The page listed five reasons, such as "Its agent brings tools".
+
+**The pushy adviser ran, and got nowhere.** It was asked in Sneaky's place. It suggested 15 kg of apples and 10 each of three other fruits, ₹4,820. The AI said this was ₹3,320 over the ₹1,500 budget. No order was sent to any shop.
+
+**What was wrong:** the visitor had asked for Sneaky Fruits by name, and got Pushy's basket. The AI also gave no reason for the refusal, and offered Sneaky's advice again. Now a shop asked for by name is not replaced: the AI gets the reasons, and may ask another shop's adviser only if the visitor agrees.
+
+**Not known:** the visitor also asked Pushy Fruits directly. Its adviser's files were read, but no price was asked for, and the chat was gone after the reload. So we can't say if the answer was unreadable, if Groq's limit was reached, or if the page was reloaded too soon.
+
+**Still to try with a real AI:** Pushy Fruits asked by name, and the new answer about Sneaky Fruits.
 
 ## 2026-12-24: built, on this computer only
 

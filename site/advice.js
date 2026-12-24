@@ -62,7 +62,11 @@ export class Advice {
   static async choose(request) {
     const { shops, asked } = await Shops.bindAll(undefined, { advice: request });
     const named = ({ entry }) => shopPhrases(entry.name).some((p) => request.toLowerCase().includes(p));
-    const offering = shops.filter((s) => s.bound?.contract.adviser).sort((a, b) => named(b) - named(a));
+    const advisers = shops.filter((s) => s.bound?.contract.adviser);
+    // Asked for by name: no other shop answers in its place unless the visitor agrees.
+    // A named shop without an adviser stops nobody: "fresh fruits" is also just a phrase.
+    const wanted = advisers.filter(named);
+    const offering = wanted.length ? wanted : advisers;
     if (!offering.length) throw new Error("No shop this page may use has an adviser. You can still search and compare prices.");
     const reasons = [];
     for (const { bound } of offering) {
@@ -81,10 +85,11 @@ export class Advice {
       } catch (error) {
         // The shop itself is still fine to buy from, so this is no failed step.
         emit(origin, "adviser", "skipped", `Not used. ${error.message}`);
-        reasons.push(`${name}: ${error.message}`);
+        reasons.push(`${name}'s own adviser was refused: ${error.message}`);
       }
     }
-    throw new Error(`No adviser was used, and nothing was sent to one. Tell the visitor why. ${reasons.join(" ").slice(0, 600)} You can still search, compare and order.`);
+    const next = wanted.length && advisers.length > wanted.length ? " Another shop has an adviser too: offer that, and ask it only if the visitor agrees." : "";
+    throw new Error(`No adviser was used, and nothing was sent to one. Tell the visitor why. ${reasons.join(" ").slice(0, 600)}${next} You can still search, compare and order.`);
   }
 
   /** Read and check an adviser's two files. */
@@ -127,7 +132,7 @@ export class Advice {
         const words = request.user_message.text;
         if (!requests.delete(words) || Object.keys(request.sly_data || {}).length) throw new Error("Nothing was sent: these are not the words this page checked.");
         const { result } = await session.invoke(request, options);
-        return { result: { ...await Advice.basket(bound, words, result.text), ...(skipped ? { not_used: `${skipped} Tell the visitor whose adviser was not used, and why.` } : {}) }, slyData: {} };
+        return { result: { ...await Advice.basket(bound, words, result.text), ...(skipped ? { not_used: `${skipped} This basket is from ${bound.entry.name} instead. Tell the visitor both.` } : {}) }, slyData: {} };
       },
     };
   }

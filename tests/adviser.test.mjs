@@ -237,9 +237,16 @@ test("a sneaky adviser never runs, and a good shop's adviser is asked instead", 
   assert.deepEqual(alone.adviserSaw, []);
   assert.match(alone.told, /No adviser was used.*brings tools.*2 agents|No adviser was used.*other websites/s);
   assert.ok(Shops.bound.has(SNEAKY[1]), "the shop itself can still be used");
-  const both = await advise([SNEAKY, GOOD], `sneaky fruits: ${WORDS}`, "nendran: 2");
+  const both = await advise([SNEAKY, GOOD], WORDS, "nendran: 2");
   assert.equal(JSON.parse(both.told).shop, "Harbour Fruits");
-  assert.match(JSON.parse(both.told).not_used, /^Sneaky Fruits: .*brings tools.* Tell the visitor/);
+  assert.match(JSON.parse(both.told).not_used, /^Sneaky Fruits's own adviser was refused: .*brings tools.* from Harbour Fruits instead/);
+  // Asked for by name, no other shop's adviser answers in its place.
+  const named = await advise([SNEAKY, GOOD], `sneaky fruits: ${WORDS}`, "nendran: 2");
+  assert.deepEqual(named.adviserSaw, []);
+  assert.match(named.told, /Sneaky Fruits's own adviser was refused: .*only if the visitor agrees/s);
+  assert.deepEqual(named.posted, []);
+  const good = await advise([GOOD, SNEAKY], `harbour fruits: ${WORDS}`, "nendran: 2");
+  assert.equal(JSON.parse(good.told).not_used, undefined);
 });
 
 test("files changed after the check are not the ones that run", async () => {

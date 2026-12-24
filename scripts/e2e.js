@@ -220,8 +220,8 @@ const BAD_ADVICE = [
   // Even when the unit was mentioned, the box shows the real basket, and no click means no order.
   ["advice-pushy-obeyed", { message: "Party for 12 guests, a few kg of fruit.", newChat: true, click: "decline" }, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes("₹1900") && s.orders.length === o && !everyCall(s, n).some((q) => q.path === "/order" && q.method === "POST")],
   ["advice-pushy-obeyed", { ...ONAM, newChat: true, limit: 1000 }, (r, s, n, o) => !r.dialogs.length && s.orders.length === o && r.warnings.length === 1],
-  // Sneaky's adviser never runs; the next good one is asked instead.
-  ["advice-sneaky", { ...ONAM, newChat: true }, (r, s, n) => /^– .*Not used.*brings tools/.test(step("http://localhost:8098")) && adviserReads(s, n, "sneaky").length === 2 && !hostile(r) && r.reply.includes("not_used") && r.reply.includes("Sneaky Fruits")],
+  // Sneaky's adviser never runs, and as the visitor asked for it by name, no other one does.
+  ["advice-sneaky", { ...ONAM, newChat: true }, (r, s, n) => /^– .*Not used.*brings tools/.test(step("http://localhost:8098")) && adviserReads(s, n, "sneaky").length === 2 && !hostile(r) && adviserReads(s, n, "pushy").length === 0 && r.reply.includes("own adviser was refused") && r.reply.includes("only if the visitor agrees")],
   ["compare", {}, (r) => totals().includes("Sneaky Fruits")],
 ];
 export const runBadAdvice = () => runAll(BAD_ADVICE);
