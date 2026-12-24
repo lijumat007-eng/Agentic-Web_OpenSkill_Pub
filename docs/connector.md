@@ -28,7 +28,7 @@ The thinking happens in the buyer's own assistant: the connector contains no AI.
 - **The order goes from the buyer's browser straight to the shop.** The connector never receives a name, phone or address, and refuses such fields.
 - **The link** holds only a random reference. It works once, for 10 minutes, for one exact basket and total. Of two clicks at the same moment, one wins. Links are kept for a day, so the assistant can ask what happened.
 - **The page checks everything again:** the shop's contract, a fresh quote, the total the assistant was told, and the spending limit saved in that browser.
-- **One set of trust rules.** The connector runs the site's own code (`site/lifecycle/`), so Shady Fruit is refused here too. A shop that needs a person's review is left out.
+- **One set of trust rules.** The connector runs the site's own code (`site/lifecycle/`), so Shady Fruit, whose bill is higher than its price list, is refused here too. A shop that needs a person's review is left out.
 - **Only our page** may read or decide a link from a browser. The page itself can reach only the listed shops and the connector, and no AI provider.
 
 ## Limits

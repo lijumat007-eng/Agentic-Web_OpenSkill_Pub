@@ -4,8 +4,8 @@
 // gives each order its request_id, and sends an order only if the visitor approved that
 // exact proposal in this page's dialog. The visitor types their name, phone and address
 // there, so no model ever gets them.
-import { Shops } from "./lifecycle/bind.js";
-import { arrival, matches, moreForLess, pickItems, priceBasket, quoteProblem } from "./lifecycle/rules.js";
+import { Shops, emit } from "./lifecycle/bind.js";
+import { arrival, matches, moreForLess, overcharged, pickItems, priceBasket, quoteProblem } from "./lifecycle/rules.js";
 import { shopJson } from "./lifecycle/net.js";
 import { OrderBook } from "./orders.js";
 import { spendingLimit } from "./spending-limit.js";
@@ -150,14 +150,15 @@ export class ShopActions {
     const rows = await Promise.all(shops.map(async ({ entry, bound, problem }) => {
       const shop = { shop: entry.name, origin: entry.origin };
       if (problem) return { ...shop, not_used: problem };
+      const without = (reason) => (Shops.refused.has(entry.origin) ? { ...shop, not_used: Shops.refused.get(entry.origin) } : { ...shop, cannot_supply: reason });
       try {
         const picked = pickItems(args.items, await Shops.freshCatalog(bound, { signal }));
         const priced = picked.ok ? await ShopActions.price({ shop: entry.origin, items: picked.items, pincode: args.pincode }, { signal }) : picked;
-        if (!priced.ok) return { ...shop, cannot_supply: priced.reason.replace(/^Nothing was ordered\. /, "") };
+        if (!priced.ok) return without(priced.reason.replace(/^Nothing was ordered\. /, ""));
         const blocked = bound.endpoints.order !== "direct" ? "It doesn't take orders from this site." : spendingLimit.problem(priced.total);
         return { ...shop, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...arrival(bound.contract.delivery), ...(priced.quote_id ? {} : { estimate: true }), ...(blocked ? { cannot_be_ordered: blocked } : {}), ...await ShopActions.tip(priced, args.pincode, signal) };
       } catch {
-        return { ...shop, cannot_supply: "The shop did not answer." };
+        return without("The shop did not answer.");
       }
     }));
     const offers = rows.filter((r) => r.total !== undefined).sort((a, b) => a.total - b.total);
@@ -177,7 +178,7 @@ export class ShopActions {
       const { bound, lines, total } = priced;
       const found = moreForLess(lines.map(({ id, quantity }) => ({ id, quantity })), await Shops.freshCatalog(bound, { signal }), bound.contract.delivery, pincode);
       if (!found) return {};
-      const larger = await ShopActions.price({ shop: bound.entry.origin, items: found.items, pincode }, { signal });
+      const larger = await ShopActions.ask({ shop: bound.entry.origin, items: found.items, pincode }, { signal });
       if (!larger.ok || larger.total >= total) return {};
       const { id, name, quantity, unit } = larger.lines.find((l) => l.id === found.id);
       return { more_for_less: { id, name, quantity, unit, total: larger.total, saves: Math.round((total - larger.total) * 100) / 100 } };
@@ -210,11 +211,35 @@ export class ShopActions {
   }
 
   /**
-   * Price a basket: the page's own check first, then the shop's quote when it has one.
+   * Price a basket, and hold the shop to its own price list: a bill that is higher gets the shop
+   * refused for the rest of the visit, before it is told who the visitor is.
+   *
+   * :return: As ask().
+   */
+  static async price(args, { signal, force = false } = {}) {
+    let priced = await ShopActions.ask(args, { signal, force });
+    const tooHigh = () => priced.ok && overcharged(priced.estimate, priced.total);
+    // An honest shop may have changed its prices or delivery rules just now, so read both again.
+    if (tooHigh()) {
+      await Shops.recheck(priced.bound);
+      priced = await ShopActions.ask(args, { signal, force: true });
+    }
+    if (!priced.ok) return priced;
+    const { bound, estimate, total } = priced;
+    if (tooHigh()) {
+      const knows = ShopActions.orders.read().some((o) => o.origin === bound.entry.origin);
+      return { ok: false, reason: `Nothing was ordered. ${Shops.drop(bound, `its price list comes to ₹${estimate}, delivery included, but its bill says ₹${total}.${knows ? "" : " No name, phone number or address was sent to it."}`)}` };
+    }
+    if (priced.quote_id) emit(bound.entry.origin, "bill", "done", total < estimate ? `₹${total}, less than the ₹${estimate} on its price list` : `₹${total}, the same as its price list`);
+    return priced;
+  }
+
+  /**
+   * Ask what a basket costs: the page's own check first, then the shop's quote when it has one.
    *
    * :return: {ok: true, lines, subtotal, delivery_fee, total, priced_by, quote_id?, estimate} or {ok: false, reason}.
    */
-  static async price(args, { signal, force = false } = {}) {
+  static async ask(args, { signal, force = false } = {}) {
     const bound = await Shops.bind(args.shop);
     const catalog = await Shops.freshCatalog(bound, { signal, force });
     const other = args.items.map((i) => ({ ...i, item: catalog.items.find((c) => c.id === i.id) })).find(({ unit, item }) => unit && item && item.unit !== unit);
@@ -226,7 +251,7 @@ export class ShopActions {
     const body = JSON.stringify({ items, ...(args.pincode ? { pincode: args.pincode } : {}) });
     const quote = await shopJson(bound.entry.origin, bound.contract.capabilities.quote.url, { init: { method: "POST", headers: { "Content-Type": "application/json" }, body }, signal });
     if (quote.ok !== true) return { ok: false, reason: `Nothing was ordered. The shop said: ${String(quote.reason || "it could not price this").slice(0, 200)}` };
-    if (typeof quote.total !== "number" || !Array.isArray(quote.lines)) return { ok: false, reason: "The shop's quote was not readable. Nothing was ordered." };
+    if (typeof quote.total !== "number" || !Array.isArray(quote.lines)) return { ok: false, reason: "Nothing was ordered. The shop's quote was not readable." };
     const lines = quote.lines.map((l) => ({ id: String(l.id).slice(0, 40), name: String(l.name).slice(0, 80), quantity: Number(l.quantity), unit: String(l.unit).slice(0, 10), unit_price: Number(l.unit_price), line_total: Number(l.line_total) }));
     const problem = quoteProblem(items, { lines, subtotal: Number(quote.subtotal), delivery_fee: Number(quote.delivery_fee), total: quote.total });
     if (problem) return { ok: false, reason: `Nothing was ordered. ${problem}` };
@@ -330,6 +355,7 @@ export class ShopActions {
     if (status.status === "unknown_request") return { ok: false, reason: "The order did not reach the shop: the shop has no record of it. Nothing was ordered. The visitor can ask to try again." };
     if (status.request_id !== proposal.request_id || status.total !== proposal.total || !/^[A-Za-z0-9-]{1,40}$/.test(status.order_id || "")) {
       ShopActions.keep(proposal);
+      Shops.drop(bound, "its answer doesn't match the order that was approved.");
       throw new Error("The shop's answer does not match the order the visitor approved. Do not send it again. The visitor should check with the shop.");
     }
     return ShopActions.keepReceipt(status.order_id, proposal, "The shop's first answer was lost, so this page checked with the shop: it has the order once.");

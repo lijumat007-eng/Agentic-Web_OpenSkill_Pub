@@ -54,7 +54,7 @@ async function open() {
   } catch (error) {
     return close(error.reasons ? `${link.shop} can't be used: ${error.reasons.join(" ")} Nothing was ordered.` : `The shop didn't answer. Nothing was ordered. Reload the page to try again.`, "bad");
   }
-  if (!priced.ok) return close(priced.reason, "bad");
+  if (!priced.ok) return close(`Nothing was ordered. ${plain(priced.reason)}`, "bad");
   const moved = (total) => `The total is now ₹${total}, not the ₹${link.total} your assistant told you. ${AGAIN}`;
   if (priced.total !== link.total) return close(moved(priced.total), "bad");
   const overLimit = spendingLimit.problem(priced.total);
@@ -93,7 +93,7 @@ async function open() {
       busy(false);
       return say("The shop didn't answer. Nothing was ordered. You can try again.", "bad");
     }
-    if (proposal.refusal) return close(proposal.refusal, "bad");
+    if (proposal.refusal) return close(`Nothing was ordered. ${plain(proposal.overLimit || proposal.refusal)}`, "bad");
     // The click was for the total on the screen, and for no other.
     if (proposal.total !== link.total) return close(moved(proposal.total), "bad");
     // From here the link is used up, whatever happens next. The shop takes each request_id

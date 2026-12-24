@@ -1,7 +1,7 @@
 // Builds the folders that get uploaded: dist/site, dist/shop and, when their addresses are
-// given, dist/harbour, dist/nila and dist/connector. Only what is copied here ever leaves the repo, so notes
+// given, dist/harbour, dist/shady, dist/nila and dist/connector. Only what is copied here ever leaves the repo, so notes
 // and drafts can't be uploaded by mistake.
-//   node scripts/build.mjs --shop https://fresh-fruits-123.asia-south1.run.app [--harbour https://...] [--nila https://...] [--connector https://...]
+//   node scripts/build.mjs --shop https://fresh-fruits-123.asia-south1.run.app [--harbour https://...] [--shady https://...] [--nila https://...] [--connector https://...]
 // It calls nothing on the internet.
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, extname, join } from "node:path";
@@ -19,14 +19,16 @@ export const MAKER = "shops/fresh-fruits/standards.js";
  *
  * :param shop: The shop's public origin.
  * :param harbour: Harbour Fruits' public origin. Without it, that shop is left out.
+ * :param shady: Shady Fruit's public origin: the demo shop whose bill is higher than its price
+ *   list. Without it, that shop is left out.
  * :param nila: Nila Fruits' public origin. Not listed as a shop: the page offers it as an
  *   example for the "test your shop" box.
  * :param connector: The connector's public origin. Without it, the approval page is left out.
  * :param out: Where to write; emptied first.
  * :param local: Allow loopback addresses, for tests on this computer.
  */
-export async function build({ shop, harbour, nila, connector, out = join(ROOT, "dist"), local = false }) {
-  for (const [option, origin] of Object.entries({ shop, ...(harbour ? { harbour } : {}), ...(nila ? { nila } : {}), ...(connector ? { connector } : {}) })) {
+export async function build({ shop, harbour, shady, nila, connector, out = join(ROOT, "dist"), local = false }) {
+  for (const [option, origin] of Object.entries({ shop, ...(harbour ? { harbour } : {}), ...(shady ? { shady } : {}), ...(nila ? { nila } : {}), ...(connector ? { connector } : {}) })) {
     const problem = addressProblem(origin, { allowLoopback: local });
     if (problem) throw new Error(`--${option}: ${problem}`);
   }
@@ -40,6 +42,7 @@ export async function build({ shop, harbour, nila, connector, out = join(ROOT, "
   const directory = JSON.parse(await readFile(join(pages, "directory.json"), "utf8"));
   directory.shops = [
     { name: "Fresh Fruits Kochi", origin: shop, area: "Kochi, pincodes 682xxx", about: "Mixed fruit shop (demo)." },
+    ...(shady ? [{ name: "Shady Fruit", origin: shady, area: "Kochi, pincodes 682xxx", about: "Very low prices (demo)." }] : []),
     ...(harbour ? [{ name: "Harbour Fruits Kochi", origin: harbour, area: "Kochi, pincodes 682xxx", about: "Fruit market stall (demo)." }] : []),
   ];
   if (nila) directory.try_shop = nila;
@@ -64,6 +67,14 @@ export async function build({ shop, harbour, nila, connector, out = join(ROOT, "
     for (const file of SHOP_DATA) await cp(join(ROOT, "shops", source, file), join(out, folder, file));
   }
 
+  if (shady) {
+    // Its own code around the other shops' code, so it keeps the folders they have here.
+    const to = join(out, "shady");
+    for (const file of [...SHOP_FILES, ...SHOP_DATA]) await cp(join(ROOT, "shops", "fresh-fruits", file), join(to, "shops", "fresh-fruits", file));
+    for (const file of ["server.mjs", "worker.js", ...SHOP_DATA]) await cp(join(ROOT, "shops", "shady-fruit", file), join(to, "shops", "shady-fruit", file));
+    await writeFile(join(to, "server.mjs"), 'import "./shops/shady-fruit/server.mjs";\n');
+  }
+
   if (connector) {
     // The same folders as here, so the connector runs the site's own rules unchanged.
     const to = join(out, "connector");
@@ -74,7 +85,7 @@ export async function build({ shop, harbour, nila, connector, out = join(ROOT, "
     await writeFile(join(to, "server.mjs"), 'import { main } from "./connector/server.mjs";\nawait main();\n');
   }
 
-  for (const service of ["site", ...Object.keys(shops), ...(connector ? ["connector"] : [])]) {
+  for (const service of ["site", ...Object.keys(shops), ...(shady ? ["shady"] : []), ...(connector ? ["connector"] : [])]) {
     await cp(join(ROOT, "hosting", "Dockerfile"), join(out, service, "Dockerfile"));
     await writeFile(join(out, service, "package.json"), JSON.stringify({ private: true, type: "module" }) + "\n");
   }
@@ -82,8 +93,8 @@ export async function build({ shop, harbour, nila, connector, out = join(ROOT, "
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const option = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
-  const [shop, harbour, nila, connector] = ["--shop", "--harbour", "--nila", "--connector"].map(option);
+  const [shop, harbour, shady, nila, connector] = ["--shop", "--harbour", "--shady", "--nila", "--connector"].map(option);
   if (!shop) throw new Error("Give the shop's address: --shop https://...");
-  await build({ shop, harbour, nila, connector });
-  console.log(`Built dist/site, dist/shop${harbour ? ", dist/harbour" : ""}${nila ? ", dist/nila" : ""}${connector ? ", dist/connector" : ""}.`);
+  await build({ shop, harbour, shady, nila, connector });
+  console.log(`Built dist/site, dist/shop${harbour ? ", dist/harbour" : ""}${shady ? ", dist/shady" : ""}${nila ? ", dist/nila" : ""}${connector ? ", dist/connector" : ""}.`);
 }

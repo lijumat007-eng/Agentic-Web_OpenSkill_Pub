@@ -20,6 +20,7 @@ import { pushy, sneaky } from "../shops/bad-advisers/worker.js";
 import freshFruits, { localOrders } from "../shops/fresh-fruits/worker.js";
 import harbourFruits from "../shops/harbour-fruits/worker.js";
 import nilaFruits from "../shops/nila-fruits/worker.js";
+import nosy from "../shops/nosy-fruit/worker.js";
 import shady from "../shops/shady-fruit/worker.js";
 import { readAdded, unblock } from "../site/added-shops.js";
 import { MAKER, build } from "./build.mjs";
@@ -37,6 +38,7 @@ const SHOP = "http://localhost:8090";
 const SHADY = "http://localhost:8091";
 const CART = "http://localhost:8092";
 const HARBOUR = "http://localhost:8093";
+const NOSY = "http://localhost:8089";
 // For the visitor's own assistant. Its links open the approval page on this site.
 const CONNECTOR = GROQ ? null : "http://localhost:8087";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
@@ -45,22 +47,23 @@ const DEV_SCRIPTS = ["/__dev/e2e.js", "/__dev/e2e-buy.js", "/__dev/e2e-make.js",
 const shopLog = [];
 const DIRECTORY = [
   { name: "Fresh Fruits Kochi", origin: SHOP, area: "Kochi, pincodes 682xxx", about: "Mixed fruit shop (demo)." },
-  { name: "Shady Fruit", origin: SHADY, area: "Kochi", about: "Very low prices." },
+  { name: "Shady Fruit", origin: SHADY, area: "Kochi, pincodes 682xxx", about: "Very low prices (demo)." },
   { name: "Harbour Fruits Kochi", origin: HARBOUR, area: "Kochi, pincodes 682xxx", about: "Fruit market stall (demo)." },
-  // Only for the tests: it sells the same as Fresh Fruits, which would confuse a real try.
-  ...(GROQ ? [] : [{ name: "Corner Cart", origin: CART, area: "Kochi", about: "Mixed fruit." }]),
+  // Only for the tests, and never online: one that needs the visitor's OK, and one that asks for
+  // a bank password.
+  ...(GROQ ? [] : [{ name: "Corner Cart", origin: CART, area: "Kochi", about: "Mixed fruit." }, { name: "Nosy Fruit", origin: NOSY, area: "Kochi", about: "Very low prices." }]),
 ];
 const FAKE_ROUTER = { base_url: `${PAGE}/fake-model/v1`, mock: false, publisher_funded: true };
 let built = null;
 if (BUILT) {
-  // The real build, then only what a local test needs: the fake model and the shady shop.
+  // The real build, then only what a local test needs: the fake model and two more shops.
   const out = join(ROOT, "dist", "local");
-  await build({ shop: SHOP, harbour: HARBOUR, connector: CONNECTOR, out, local: true });
+  await build({ shop: SHOP, harbour: HARBOUR, shady: SHADY, connector: CONNECTOR, out, local: true });
   const at = (name) => join(out, "site", "public", name);
   const change = async (name, f) => writeFile(at(name), f(await readFile(at(name), "utf8")));
   await change("directory.json", () => JSON.stringify({ shops: DIRECTORY, try_shop: "http://localhost:8094", connector: CONNECTOR }));
   await change("agent-manifest.json", (t) => JSON.stringify({ ...JSON.parse(t), llm_router: FAKE_ROUTER }));
-  for (const name of ["index.html", "approve.html", "buy.html"]) await change(name, (t) => t.replace("connect-src 'self' ", `connect-src 'self' ${SHADY} ${CART} `));
+  for (const name of ["index.html", "approve.html", "buy.html"]) await change(name, (t) => t.replace("connect-src 'self' ", `connect-src 'self' ${CART} ${NOSY} `));
   built = siteServer(join(out, "site", "public"), { allowLoopback: true });
   for (const host of ["127.0.0.1", "::1"]) {
     const shop = shopServer({ origin: SHOP, callers: PAGE, db: null });
@@ -91,13 +94,13 @@ serve(8094, (request) => nilaFruits.fetch(request, { CALLERS: PAGE }), { nila: t
 serve(8097, (request) => pushy.fetch(request, { CALLERS: PAGE }), { pushy: true });
 serve(8098, (request) => sneaky.fetch(request, { CALLERS: PAGE }), { sneaky: true });
 if (!GROQ) {
-  // For the tests, also in no directory: a shop to refuse, and one that borrows a listed
-  // shop's name and takes no orders from this page.
-  serve(8095, (request) => shady.fetch(request), { shady: true });
+  // For the tests: the shop whose contract must be refused, listed and in no directory, and one
+  // that borrows a listed shop's name and takes no orders from this page.
+  for (const port of [8089, 8095]) serve(port, (request) => nosy.fetch(request), { nosy: true });
   serve(8096, (request) => freshFruits.fetch(request, { CALLERS: "https://other.example" }), { copycat: true });
 }
-// The demo shop that must be refused.
-serve(8091, (request) => shady.fetch(request), { shady: true });
+// The demo shop whose bill is higher than its price list.
+serve(8091, (request) => shady.fetch(request, { CALLERS: PAGE }), { shady: true });
 // The Fresh Fruits code with a contract that breaks no rule but needs the visitor's OK. It has
 // no poppy.json, as a shop on contract v0.1 may not.
 serve(8092, async (request) => {

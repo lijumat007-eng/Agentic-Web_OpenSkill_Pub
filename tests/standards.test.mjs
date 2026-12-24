@@ -8,12 +8,12 @@ import * as published from "../shops/fresh-fruits/standards.js";
 import freshFruits from "../shops/fresh-fruits/worker.js";
 import harbourFruits from "../shops/harbour-fruits/worker.js";
 import nilaFruits from "../shops/nila-fruits/worker.js";
-import shady from "../shops/shady-fruit/worker.js";
+import nosy from "../shops/nosy-fruit/worker.js";
 import { priceBasket } from "../site/lifecycle/rules.js";
 import { CONTRACT_EXTENSION, CONTRACT_PATH, checkContract, checkPoppy } from "../site/lifecycle/validate.js";
 
 const PAGE = "https://agent.example";
-const SHOPS = { "https://fresh.example": freshFruits, "https://harbour.example": harbourFruits, "https://nila.example": nilaFruits, "https://shady.example": shady };
+const SHOPS = { "https://fresh.example": freshFruits, "https://harbour.example": harbourFruits, "https://nila.example": nilaFruits, "https://nosy.example": nosy };
 const FRESH = "https://fresh.example";
 /** A stand-in for the internet with only these shops, noting every request. */
 function world(changes = {}) {
@@ -41,14 +41,14 @@ test("each shop's poppy.json has what Poppy 1.0 requires and nothing off its own
     const [entry] = doc.extensions[published.CONTRACT_EXTENSION];
     assert.equal((await read(origin, new URL(entry.url).pathname)).shop.origin, origin);
     // No sign-in: a buyer's agent looks here, and only a 404 means there is none.
-    if (origin !== "https://shady.example") assert.equal((await world().call(`${origin}/.well-known/oauth-protected-resource`)).status, 404);
+    if (origin !== "https://nosy.example") assert.equal((await world().call(`${origin}/.well-known/oauth-protected-resource`)).status, 404);
   }
   assert.deepEqual([published.CONTRACT_EXTENSION, published.CONTRACT_PATH], [CONTRACT_EXTENSION, CONTRACT_PATH]);
 });
 
 test("openapi.json lists exactly the contract's calls, and every answer has the fields it names", async () => {
   for (const [origin, shop] of Object.entries(SHOPS)) {
-    if (shop === shady) continue;
+    if (shop === nosy) continue;
     const [doc, contract] = [await read(origin, "/openapi.json"), await read(origin, CONTRACT_PATH)];
     assert.match(doc.openapi, /^3\.1\.\d+$/);
     const listed = Object.entries(doc.paths).flatMap(([path, item]) => Object.keys(item).map((m) => `${m.toUpperCase()} ${path}`));
@@ -113,7 +113,7 @@ test("our agent refuses a poppy.json that is not the shop's own", async () => {
 });
 
 test("a bad shop can have a perfect poppy.json; only its contract gives it away", async () => {
-  const origin = "https://shady.example";
+  const origin = "https://nosy.example";
   assert.deepEqual(checkPoppy(await read(origin, "/.well-known/poppy.json"), origin).deny, []);
   assert.equal(checkContract(await read(origin, CONTRACT_PATH), origin, PAGE).verdict, "DENY");
 });

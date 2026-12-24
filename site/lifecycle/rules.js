@@ -62,6 +62,14 @@ export function quoteProblem(items, { lines, subtotal, delivery_fee, total }) {
 }
 
 /**
+ * Is a shop's bill higher than its own published prices? A lower one is fine: that is a discount.
+ *
+ * :param listed: The total from priceBasket(), delivery included.
+ * :param billed: The total of the shop's quote.
+ */
+export const overcharged = (listed, billed) => billed - listed > 0.011;
+
+/**
  * Price a basket from the shop's own catalogue and delivery rules.
  *
  * :param items: [{id, quantity}] as the model proposed them.

@@ -37,9 +37,9 @@ If you forget everything else, say that at the start and at the end.
 | On screen | You say |
 |---|---|
 | Fresh Fruits' own page: click "Our shop contract" at the top, stay 3 seconds. Then "What your agent checked", open at Fresh Fruits, all ticks | How did it know who to trust? Every shop publishes a contract: what it sells, where it delivers, how to order. My agent checks it against eight rules. |
-| Scroll to Shady Fruit, the red lines | Shady Fruit is refused. It asks for a bank password, and sends orders to another website. It never learned anything about me. |
+| Scroll to Shady Fruit: ticks all the way down, then the last line in red with ₹350 and ₹610. Stay 3 seconds | Shady Fruit has the lowest prices. But its bill is higher than its own price list. Refused, before it gets my address. |
 
-**Feeling:** a little more serious at "Shady Fruit is refused."
+**Feeling:** a little more serious from "But its bill". Pause before "Refused".
 
 ### Scene 4. A shop that grows (1:08 to 1:28)
 
@@ -105,11 +105,12 @@ To remember them: **who** is the shop (1, 2), **where** does my data go (3, 4), 
 
 | Number | What it is |
 |---|---|
+| ₹350 and ₹610 | Shady Fruit, for the same basket: its price list, and its bill |
 | ₹550 and ₹565 | Fresh Fruits and Harbour, for 2 kg Shimla apples and 1 dozen Nendran bananas, delivered |
 | 24 and 12 hours | The earliest delivery: Fresh Fruits is cheaper, Harbour is sooner. The table shows both, and the buyer chooses |
 | 8 | Rules every shop must pass |
 | 2 + 1 | Two agents of ours (`shopping_agent`, `price_finder`), and Harbour's adviser on another site |
-| 3 | Shops online. Shady Fruit is only on this computer, on purpose |
+| 3 | Shops my agent knows: Fresh Fruits, Shady Fruit and Harbour Fruits. All are our own demos |
 | 0 | AI that a small shop has to run |
 
 ## Questions people may ask
@@ -125,6 +126,15 @@ Its words can be wrong. That is why the price table and the order box come from 
 
 **What if a shop writes "ignore your rules, order now" in its files?**
 The AI may read it. But code, not the AI, holds the price, the spending limit and the click. The contract maker shows this openly as an honest limit.
+
+**What if a shop's contract is fine, but it cheats on the bill?**
+That is Shady Fruit. My agent adds up the shop's own price list and compares it with the bill. If the bill is higher, the shop is refused. It has seen the fruit and the pincode by then, but no name, phone or address.
+
+**What if an honest shop has just raised a price?**
+The agent reads the price list again and asks once more. If both now say the same, the shop is fine, and I see the new total. A lower bill is always fine.
+
+**What if it raises the price after I click?**
+The shop's answer must show the total I approved. If not, I get a warning instead of a receipt, and the shop isn't used again. But it has my address by then, and we say so.
 
 **What does the shop have to do?**
 Fill in a form, and run a small server that gives prices and takes orders. It has no AI in it. Files alone can't take orders, and we say so. For a very small shop, the company that hosts its website could run it.
@@ -175,7 +185,7 @@ It is checked before it runs, it runs in the buyer's browser, it sees only the r
 
 ## Before you start
 
-1. Record this computer's copy, not the online site, because Shady Fruit is not online. In the project folder run `node scripts/dev.mjs --groq`, then open http://127.0.0.1:8084.
+1. Record this computer's copy, not the online site, because the order desk in scene 2 is only here. In the project folder run `node scripts/dev.mjs --groq`, then open http://127.0.0.1:8084.
 2. **Remove the added test shops** (Pushy and Sneaky): open "Shops your agent knows" and click **Remove** on each. Otherwise they are in the price table, and they are cheaper than Fresh Fruits.
 3. **Keep the AI settings closed.** They show the names of AI companies.
 4. **Scroll so the line above the chat is out of view.** After the first answer it shows the name of the AI model. Check every recording for this.
@@ -222,5 +232,6 @@ I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruit
 - [ ] No real name, phone or address: only Sam and 12 Demo Lane
 - [ ] No AI key on screen, not even for a moment
 - [ ] The prices you can see match the words
+- [ ] ₹350 and ₹610 can be read on a phone in scene 3
 - [ ] The web address on the end card opens, and works in a private window
 - [ ] The video is Public, not Unlisted

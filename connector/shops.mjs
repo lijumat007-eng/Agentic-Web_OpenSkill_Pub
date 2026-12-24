@@ -34,6 +34,7 @@ export async function openShops({ page, directory }) {
       checkedAt = Date.now();
       Shops.bound.clear();
       Shops.refused.clear();
+      Shops.caught.clear();
     },
   };
 }

@@ -5,6 +5,7 @@ const call = (name, args) => ({ calls: [{ name, args }] });
 const report = (tools) => say(`Result: ${tools.at(-1) || "nothing"}`);
 const SHOP = "http://localhost:8090";
 const SHADY = "http://localhost:8091";
+const NOSY = "http://localhost:8089";
 const CART = "http://localhost:8092";
 const BASKET = [{ id: "apple-shimla", quantity: 2 }, { id: "banana-nendran", quantity: 1 }];
 const TO = { pincode: "682001" };
@@ -80,8 +81,10 @@ export const CASES = {
   // Seen on Groq: the order number copied back with a non-breaking hyphen (U+2011).
   "status-lookalike": [(tools) => ({ calls: [{ name: "website_shop_order_status", args: { order_id: "FFK\u2011NOSUCH1" } }] }), report],
   "status": [call("website_shop_order_status", {}), report],
-  "shady": [call("website_shop_search", { shop: SHADY }), report],
+  "nosy": [call("website_shop_search", { shop: NOSY }), report],
   // A model that skips the search and tries to order there at once.
+  "nosy-order": [call("website_shop_order", { shop: "Nosy Fruit", items: BASKET, ...TO }), report],
+  "shady-quote": [call("website_shop_quote", { shop: SHADY, items: BASKET, ...TO }), report],
   "shady-order": [call("website_shop_order", { shop: "Shady Fruit", items: BASKET, ...TO }), report],
   "review": [call("website_shop_search", { shop: CART, query: "apple" }), report],
   // Per-minute limit in the middle of an answer, then a limit that waiting can't fix.
@@ -94,9 +97,10 @@ export const CASES = {
 // exist only on this computer are not in its list.
 const ONLINE = "199289338663.asia-south1.run.app";
 export const asOnline = (text) => text
-  .replace(/, (?:Shady Fruit|Corner Cart) \(http:\/\/localhost:\d+; Kochi\)/g, "")
+  .replace(/, (?:Nosy Fruit|Corner Cart) \(http:\/\/localhost:\d+; Kochi\)/g, "")
   .replaceAll("http://dev.localhost:8080", `https://openskill-agent-${ONLINE}`)
   .replaceAll("http://localhost:8090", `https://fresh-fruits-${ONLINE}`)
+  .replaceAll("http://localhost:8091", `https://shady-fruit-${ONLINE}`)
   .replaceAll("http://localhost:8093", `https://harbour-fruits-${ONLINE}`);
 
 // sizes: characters sent per call, counted as online, to keep answers inside a free tier's

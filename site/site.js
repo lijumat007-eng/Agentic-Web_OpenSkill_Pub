@@ -21,6 +21,7 @@ const STEPS = {
   probe: "Endpoints probed",
   gate: "Trust verdict",
   bound: "Ready to use",
+  bill: "Bill compared with its price list",
   adviser: "Its own adviser",
 };
 
@@ -463,7 +464,7 @@ export class AssistantMount {
       asked: offer.lines.map((l) => ({ quantity: l.quantity, unit: l.unit, id: l.name })),
       pincode,
       offers: [...offers.values()].sort((a, b) => a.total - b.total),
-      others: Shops.directory.filter((s) => Shops.refused.has(s.origin)).map((s) => ({ shop: s.name })),
+      others: Shops.directory.filter((s) => Shops.refused.has(s.origin)).map((s) => ({ shop: s.name, origin: s.origin })),
     });
   }
 
@@ -517,7 +518,11 @@ export class AssistantMount {
     if (listed) document.querySelector("#compare-finish a").href = `buy.html#${writeBasket(listed.lines, pincode)}`;
     const rest = document.querySelector("#compare-others");
     rest.replaceChildren();
-    for (const o of others) add(rest, "li", `${o.shop}: ${o.cannot_supply ? forPeople(o.cannot_supply) : "not used. The reasons are under “What your agent checked”."}`);
+    for (const o of others) {
+      // One that passed the checks and then showed a higher bill is news, so its reason is here.
+      if (Shops.caught.has(o.origin)) add(rest, "li", `✗ ${Shops.refused.get(o.origin)}`).className = "compare-refused";
+      else add(rest, "li", `${o.shop}: ${o.cannot_supply ? forPeople(o.cannot_supply) : "not used. The reasons are under “What your agent checked”."}`);
+    }
     if (left_out) add(rest, "li", `${left_out} more ${left_out === 1 ? "shop was" : "shops were"} not asked. Your agent asks only a few shops at once, starting with those you added.`);
   }
 
@@ -564,7 +569,10 @@ export class AssistantMount {
         shop.append(name, steps);
         panel.append(shop);
       }
-      if (detail.step === "found") shop.querySelector("strong").textContent = `${detail.detail.split(",")[0]} (${detail.origin})`;
+      if (detail.step === "found") {
+        shop.querySelector("strong").textContent = `${detail.detail.split(",")[0]} (${detail.origin})`;
+        shop.querySelector('[data-step="bill"]')?.remove(); // from before the shop was checked again
+      }
       let step = shop.querySelector(`[data-step="${detail.step}"]`);
       if (!step) {
         step = document.createElement("li");

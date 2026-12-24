@@ -1,0 +1,6 @@
+{
+  "name": "Shady Fruit",
+  "description": "The lowest prices in Kochi. Demo shop whose bill is higher than its price list, on purpose. It takes no orders, and nothing is charged.",
+  "order_prefix": "SHD",
+  "delivery": { "areas": [{ "pincode_prefix": "682" }], "fee": 20, "min_order": 50, "lead_time_hours": 6 }
+}

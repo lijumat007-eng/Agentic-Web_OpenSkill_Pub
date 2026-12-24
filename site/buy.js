@@ -9,6 +9,7 @@ import { ShopActions } from "./site-actions.js";
 const wish = readBasket(location.hash);
 let fruit = [];
 let chosen = null; // {bound, offer, pincode}: what the order form on the screen is for
+let failed = []; // origins of the shops that failed their checks at the start
 let round = 0; // so an answer for an older basket is never shown for a newer one
 
 const element = (tag, props = {}, ...children) => {
@@ -49,6 +50,7 @@ async function start(event) {
     return Shops.bind(entry.origin).then((bound) => ({ entry, bound }), (error) => ({ entry, reasons: error.reasons || [error.message] }));
   }));
   const ready = answers.filter((a) => a.bound);
+  failed = answers.filter((a) => !a.bound).map((a) => a.entry.origin);
   $("left-out-list").replaceChildren(...answers.filter((a) => !a.bound).map(({ entry, reasons }) => element("li", {}, element("strong", { textContent: entry.name }), `: ${plain(reasons.join(" "))}`)));
   show("left-out", ready.length < answers.length);
   if (!ready.length) {
@@ -83,8 +85,11 @@ async function compare(event) {
       ...tip(offer),
       blocked ? element("p", { className: "blocked", textContent: `${blocked}${blocked.includes("limit") ? " You can change it on the assistant page." : ""}` }) : button);
   }));
-  // A shop that failed its checks is already named above, with its reasons.
-  $("cannot").replaceChildren(...others.filter((o) => o.cannot_supply).map((o) => element("li", { textContent: `${o.shop}: ${plain(o.cannot_supply)}` })));
+  // A shop that failed its checks is already named on the page, with its reasons. One that passed
+  // them and then sent a bill above its price list is not.
+  $("cannot").replaceChildren(...others.filter((o) => !failed.includes(o.origin)).map((o) => (o.not_used
+    ? element("li", { className: "blocked", textContent: `✗ ${o.not_used}` })
+    : element("li", { textContent: `${o.shop}: ${plain(o.cannot_supply)}` }))));
   show("offers", true);
   say(offers.length ? "These are the shops' own prices, delivery included. Choose a shop." : "No shop can supply all of it. The reasons are below; change the amounts and compare again.", offers.length ? "" : "bad");
   goTo("offers-title");

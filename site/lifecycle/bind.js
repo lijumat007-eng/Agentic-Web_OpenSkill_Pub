@@ -29,6 +29,7 @@ export class Shops {
   static bound = new Map(); // origin -> {entry, contract, verdict, endpoints}
   static pending = new Map(); // origin -> Promise, so two tool calls bind once
   static refused = new Map(); // origin -> reason, remembered for this visit
+  static caught = new Set(); // those of them that passed every check first, see drop()
   static allowed = new Set(); // origins the visitor allowed together, before binding them
   static asking = null; // the question about several shops that is open now
   static reviewing = Promise.resolve(); // review cards are shown one at a time
@@ -100,6 +101,7 @@ export class Shops {
   /** Check a shop the visitor has just added, or again. Their click was the OK to contact it. */
   static async check(origin) {
     Shops.refused.delete(origin);
+    Shops.caught.delete(origin);
     Shops.bound.delete(origin);
     Shops.allowed.add(origin);
     return Shops.bind(origin);
@@ -155,6 +157,23 @@ export class Shops {
     const now = await shopJson(origin, bound.contractPath, { maxChars: 64 * 1024 });
     if (JSON.stringify(now) === JSON.stringify(bound.contract)) return bound;
     return Shops.check(origin);
+  }
+
+  /**
+   * Stop using a shop for the rest of the visit: its contract was fine, what it did was not.
+   *
+   * :param why: What it did, in words for the visitor and the agent alike.
+   * :return: The reason, with the shop's name.
+   */
+  static drop({ entry: { name, origin } }, why) {
+    const reason = `${name} was refused: ${why}`;
+    Shops.bound.delete(origin);
+    Shops.refused.set(origin, reason);
+    Shops.caught.add(origin);
+    const shown = why[0].toUpperCase() + why.slice(1);
+    emit(origin, "bill", "failed", shown);
+    events.dispatchEvent(new CustomEvent("settled", { detail: { origin, error: Object.assign(new Error(reason), { step: "bill", reasons: [shown] }) } }));
+    return reason;
   }
 
   static source({ name, added }) {

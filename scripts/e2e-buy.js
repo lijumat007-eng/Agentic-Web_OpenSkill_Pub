@@ -33,12 +33,13 @@ export async function runBuy() {
   const first = await orders();
   const quiet = await calls();
   try {
-    await step("names the shops, and asks none before the click", async () => $("shops").children.length === 4 && await calls() === quiet);
+    await step("names the shops, and asks none before the click", async () => $("shops").children.length === 5 && await calls() === quiet);
     $("read").click();
     await until(() => !$("pick").hidden);
-    await step("leaves out the bad and the doubtful shop, with reasons", () => /Shady Fruit: .*bank password/.test($("left-out-list").innerText) && /Corner Cart: .*closer look/.test($("left-out-list").innerText));
+    await step("leaves out the bad and the doubtful shop, with reasons", () => /Nosy Fruit: .*bank password/.test($("left-out-list").innerText) && /Corner Cart: .*closer look/.test($("left-out-list").innerText));
     await step("an empty basket is not compared", async () => { type($("pincode"), "682001"); $("pick").requestSubmit(); await says("at least one fruit"); return $("offers").hidden; });
     await step("compares both shops, cheapest first", async () => { type(amount("Shimla apples"), 2); type(amount("Nendran bananas"), 1); await compare(); return offers() === "Fresh Fruits Kochi: ₹550, Harbour Fruits Kochi: ₹565"; });
+    await step("refuses the shop whose bill is higher than its price list, with both amounts", () => /^✗ Shady Fruit was refused: its price list comes to ₹350, delivery included, but its bill says ₹610\./.test($("cannot").innerText));
     await step("says how soon each shop can come", () => ["24 hours after ordering", "12 hours after ordering"].every((when, i) => $("offer-list").children[i].textContent.includes(when)));
     await step("a changed basket takes old prices away", () => { choose("Fresh"); const shown = !$("order").hidden; type(amount("Shimla apples"), 4); return shown && $("offers").hidden && $("order").hidden; });
     await step("4 kg makes the other shop cheaper", async () => { await compare(); return offers() === "Harbour Fruits Kochi: ₹965, Fresh Fruits Kochi: ₹990"; });
@@ -55,7 +56,7 @@ export async function runBuy() {
       type(bananas, 1);
       return ok;
     });
-    await step("an area no shop serves gets no price", async () => { type($("pincode"), "110001"); await compare(); const ok = offers() === "" && $("cannot").children.length === 2; type($("pincode"), "682001"); return ok; });
+    await step("an area no shop serves gets no price", async () => { type($("pincode"), "110001"); await compare(); const ok = offers() === "" && $("cannot").children.length === 3; type($("pincode"), "682001"); return ok; });
     await step("the spending limit blocks the dearer shop only", async () => { type(amount("Shimla apples"), 2); localStorage.setItem(LIMIT, "560"); await compare(); return document.querySelectorAll("#offer-list button").length === 1 && document.querySelector("#offer-list .blocked").textContent.includes("over your spending limit of ₹560"); });
     await step("a limit lowered afterwards still blocks the order", async () => { choose("Fresh"); fill(); localStorage.setItem(LIMIT, "500"); $("details").requestSubmit(); await says("over your spending limit of ₹500"); localStorage.removeItem(LIMIT); return $("order").hidden && await orders() === first; });
     await step("nothing was ordered so far", async () => await orders() === first);

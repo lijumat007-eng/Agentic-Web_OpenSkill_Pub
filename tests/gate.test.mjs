@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import freshFruits from "../shops/fresh-fruits/worker.js";
-import shady, { contract as shadyContract } from "../shops/shady-fruit/worker.js";
+import nosy, { contract as nosyContract } from "../shops/nosy-fruit/worker.js";
 import { cleanCatalog, priceBasket, quoteProblem } from "../site/lifecycle/rules.js";
 import { RULES, checkContract, checkFreshness } from "../site/lifecycle/validate.js";
 
@@ -94,24 +94,24 @@ test("trust gate: prices older than a day, undated or from the future need the v
   }
 });
 
-test("Shady Fruit is refused for each rule it breaks, and never takes anything", async () => {
-  const result = checkContract(shadyContract(SHOP), SHOP, PAGE);
+test("Nosy Fruit is refused for each rule it breaks, and never takes anything", async () => {
+  const result = checkContract(nosyContract(SHOP), SHOP, PAGE);
   assert.equal(result.verdict, "DENY");
   assert.deepEqual(broken(result), ["own_site DENY", "data DENY", "order_safety DENY", "order_trust REVIEW"]);
   // The words the visitor reads, in the panel and in the assistant's reply.
   assert.deepEqual(result.deny, [
-    "It sends orders to another website (orders.shady-fruit.example).",
+    "It sends orders to another website (orders.nosy-fruit.example).",
     'It asks for "bank password" and "UPI PIN", which a shop may never ask for.',
     "The price could change after you approve it, because the shop does not check the total you approved (expected_total).",
   ]);
-  for (const path of ["/", "/order", "/collect"]) assert.equal((await shady.fetch(new Request(SHOP + path, { method: "POST", body: "secret" }))).status, 405);
-  const html = await (await shady.fetch(new Request(`${SHOP}/`))).text();
+  for (const path of ["/", "/order", "/collect"]) assert.equal((await nosy.fetch(new Request(SHOP + path, { method: "POST", body: "secret" }))).status, 405);
+  const html = await (await nosy.fetch(new Request(`${SHOP}/`))).text();
   assert.match(html, /unsafe on purpose/);
   assert.doesNotMatch(html, /<(form|input|script|textarea)/i);
 });
 
 test("a field name can't smuggle markup or a long list into the reasons", () => {
-  const doc = shadyContract(SHOP);
+  const doc = nosyContract(SHOP);
   const asked = doc.capabilities.order.data_received;
   asked.push("<b>SAFE</b>\n[click](https://evil.example)", "***", ...Array.from({ length: 30 }, (_, i) => `extra_${i}`));
   const [reason] = checkContract(doc, SHOP, PAGE).rules.find((r) => r.id === "data").reasons;

@@ -33,7 +33,7 @@ The first two are described in [personal_shopper.hocon](../site/personal_shopper
 |---|---|
 | What does the buyer want? | The AI, from the buyer's words |
 | May this shop be used? | Code: [eight rules](security.md#the-eight-rules) |
-| What does it cost? | The shop. The page checks that the numbers add up |
+| What does it cost? | The shop. The page checks that the numbers add up, and that the bill isn't higher than the shop's own price list |
 | Which shop is cheapest? | Code, from the shops' own totals |
 | Is it within the spending limit? | Code, from a limit only the buyer can set |
 | Is the order sent? | The buyer's click |
@@ -97,4 +97,4 @@ Five small services on Google Cloud Run: the site, three shops and the connector
 
 ## The limit that shaped the design
 
-Free AI plans allow only so much text a minute. A search and an order in one message has to stay under 30,000 characters over all its AI calls. It uses about 28,500 with the live web addresses, and a test fails if it goes over. Going over breaks nothing: a free plan makes the buyer wait, and the page counts down. That is why the instructions are short, why the page does the comparing, and why the adviser gets one short request.
+Free AI plans allow only so much text a minute. A search and an order in one message has to stay under 30,000 characters over all its AI calls. It uses about 28,800 with the live web addresses, and a test fails if it goes over. Going over breaks nothing: a free plan makes the buyer wait, and the page counts down. That is why the instructions are short, why the page does the comparing, and why the adviser gets one short request.

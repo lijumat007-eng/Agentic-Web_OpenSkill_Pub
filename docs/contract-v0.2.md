@@ -54,7 +54,9 @@ The contract is a Poppy extension, named `openskill-agent-199289338663.asia-sout
 2. It refuses the shop when the file speaks for another domain, gives an address without HTTPS, or puts the API or the contract on another website.
 3. It reads the contract, at the address in the extension if there is one, and checks all eight rules.
 
-**A correct `poppy.json` never makes a shop trusted.** It says who a shop is, not whether it is safe. Shady Fruit has a perfect one, and is still refused for what its contract asks.
+**A correct `poppy.json` never makes a shop trusted.** It says who a shop is, not whether it is safe. Nosy Fruit, a test shop, has a perfect one, and is still refused for what its contract asks.
+
+**A correct contract isn't the end of it either.** The shop's quote must not be higher than its own catalogue and delivery rules ([v0.1 §9](contract-v0.1.md)). Shady Fruit passes all eight rules and is refused there.
 
 **Stricter or different from Poppy, on purpose**
 - Poppy allows a shop's API on another host. Our agent refuses that, because it promises the visitor that details go only to the shop's own site.

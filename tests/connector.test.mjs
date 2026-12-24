@@ -15,6 +15,7 @@ import { build } from "../scripts/build.mjs";
 import freshFruits from "../shops/fresh-fruits/worker.js";
 import harbourFruits from "../shops/harbour-fruits/worker.js";
 import { readBasket } from "../site/basket.js";
+import nosy from "../shops/nosy-fruit/worker.js";
 import shady from "../shops/shady-fruit/worker.js";
 
 const PAGE = "http://dev.localhost:8080";
@@ -46,6 +47,7 @@ const FRESH = await serve(freshFruits, (text, url) => {
   return quote.lines?.[0].quantity === 5 ? JSON.stringify({ ...quote, lines: [{ ...quote.lines[0], unit_price: 220, line_total: 1100 }], subtotal: 1100, total: 1100 }) : text;
 });
 const HARBOUR = await serve(harbourFruits);
+const NOSY = await serve(nosy);
 const SHADY = await serve(shady);
 const DOUBTFUL = await serve(freshFruits, (text, url) => (url === "/.well-known/openskill-shop.json" ? text.replace('"demo":true', '"demo":false').replace(/"callers":\[[^\]]*\]/, '"callers":["*"]') : text));
 
@@ -53,7 +55,7 @@ let time = Date.now();
 const db = memoryStore();
 const connector = await listen(await connectorServer({
   page: PAGE, db, now: () => time,
-  directory: [{ name: "Fresh Fruits Kochi", origin: FRESH, area: "Kochi" }, { name: "Shady Fruit", origin: SHADY, area: "Kochi" }, { name: "Harbour Fruits Kochi", origin: HARBOUR, area: "Kochi" }, { name: "Corner Cart", origin: DOUBTFUL, area: "Kochi" }],
+  directory: [{ name: "Fresh Fruits Kochi", origin: FRESH, area: "Kochi" }, { name: "Nosy Fruit", origin: NOSY, area: "Kochi" }, { name: "Harbour Fruits Kochi", origin: HARBOUR, area: "Kochi" }, { name: "Corner Cart", origin: DOUBTFUL, area: "Kochi" }, { name: "Shady Fruit", origin: SHADY, area: "Kochi" }],
 }));
 
 const META = { "io.modelcontextprotocol/protocolVersion": MODERN, "io.modelcontextprotocol/clientCapabilities": {} };
@@ -118,16 +120,18 @@ test("compares the shops, and leaves out the bad and the doubtful one with the r
   assert.equal(shopping_page.split("#")[0], `${PAGE}/buy.html`);
   assert.deepEqual(readBasket(new URL(shopping_page).hash), { items: BASKET, pincode: "682001" });
   assert.deepEqual(offers.map((o) => [o.shop, o.total]), [["Fresh Fruits Kochi", 550], ["Harbour Fruits Kochi", 565]]);
-  assert.deepEqual(others.map((o) => o.shop), ["Shady Fruit", "Corner Cart"]);
+  assert.deepEqual(others.map((o) => o.shop), ["Nosy Fruit", "Corner Cart", "Shady Fruit"]);
   assert.match(others[0].not_used, /refused by this shopping agent's own safety check/);
   assert.match(others[1].not_used, /a person has to look at it first/);
-  for (const shop of [SHADY, DOUBTFUL]) {
+  // Caught at the first basket that was compared, 4.5 kg of apples, and still out.
+  assert.match(others[2].not_used, /its price list comes to ₹650, delivery included, but its bill says ₹1145\./);
+  for (const shop of [NOSY, DOUBTFUL, SHADY]) {
     const answer = await prepare({ shop });
     assert.equal(answer.ok, false);
     assert.equal(answer.approval_link, undefined);
   }
   // The refused shop was only read, and never told anything.
-  assert.deepEqual([...new Set(asked.filter((a) => a.origin === SHADY).map((a) => `${a.method} ${a.path}`))].sort(), ["GET /.well-known/openskill-shop.json", "GET /.well-known/poppy.json"]);
+  assert.deepEqual([...new Set(asked.filter((a) => a.origin === NOSY).map((a) => `${a.method} ${a.path}`))].sort(), ["GET /.well-known/openskill-shop.json", "GET /.well-known/poppy.json"]);
 });
 
 test("wrong or made-up arguments are refused in words the assistant can act on", async () => {
@@ -227,7 +231,7 @@ test("the small program for assistants on this computer passes messages both way
   assert.equal((await ask({ id: "d", method: "server/discover", params: { _meta: META } })).result.supportedVersions[0], MODERN);
   assert.equal((await ask({ id: 0, method: "initialize", params: { protocolVersion: LEGACY[0], capabilities: {} } })).result.serverInfo.name, "openskill-connector");
   child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
-  assert.equal((await ask({ id: 1, method: "tools/call", params: { name: "find_shops", arguments: {} } })).result.structuredContent.shops.length, 4);
+  assert.equal((await ask({ id: 1, method: "tools/call", params: { name: "find_shops", arguments: {} } })).result.structuredContent.shops.length, 5);
   assert.equal((await ask({ id: 2, method: "tools/call", params: { name: "find_shops", arguments: {}, _meta: META } })).result.resultType, "complete");
   child.stdin.end();
   assert.equal(await new Promise((r) => child.on("exit", r)), 0);

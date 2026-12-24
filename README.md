@@ -42,7 +42,7 @@ flowchart LR
 
 1. **Find.** The agent looks in a short list of shops, and asks the buyer before contacting any.
 2. **Check.** Plain code checks the shop's contract against [eight rules](docs/security.md#the-eight-rules). A shop that breaks one is refused, with the reasons.
-3. **Compare.** Each shop gives its own price. The page builds the table from those, not from the AI's words.
+3. **Compare.** Each shop gives its own price. The page builds the table from those, not from the AI's words. A shop whose bill is higher than its own price list is refused too.
 4. **Approve.** The page shows the shop, the fruit, the total and the earliest delivery. The buyer types where it should go, so their own AI never sees it. Only their click sends the order, straight from the browser to the shop.
 
 **Agents:** `shopping_agent` talks to the buyer. `price_finder` compares shops and has no way to order. A bigger shop can add its own adviser: Harbour Fruits does, on its own website. It is checked first, runs in the buyer's browser, and can only suggest a basket.
@@ -83,7 +83,7 @@ You need [Node.js](https://nodejs.org) 22 or newer. There is nothing to install,
 node scripts/dev.mjs
 ```
 
-Then open http://dev.localhost:8080. This version also has **Shady Fruit**, a shop that asks for a bank password. It is refused, and is never put online.
+Then open http://dev.localhost:8080. Two of its shops cheat on purpose. **Shady Fruit** passes the contract checks and has the lowest price list, but its bill is higher, so it is refused before it learns who the buyer is. **Nosy Fruit** asks for a bank password in its contract. It is for tests only and is never put online.
 
 The scripted AI only answers the test messages. For a real one, with your own Groq key:
 
@@ -99,7 +99,7 @@ Then open http://127.0.0.1:8084. Stop the first command before starting this one
 node --test tests/
 ```
 
-That runs 161 tests without a browser. Another 103 checks run in the browser. For the main 33, start the first command, open the page and run this in the browser's console:
+That runs 169 tests without a browser. Another 106 checks run in the browser. For the main 35, start the first command, open the page and run this in the browser's console:
 
 ```js
 (await import("/__dev/e2e.js")).runAll()

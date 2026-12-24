@@ -20,9 +20,10 @@ const PER_MINUTE = { visitor: 120, visitorOrders: 10, allOrders: 60 };
  * :param origin: The shop's public origin. The Host header is never trusted for this.
  * :param callers: Comma-separated agent origins allowed to order.
  * :param db: Order store, see firestore.mjs.
+ * :param shop: What answers the requests: this shop, unless another one is given.
  * :return: An http.Server that is not listening yet.
  */
-export function shopServer({ origin, callers, db }) {
+export function shopServer({ origin, callers, db, shop = worker }) {
   if (new URL(origin).origin !== origin) throw new Error("PUBLIC_ORIGIN must be a plain origin, such as https://shop.example");
   const over = limiter();
   return http.createServer(async (req, res) => {
@@ -51,7 +52,7 @@ export function shopServer({ origin, callers, db }) {
         headers: Object.entries(req.headers).filter(([, v]) => typeof v === "string"),
         body: ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(chunks),
       });
-      const response = await worker.fetch(request, { CALLERS: callers, DB: db });
+      const response = await shop.fetch(request, { CALLERS: callers, DB: db });
       res.writeHead(response.status, { ...Object.fromEntries(response.headers), "Strict-Transport-Security": "max-age=31536000" });
       res.end(Buffer.from(await response.arrayBuffer()));
     } catch (error) {

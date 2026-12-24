@@ -1,0 +1,7 @@
+{
+  "items": [
+    { "id": "apple-shimla", "name": "Shimla apples", "category": "apples", "unit": "kg", "step": 0.5, "max": 20, "price": 140, "stock": 200, "available": true },
+    { "id": "banana-nendran", "name": "Nendran bananas", "category": "bananas", "unit": "dozen", "step": 1, "price": 50, "stock": 200, "available": true },
+    { "id": "orange-nagpur", "name": "Nagpur oranges", "category": "citrus", "unit": "kg", "step": 0.5, "price": 80, "stock": 200, "available": true }
+  ]
+}

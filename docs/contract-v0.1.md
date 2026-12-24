@@ -272,6 +272,8 @@ The gate is eight named rules in `site/lifecycle/validate.js`, shown one by one 
 
 A quote is also refused when it is for other items or amounts than were asked for, or doesn't add up.
 
+**Since 2026-12-24:** a quote MUST NOT be higher than the shop's own catalogue and delivery rules say for that basket. Lower is fine. When it is higher, the agent reads the contract and the catalogue again and asks for one more quote. If it is still higher, the shop is refused for the rest of the visit. So a shop that charges for anything else, such as packing, has to put it in its prices or its delivery fee.
+
 At order time:
 - The **runtime-owned approval dialog** names the **shop's origin** (not ours; Phase 1 finding 1), the items, the total, the data shared, and whether the order can be cancelled.
 - A visitor may add a shop by its address. It goes through the same rules; its address is always shown next to its name. To be added, a shop needs a public HTTPS name (not an IP address inside a private network, a wildcard or a name such as `shop.local`).

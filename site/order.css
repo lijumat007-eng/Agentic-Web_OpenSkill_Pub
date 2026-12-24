@@ -37,6 +37,9 @@ fieldset { border: 0; margin: 0; min-width: 0; padding: 0; }
 #offer-list li.best { background: #e8f5e9; border-color: #2e7d32; }
 #offer-list p { margin: 8px 0; }
 .blocked { color: #b3261e; }
+li.blocked { border: 2px solid #b3261e; border-radius: 10px; list-style: none; margin: 10px 0; padding: 10px 14px; }
+#cannot:has(li.blocked) { padding-left: 0; }
+#cannot:has(li.blocked) li:not(.blocked) { margin-left: 1.2em; }
 .tip { border-left: 4px solid #b26a00; padding-left: 12px; }
 /* Making a contract: the form on the left, what an agent makes of it on the right. */
 body.wide { max-width: 1080px; }
