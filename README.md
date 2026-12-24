@@ -1,44 +1,134 @@
 # OpenSkill: shop contracts for personal agents
 
-**A local shop doesn't need an AI agent. It needs a contract.** A shop publishes a small contract; a personal agent running in the visitor's browser finds it, checks it, and buys through typed calls instead of scraping web pages, asking the human before anything that spends money or shares personal data.
+**A local shop doesn't need an AI agent. It needs a contract.**
 
-> Status: [online as a demo](https://openskill-agent-199289338663.asia-south1.run.app) since 2026-12-20, with two agents (`shopping_agent`, and `price_finder`, which compares but can't order) and three demo shops. Nothing is paid or delivered. The shops also publish the open standard files Poppy and OpenAPI, so other assistants can read them. A connector lets a buyer's own assistant shop here, with approval on our page. A bigger shop, Harbour Fruits, also publishes an optional adviser agent. [A page](https://openskill-agent-199289338663.asia-south1.run.app/make.html) makes a shop's contract from a form, and lets you try to break it. Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). See [PLAN.md](PLAN.md).
+People are starting to let an AI assistant shop for them. A big store can build its own agent for that. A fruit shop on the corner can't, so an assistant has to read its web page like a person and guess.
+
+With OpenSkill, the shop publishes a few small files that say what it sells, where it delivers and how to order. It runs no AI. A buyer's own agent finds the files, checks them against eight rules, gets the price from the shop, and orders only after the buyer clicks.
+
+Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). These are demo shops: **nothing is paid or delivered**, so use a made-up name, phone number and address.
+
+## Try it
+
+**[Open OpenSkill](https://openskill-agent-199289338663.asia-south1.run.app)**
+
+| | What to do | AI key |
+|---|---|---|
+| **1. Break a contract** (1 minute) | Open [the contract maker](https://openskill-agent-199289338663.asia-south1.run.app/make.html). Change a price, then switch on "Ask buyers for their UPI PIN". The shop is refused, with the reason and the fix | No |
+| **2. Shop without AI** (1 minute) | Open [this basket](https://openskill-agent-199289338663.asia-south1.run.app/buy.html#item=2+kg+Shimla+apples&item=1+dozen+Nendran+bananas&pincode=682001), click "See what they sell", then compare the prices | No |
+| **3. Ask the agent** (3 minutes) | On the [first page](https://openskill-agent-199289338663.asia-south1.run.app/#assistant), add your key under "AI model settings", then use the questions below | Yes, your own |
+| **4. Use your own assistant** | Add the connector `https://openskill-connector-199289338663.asia-south1.run.app/mcp` to an assistant that accepts one by address ([how](docs/connector.md)) | No |
+
+Questions for the agent:
+
+1. *Which shop is cheapest for 2 kg Shimla apples and 1 dozen Nendran bananas, delivered to 682001?*
+2. *Order it from Fresh Fruits. Name Sam, phone 9000000000, address 12 Demo Lane, Kochi, pincode 682001.*
+3. *I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruits for advice.*
+
+A free AI plan may make you wait up to a minute between questions. The page counts down when it does.
+
+## How it works
+
+```mermaid
+flowchart LR
+  buyer([Buyer]) -->|asks| agent
+  subgraph browser["The buyer's browser"]
+    agent["Shopping agents<br/>(the buyer's own AI)"] -->|asks for actions| page["Page code<br/>rules, prices, limit, order box"]
+  end
+  page -->|reads the contract, asks for a price| shop["Shop<br/>a few files and a small server, no AI"]
+  buyer -->|clicks| page
+  page -->|the approved order| shop
+```
+
+1. **Find.** The agent looks in a short list of shops, and asks the buyer before contacting any.
+2. **Check.** Plain code checks the shop's contract against [eight rules](docs/security.md#the-eight-rules). A shop that breaks one is refused, with the reasons.
+3. **Compare.** Each shop gives its own price. The page builds the table from those, not from the AI's words.
+4. **Approve.** The page shows the shop, the fruit, the total and the details that will be sent. Only the buyer's click sends the order, straight from the browser to the shop.
+
+**Agents:** `shopping_agent` talks to the buyer. `price_finder` compares shops and has no way to order. A bigger shop can add its own adviser: Harbour Fruits does, on its own website. It is checked first, runs in the buyer's browser, and can only suggest a basket.
+
+More in [architecture](docs/architecture.md).
+
+## What a shop publishes
+
+| File | What it answers |
+|---|---|
+| `/.well-known/openskill-shop.json` | Is it safe to buy here, where does it deliver, what are the rules? ([our contract](docs/contract-v0.2.md)) |
+| `/.well-known/poppy.json` | Who is this shop, and where do I start? (open standard, Personal Agent Protocol) |
+| `/openapi.json` | What exactly can I call? (open standard, OpenAPI) |
+
+All three are made from two short files the owner fills in, and the [contract maker](docs/contract-maker.md) writes those from a form. The shop also needs a small server that gives prices and takes orders. Ours is in `shops/fresh-fruits/`, with no AI in it.
+
+## What we can and can't show
+
+**Tried:**
+- Orders through our own agent with a real AI, on one provider (Groq).
+- Orders through the connector with one outside assistant (Claude).
+- Harbour's adviser and the contract maker with a real AI, on our own computer only.
+- A small test program that knows nothing about OpenSkill gets the right prices from the shops through the two open standards.
+
+**Not shown yet:**
+- No real shop or real buyer uses it. All the shops are our own demos.
+- It works with shops that publish a contract, not with any website.
+- The checks show that a shop follows the rules, not that it is honest.
+- There is no payment, no sign-in and no way to change an order.
+
+The full list is in [security and limits](docs/security.md#honest-limits).
 
 ## Run it on your computer
 
-No key and no internet needed: a scripted stand-in plays the AI model.
+You need [Node.js](https://nodejs.org) 22 or newer. There is nothing to install, and it needs no key and no internet: a script plays the AI.
 
 ```powershell
 node scripts/dev.mjs
 ```
 
-Open http://dev.localhost:8080. The end-to-end checks run from the browser console: `(await import("/__dev/e2e.js")).runAll()`. Offline tests:
+Then open http://dev.localhost:8080. This version also has **Shady Fruit**, a shop that asks for a bank password. It is refused, and is never put online.
+
+The scripted AI only answers the test messages. For a real one, with your own Groq key:
+
+```powershell
+node scripts/dev.mjs --groq
+```
+
+Then open http://127.0.0.1:8084. Stop the first command before starting this one, because both use the same shops.
+
+### Tests
 
 ```powershell
 node --test tests/
 ```
 
-## Structure
+That runs 147 tests without a browser. Another 98 checks run in the browser. For the main 32, start the first command, open the page and run this in the browser's console:
 
-| Folder | What goes there |
+```js
+(await import("/__dev/e2e.js")).runAll()
+```
+
+The contest's own conformance check passes on the live site. It ran without a key, so it didn't test a real AI model.
+
+## What is where
+
+| Folder | What it holds |
 |---|---|
-| `site/` | The public personal-agent website (manifest, network, pinned runtime, UI, lifecycle modules) |
-| `shops/` | Demo shops: `fresh-fruits`, `harbour-fruits` and `nila-fruits` (good), `shady-fruit` (bad, never online) |
-| `site/buy.html` | Shopping without AI or a key: pick fruit, compare the shops, approve ([details](docs/buy-page.md), [try it](https://openskill-agent-199289338663.asia-south1.run.app/buy.html)) |
-| `connector/` | Lets a buyer's own assistant use the shops, with approval on our page ([details](docs/connector.md)). Online at `https://openskill-connector-199289338663.asia-south1.run.app/mcp` |
-| `site/make.html` | The contract maker: fill in a form, get a shop's files, and try to break them ([details](docs/contract-maker.md), [try it](https://openskill-agent-199289338663.asia-south1.run.app/make.html)) |
-| `tests/` | Unit tests (`node --test`) |
-| `docs/` | Notes, contract spec, architecture, security |
+| `site/` | The website: the agents, the pages and the rules (`site/lifecycle/`) |
+| `site/runtime/` | The contest's browser runtime, copied without changes |
+| `shops/` | The demo shops, including the bad ones used in tests |
+| `connector/` | Lets a buyer's own assistant use the shops |
+| `hosting/`, `scripts/` | Servers, build, and tools for this computer |
+| `tests/` | Tests that need no browser |
+| `docs/` | The notes below |
 
-## Requirements
-
-- Node.js 22 or newer
-- For a real AI model: a key entered in the site's **⚙ AI model settings** (Groq for development). Keys stay in the browser and are never committed.
+| Read more | |
+|---|---|
+| [Architecture](docs/architecture.md) | The parts, who decides what, and what happens in an order |
+| [Security and limits](docs/security.md) | The rules, where personal details go, and what we can't stop |
+| [The contract](docs/contract-v0.2.md) | The format, on top of [version 0.1](docs/contract-v0.1.md) |
+| [Connector](docs/connector.md) · [Page without AI](docs/buy-page.md) · [Contract maker](docs/contract-maker.md) | Each way in |
+| [Hosting](docs/deploy.md) · [Plan](PLAN.md) | How it is put online, and how the work was planned |
 
 ## Built on
 
-The browser runtime from [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) (Apache-2.0), copied at a pinned commit.
+The browser runtime of [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) (Apache-2.0), at commit `588a6b1`. No other libraries.
 
-## Licence
-
-[Apache-2.0](LICENSE)
+Licence: [Apache-2.0](LICENSE)
