@@ -249,3 +249,14 @@ To go back: `gcloud run services update-traffic openskill-agent --to-revisions o
 - No errors in the logs, only a missing tab icon. **No order was placed.** Not tried online with a real model.
 
 To go back: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `openskill-agent-00008-vnw` or `openskill-connector-00001-sw5`.
+
+**Tenth deploy, 2026-12-24** (Phase 7): `harbour-fruits-00003-8tc`, with [its own adviser](contract-v0.2.md#the-shops-own-agent-adviser), then `openskill-agent-00010-2pj`, which can ask it. Same settings as before. Fresh Fruits, Nila Fruits and the connector were not redeployed. The two shops with bad advisers have no build and are not online.
+
+Before: 149 offline tests, and on the final built files the 32 main browser tests, the 9 for advice and the judges' check. The connector that was already live accepts Harbour's new contract. Checked live, without any AI:
+
+- All 69 site files match the build; private files give 404; the judges' check passes with no FAIL or WARN. It also saw the page ask before contacting `shop_adviser`, and send nothing after a no. All five services run at most 1 instance.
+- Harbour's adviser passes our checks, both online and from the live page. A sample basket put in by hand got the shop's own quote, ₹599, in the "Suggested basket" table.
+- Harbour still gives ₹565 for the usual basket, refuses an order from another site (403) and can read its order store. The connector still lists it as passed.
+- No errors in the logs, only our own probes and the missing tab icon. **No order was placed.** The adviser has not been tried online with a real model.
+
+To go back: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `openskill-agent-00009-bnl` or `harbour-fruits-00002-lbv`.

@@ -1,5 +1,7 @@
 # Phase 7 results: Harbour's own agent
 
+**Online since 2026-12-24** ([checks](deploy.md)). Not yet tried online with a real AI.
+
 ## 2026-12-24: first try with a real AI (the owner, Groq)
 
 **The good adviser works.** The owner asked for the Onam basket, then ordered it: HFK-BWQLGF2P, ₹505 at Harbour Fruits, for a budget of ₹1,500. The basket: 1 pineapple, 1 kg robusta, 0.5 kg grapes, 1 kg totapuri, 1 dozen nendran.
