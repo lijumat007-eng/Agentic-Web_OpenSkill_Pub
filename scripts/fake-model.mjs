@@ -88,7 +88,17 @@ export const CASES = {
   "made-up-order": [say("Done! Your order FFK-9Q9Q9Q9Q is placed.")],
 };
 
-// sizes: characters sent per call, to keep answers inside a free tier's tokens per minute.
+// The text as the live page sends it: the web addresses there are longer, and the two shops that
+// exist only on this computer are not in its list.
+const ONLINE = "199289338663.asia-south1.run.app";
+export const asOnline = (text) => text
+  .replace(/, (?:Shady Fruit|Corner Cart) \(http:\/\/localhost:\d+; Kochi\)/g, "")
+  .replaceAll("http://dev.localhost:8080", `https://openskill-agent-${ONLINE}`)
+  .replaceAll("http://localhost:8090", `https://fresh-fruits-${ONLINE}`)
+  .replaceAll("http://localhost:8093", `https://harbour-fruits-${ONLINE}`);
+
+// sizes: characters sent per call, counted as online, to keep answers inside a free tier's
+// tokens per minute.
 export const seen = { limited: new Set(), sizes: [], requests: 0, withAuthorization: 0, withCookie: 0, shopList: "" };
 
 function sse(res, delta, finish) {
@@ -103,7 +113,7 @@ export async function answer(req, res) {
   const { messages = [] } = JSON.parse(data);
   seen.requests++;
   const { messages: m = [], tools = [] } = JSON.parse(data);
-  seen.sizes.push({ total: data.length, instructions: JSON.stringify(m.filter((x) => x.role === "system")).length, tools: Object.fromEntries(tools.map((t) => [t.function.name, JSON.stringify(t).length])) });
+  seen.sizes.push({ total: asOnline(data).length, instructions: JSON.stringify(m.filter((x) => x.role === "system")).length, tools: Object.fromEntries(tools.map((t) => [t.function.name, JSON.stringify(t).length])) });
   // The shops the AI is told of: a script can call a shop by a name the AI was never given.
   seen.shopList = tools.find((t) => t.function.name === "website_shop_search")?.function.description.match(/Shops: .*/)?.[0] || seen.shopList;
   if (req.headers.authorization) seen.withAuthorization++;

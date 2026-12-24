@@ -30,7 +30,7 @@ The last two don't refuse. They show the buyer what is unusual and ask first:
 |---|---|---|
 | The shop the buyer approved | Yes, sent by the buyer's browser after the click | No |
 | Other shops | No | No |
-| A shop's adviser | Blocked in code, as far as it can recognise them ([limit](#honest-limits)) | No |
+| A shop's adviser | Stopped in code when recognised ([limit](#honest-limits)). It runs in the buyer's browser, so even then the shop doesn't receive them | No |
 | The buyer's AI provider | Yes, if the buyer types them in the chat | Yes, it is their key |
 | Our site's server | No | No |
 | The connector, and the assistant using it | No. They are typed on our approval page | No |
@@ -79,8 +79,8 @@ We built two bad ones to try this. **Sneaky Fruits** brings tools and is refused
 - An adviser can favour its own shop's dearer fruit within the budget.
 
 **Gaps we know about**
-- Whoever holds an approval link can approve it. There is no sign-in, so it proves only that someone opened it.
-- The check for personal details before asking an adviser can miss a name typed in small letters. That is why the exact words are shown first.
+- Whoever holds an approval link can see its basket and pincode and approve it, with their own details. There is no sign-in, so it proves only that someone opened it. It can't be guessed.
+- The check for personal details before asking an adviser can miss a name or area typed in small letters, or a phone number written as words. That is why the exact words are shown first. Malayalam, Hindi and other scripts without capital letters are stopped altogether, because names can't be recognised in them.
 - `shopping_agent` is told not to pass personal details to `price_finder`. That is an instruction, not something the code enforces.
 - A browser can't see where a web address really points, so a public name that leads into a private network isn't caught by our rules.
 - The spending limit is for one order at a time, in one browser. Several approved orders can add up to more.
@@ -89,7 +89,7 @@ We built two bad ones to try this. **Sneaky Fruits** brings tools and is refused
 - It works with shops that publish a contract. It can't use any other website, and doesn't search the web for new shops.
 - No payment, no sign-in, no changing or cancelling an order.
 - At most five shops are compared at once. The page says when others were left out.
-- The demo runs on one copy of each service, with a limit on requests per minute. It is not built for many buyers.
+- The demo runs on one copy of each service. The shops and the connector limit requests per minute, and count them only inside that copy. It is not built for many buyers.
 
 **What hasn't been tested**
 - No real shop or buyer has used it. The shops are our own.

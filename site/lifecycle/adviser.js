@@ -148,6 +148,9 @@ export function personalDetail(text, known = new Set(), shops = []) {
   for (const phrase of shops.flatMap(shopPhrases).sort((a, b) => b.length - a.length)) {
     rest = rest.replace(new RegExp(`(?<![\\p{L}\\p{M}])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{M}])`, "giu"), " ");
   }
+  // Names are found by their capital letter. Malayalam, Hindi and many other scripts have none.
+  const unread = rest.match(/(?!\p{Script=Latin})\p{L}[\p{L}\p{M}]*/u);
+  if (unread) return `It holds "${unread[0].slice(0, 40)}", in letters this check can't look for names in. Write it in English, without names.`;
   for (const word of rest.match(/[\p{L}\p{M}][\p{L}\p{M}'’]*/gu) || []) {
     const plain = word.replaceAll("’", "'").toLowerCase();
     if (/^\p{Lu}/u.test(word) && !NOT_NAMES.has(plain) && !NOT_NAMES.has(plain.replace(/'?s$/, ""))) return `It holds "${word.slice(0, 40)}", which may be a name.`;

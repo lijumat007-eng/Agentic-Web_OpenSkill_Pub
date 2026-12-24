@@ -96,6 +96,12 @@ test("personal details are stopped, ordinary requests are not", () => {
   ]) assert.equal(personalDetail(text, known), "", text);
 });
 
+test("letters without capitals are stopped, because a name can't be told apart in them", () => {
+  for (const text of ["fruit for \u0d30\u0d35\u0d3f, 12 guests", "\u0930\u0935\u093f birthday, 12 guests", "party for \u0bb0\u0bb5\u0bbf", "\u0631\u0627\u0641\u064a, 12 guests", "\u738b party"]) assert.match(personalDetail(text), /Write it in English/, text);
+  assert.equal(personalDetail("caf\u00e9 party for 12 guests, budget \u20b91,500"), "");
+  assert.equal(personalDetail("ask \u0d15\u0d1f fruits for lunch for 4", new Set(), ["\u0d15\u0d1f fruits"]), "", "a shop's own name is fine");
+});
+
 test("naming a shop is not naming a person", () => {
   const shops = ["Harbour Fruits Kochi", "Pushy Fruits (localhost:8097)", "Vembanad (x.example)", "localhost:8098"];
   for (const text of ["Ask Pushy Fruits for party fruit for 12 guests, budget Rs 1500.", "Pushy Fruits: party, 12 guests", "Harbour Fruits Kochi, lunch for 4", "Vembanad: lunch for 4", "Ask localhost:8098 for lunch for 4"]) assert.equal(personalDetail(text, new Set(), shops), "", text);
