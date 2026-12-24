@@ -41,7 +41,7 @@ Then open http://dev.localhost:8080 and run `(await import("/__dev/e2e.js")).run
 
 Google also uses **Cloud Storage** (a bucket for the uploaded source) and **Cloud Logging** (request and error logs, which include visitors' IP addresses) as part of these.
 
-**Not used by this deploy:** the Gemini API, Vertex AI, Secret Manager, Cloud SQL, virtual machines, load balancers, Firebase. The visitor's browser calls the AI provider directly with the visitor's own key. Phase 5's hosted demo would add the Gemini API and Secret Manager. The Phase 4 connector needs nothing new.
+**Not used by this deploy:** the Gemini API, Vertex AI, Secret Manager, Cloud SQL, virtual machines, load balancers, Firebase. The visitor's browser calls the AI provider directly with the visitor's own key. A chat paid for by us would have needed the Gemini API and Secret Manager; the owner dropped that idea on 2026-12-24. The Phase 4 connector needs nothing new.
 
 ## First-time setup
 
