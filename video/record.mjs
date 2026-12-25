@@ -158,6 +158,8 @@ async function chat() {
     await film("receipt", tab, async () => { const r = await tab.rect("#orders-list li"); await zoom("#orders-list", 110, 0.8); await move(r.x + 60, r.y + r.h + 8, 0.8); });
   }
   if (wanted("adviser", "basket")) {
+    // A free AI plan has a limit per minute. Start the next question with a fresh minute.
+    if (wanted("ask")) await sleep(65000);
     await tab.js("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'New chat').click()"); await sleep(800); await chatInView();
     await film("adviser", tab, async () => { await click("#ns-input", { s: 0.3, at: 0.2 }); await type("I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruits for advice.", 8); await click("#ns-send", { s: 0.3 }); await cut(() => tab.until(`document.querySelector('${ALLOW}')`, LONG)); await zoom(".ns-consent:last-of-type", 60); await beat(1.2); await click(ALLOW, { s: 0.6 }); await beat(0.3); });
     await tab.until(`(document.querySelector('${ALLOW}')?.click(), document.querySelector('#compare-heading').textContent === 'Suggested basket' && !document.querySelector('#compare').hidden && ${IDLE})`, LONG);

@@ -198,12 +198,12 @@ The pictures are filmed by a program that clicks through the real pages ([record
 |---|---|---|
 | 1. A draft with a computer voice. Its chat parts use a **scripted test AI** | Claude | ✅ 2026-12-25 |
 | 2. Watch it, and change any sentence | You | |
-| 3. Film the chat parts on the **live site with a real AI**. You type your own key in the Chrome window that opens; the program never reads it | You and Claude | |
+| 3. Film the chat parts on the **live site with a real AI**. You type your own key in the Chrome window that opens; the program never reads it | You and Claude | ✅ 2026-12-25 |
 | 4. Record your voice | You | |
 | 5. Put your voice in, check, and export | Claude | |
 | 6. Upload to YouTube as Public | You | |
 
-**The draft must not be published.** Its chat parts are marked in red, because the answers there are not from a real AI.
+**The first two drafts must not be published.** Their chat parts are marked in red, because the answers there are not from a real AI. The third draft has the real answers, and only its voice is a stand-in.
 
 ## Recording your voice
 
