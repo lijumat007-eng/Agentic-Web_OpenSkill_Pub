@@ -38,3 +38,6 @@ spikes/t3-reliability/results/dry-run.json
 
 # Built for hosting by scripts/build.mjs
 dist/
+
+# The finished videos. The scripts that make them are kept.
+video/out/

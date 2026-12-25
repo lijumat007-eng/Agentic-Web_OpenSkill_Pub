@@ -1,6 +1,6 @@
 # Video screenplay and study notes
 
-For the narrator. Target **1:50**; the contest limit is under 2 minutes. Public on YouTube, in your own voice, with no other company's name or logo on screen or in the words.
+For the narrator. Length **1:52**; the contest limit is under 2 minutes. Public on YouTube, in your own voice, with no other company's name or logo on screen or in the words.
 
 How to use it: read Part 1 aloud today. Learn Part 2 over the next days. Use Part 3 only when you record.
 
@@ -10,54 +10,66 @@ How to use it: read Part 1 aloud today. Learn Part 2 over the next days. Use Par
 
 **The one sentence to remember:** *A local shop doesn't need an AI agent. It needs a contract.*
 
-If you forget everything else, say that in scene 2 and at the end.
+If you forget everything else, say that at the end.
 
-### Scene 1. The shop that cheats (0:00 to 0:22)
+The owner's order (2026-12-25): first a short description of what we want to do and what we built, then the demo. The words are also in [narration.json](../video/narration.json), which the video is made from. **If you change a sentence here, tell me, so that both stay the same.**
 
-| On screen | You say |
-|---|---|
-| The chat. The question is typed and sent | I ask my shopping agent for the cheapest apples and bananas. |
-| The white card "Contact 3 shops?". Click **Allow** | Before it contacts any shop, it asks me. |
-| The red box under the prices, with ₹350 and ₹610. Stay 4 seconds | Shady Fruit has the lowest prices. Its price list comes to three hundred and fifty rupees. But its bill says six hundred and ten. Refused, before it gets my address. |
-
-**Feeling:** start at once, with no greeting. Slow down for the two numbers. Pause before "Refused".
-
-### Scene 2. The contract (0:22 to 0:52)
+### Introduction. What it is, and what we built (0:00 to 0:26)
 
 | On screen | You say |
 |---|---|
-| The shop front of Fresh Fruits, scrolling slowly | AI assistants are starting to shop for us. But your local fruit shop has no AI, and nobody there will build an agent. With OpenSkill, it doesn't need an agent. It needs a contract. |
-| Click "Our shop contract" at the top of that page. Stay 3 seconds | The contract says what it sells, where it delivers, and how to order. |
-| "What your agent checked", open at Shady Fruit: ticks all the way down, then the last line in red | My agent checks it against eight rules. Then it compares the bill with the price list. That is how it caught Shady Fruit. |
+| Card: OpenSkill, and a shop's contract, line by line | AI assistants are starting to shop for us. But your local fruit shop has no AI. With OpenSkill, it publishes a contract instead: what it sells, where it delivers, how to order. |
+| Card: What we built. Reads the contract, checks the shop, buys with your click | We built an agent that reads the contract, checks the shop, and buys only with your click. It is online now, with demo shops. Let me show you. |
 
-**Feeling:** calm and friendly. This is the heart of the video. Pause for a second before "It needs a contract."
+**Feeling:** calm and friendly. Pause for a second before "a contract instead".
 
-### Scene 3. Buying from an honest shop (0:52 to 1:12)
+### Demo 1. The shop that cheats (0:26 to 0:48)
 
 | On screen | You say |
 |---|---|
-| The **Price comparison** table | So I choose Fresh Fruits. These prices come from the shops, not from the AI. |
-| The order box, slowly from top to bottom. Type the name, phone and address there. Click **Send the order** | The agent prepares the order. My address goes only to the shop, never to the AI. And only I can send it. |
+| The question is typed in the chat | I ask for the cheapest apples and bananas. |
+| The white card "Contact 3 shops?", and the click on **Allow** | Before it contacts any shop, the agent asks me. |
+| The price table, then close up on the red box | Shady Fruit has the lowest prices. Its price list comes to ₹350. But its bill says ₹610. Refused, before it gets my address. |
+
+**Feeling:** slow down for the two numbers. Pause before "Refused".
+
+### Demo 2. How it knew (0:48 to 1:00)
+
+| On screen | You say |
+|---|---|
+| Fresh Fruits' page: "Our shop contract" | This is a shop's contract, in plain words. |
+| "What your agent checked" for Shady Fruit: ticks all the way down, then the last line in red | My agent checks it against eight rules. Then it compares the bill with the price list. That is how it caught Shady Fruit. |
+
+**Feeling:** this is the heart of the video. No hurry.
+
+### Demo 3. Buying from an honest shop (1:00 to 1:17)
+
+| On screen | You say |
+|---|---|
+| The best price, then "Order it from Fresh Fruits." | So I choose Fresh Fruits. The prices come from the shop, not from the AI. |
+| The order box: made-up details are typed, and **Send the order** is clicked | My address goes only to the shop, never to the AI. And only I can send the order. |
 | The shop's order desk, with the new order | One click, and the shop has it. |
 
-**Feeling:** steady. Stop talking for a moment when you click "Send".
+**Feeling:** steady.
 
-### Scene 4. A shop that grows (1:12 to 1:30)
-
-| On screen | You say |
-|---|---|
-| The question about a lunch for 12 guests. The permission card. Click **Allow** | A bigger shop can add its own agent. With my permission, Harbour's adviser runs in my browser. |
-| The **Suggested basket** table | It suggests a basket for twelve guests, inside my budget. It can't set a price or place an order. Same rules, same click. |
-
-**Feeling:** pleased. "Same rules, same click" is short and strong.
-
-### Scene 5. Any shop can join (1:30 to 1:50)
+### Demo 4. A shop that grows (1:17 to 1:32)
 
 | On screen | You say |
 |---|---|
-| The first page: click "Make your shop's contract" beside "Own a shop?". A name and a price are typed, "Accepted" is green | And a new shop? It fills in one form, and gets its contract. No AI needed. |
-| Turn on **Ask buyers for their UPI PIN**. "Refused" is red | If it asks for a UPI PIN, it's refused, and told how to fix it. |
+| The lunch for 12 guests, and the click on **Allow** | A bigger shop can add its own agent. With my permission, Harbour's adviser runs in my browser. |
+| The **Suggested basket** table | It suggests a basket for twelve guests, inside my budget. It can't set a price or place an order. |
+
+**Feeling:** pleased.
+
+### Demo 5. Any shop can join (1:32 to 1:52)
+
+| On screen | You say |
+|---|---|
+| "Make your shop's contract": a name is typed, "Accepted" is green | And a new shop? It fills in one form, and gets its contract. No AI needed. |
+| **Ask buyers for their UPI PIN** is switched on, "Refused" is red | If it asks for a UPI PIN, it's refused, and told how to fix it. |
 | End card: the name, the sentence, the web address | OpenSkill. A local shop doesn't need an AI agent. It needs a contract. |
+
+**Feeling:** end slowly, and stop. No "thank you for watching".
 
 **End card text:** OpenSkill: shop contracts for personal agents. Then the site's address, and in small letters: *Demo shops. Nothing is paid or delivered. Waiting time is cut.*
 
@@ -177,68 +189,56 @@ It is checked before it runs, it runs in the buyer's browser, it sees only the r
 
 | Day | Goal |
 |---|---|
-| 1 and 2 | Read it aloud, starting with scenes 1 and 2, which are new. Change any sentence that feels strange to you |
-| 3 and 4 | Know the five scenes in order without looking |
-| 5 | Speak while clicking through the real pages |
+| 1 and 2 | Read it aloud, starting with the introduction, which is new. Change any sentence that feels strange to you |
+| 3 and 4 | Know the introduction and the five demo parts in order without looking |
+| 5 | Speak while the video without voice plays |
 | 6 | Full rehearsal with a timer, three times |
-| Recording day | Three good takes of each scene, then stop |
+| Recording day | Three good takes of each sentence, then stop |
 
 ---
 
-# Part 3. Recording
+# Part 3. Making the video
 
-## Before you start
+The pictures are filmed by a program that clicks through the real pages ([record.mjs](../video/record.mjs)), and [make.py](../video/make.py) adds the zooms, the pointer, the subtitles and the voice. You only need to speak. The videos are in `video/out/`, on this computer only.
 
-1. Record this computer's copy, not the online site, because the order desk in scene 3 is only here. In the project folder run `node scripts/dev.mjs --groq`, then open http://127.0.0.1:8084.
-2. **Remove the added test shops** (Pushy and Sneaky): open "Shops your agent knows" and click **Remove** on each. Otherwise they are in the price table, and they are cheaper than Fresh Fruits.
-3. **Keep the AI settings closed.** They show the names of AI companies.
-4. **Scroll so "Price comparison" is at the top of the screen.** Then the chat, the prices and the red box are in one picture. On a full HD screen, zoom the page to 150%: they still fit, and the text can be read on a phone. Check every recording for the name of an AI company or model.
-5. Press **F11** for full screen, so no browser logo, tabs or bookmarks are visible. Turn off notifications.
-6. No spending limit set. Click **Clear this list** under "Your orders". Press **New chat** before each take.
-7. Open the shop front (http://localhost:8090) and the order desk (http://localhost:8090/seller) in two other tabs.
+| Step | Who | State |
+|---|---|---|
+| 1. A draft with a computer voice and a **scripted test AI** | Claude | ✅ 2026-12-25 |
+| 2. Watch it, and change any sentence | You | |
+| 3. Film the chat parts again with a **real AI**. You type your own key in the Chrome window that opens; the program never reads it | You and Claude | |
+| 4. Record your voice | You | |
+| 5. Put your voice in, check, and export | Claude | |
+| 6. Upload to YouTube as Public | You | |
 
-## What to type
+**The draft must not be published.** Its chat parts are marked in red, because the answers there are not from a real AI.
 
-Copy these, so nothing goes wrong while recording.
+## Recording your voice
 
-**Scene 1**
+- A phone is good enough. Use a quiet room with curtains or clothes in it, and hold the phone a hand's width from your mouth.
+- Record **one file for each row** of the tables above, 15 in all, named by number: 01, 02, and so on. The pictures are then fitted to your speed.
+- Watch the video without voice first, to feel the pace. Don't hurry: we can cut words instead.
+- Say ₹350 as "three hundred and fifty rupees", and ₹610 as "six hundred and ten".
 
-```
-Compare the price of 2 kg Shimla apples and 1 dozen Nendran bananas, delivered to pincode 682001.
-```
+## Filming with a real AI
 
-**Scene 3** (the same chat, straight after scene 1: don't press New chat)
-
-```
-Order it from Fresh Fruits.
-```
-
-Then, in the order box, not in the chat: Name **Sam**, Phone **9000000000**, Address **12 Demo Lane, Kochi**. The pincode is already there.
-
-**Scene 4** (New chat first)
-
-```
-I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruits for advice.
+```powershell
+node scripts/dev.mjs --groq
 ```
 
-**Scene 5:** at the top of the first page, click "Make your shop's contract" beside "Own a shop?". This is the shop owner's side. Change the shop name and one price, then use the switch.
+```powershell
+node video/record.mjs --show --key --voice VOICE_FOLDER --out SHOTS_FOLDER --profile NEW_EMPTY_FOLDER
+```
 
-## How to record
-
-- **Screen first, voice after.** Record the clicks in silence, scene by scene. Then record your voice while watching. It is much easier than doing both.
-- **Wait a minute between questions.** The free AI has a limit per minute. If the countdown appears, let it finish and cut it out later.
-- **Film scenes 1 and 3 in one go,** then the second half of scene 2 ("What your agent checked"). They use the same answer. Put them in order when you cut the video.
-- Move the mouse slowly, and rest it for two seconds on what matters.
-- Cut the waiting, but don't change an answer or a price. The end card says that waiting time is cut.
-- Add subtitles. Many people watch without sound.
+The profile folder holds the saved key afterwards. Keep it outside this project, and delete it when the video is done.
 
 ## Check before you publish
 
-- [ ] Under 2:00, best 1:50
+- [ ] Under 2:00
+- [ ] No red "DRAFT" label anywhere, and no computer voice
 - [ ] No company name or logo: browser, AI provider, phone, desktop icons
 - [ ] No real name, phone or address: only Sam and 12 Demo Lane
 - [ ] No AI key on screen, not even for a moment
 - [ ] The prices you can see match the words
-- [ ] ₹350 and ₹610 can be read on a phone in scene 1
+- [ ] ₹350 and ₹610 can be read on a phone
 - [ ] The web address on the end card opens, and works in a private window
 - [ ] The video is Public, not Unlisted

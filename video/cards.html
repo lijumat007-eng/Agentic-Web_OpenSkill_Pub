@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>OpenSkill video cards</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 24px/1.4 "Segoe UI", system-ui, sans-serif; background: #f7f7f4; color: #1b1f1d; height: 100vh; overflow: hidden; }
+  main { display: none; height: 100vh; padding: 56px 90px; }
+  main.on { display: grid; align-content: center; }
+  h1 { font-size: 60px; line-height: 1.1; letter-spacing: -.02em; }
+  h2 { font-size: 40px; line-height: 1.2; }
+  .step { opacity: 0; transform: translateY(14px); transition: opacity .5s, transform .5s; }
+  .step.in { opacity: 1; transform: none; }
+  .two { grid-template-columns: 1fr 460px; gap: 70px; align-items: center; }
+  .two p { font-size: 28px; margin-top: 22px; color: #535a55; max-width: 24em; }
+  .slip { background: #fff; border: 1px solid #c3c8c0; box-shadow: 0 10px 30px #1b1f1d1f; }
+  .slip b { display: block; background: #1b1f1d; color: #fff; padding: 14px 24px; }
+  .slip li { list-style: none; padding: 17px 24px; border-top: 1px dashed #c3c8c0; }
+  .slip ul { padding: 0; }
+  .slip span { display: block; color: #535a55; font-size: 20px; }
+  .built { grid-template-columns: repeat(3, 1fr); gap: 34px 30px; }
+  .built h2 { grid-column: 1 / -1; }
+  .built .slip { min-height: 218px; }
+  .built .slip p { padding: 20px 24px; }
+  .built .tags { grid-column: 1 / -1; color: #535a55; }
+  .end { text-align: center; justify-items: center; gap: 26px; }
+  .end h1 { font-size: 88px; }
+  .end small { color: #535a55; font-size: 20px; }
+  .end .web { font-size: 23px; border: 2px solid #1b1f1d; padding: 10px 22px; background: #fff; }
+</style></head><body>
+<main id="intro-why" class="two">
+  <div>
+    <h1 class="step">OpenSkill</h1>
+    <p class="step">AI assistants are starting to shop for us.</p>
+    <p class="step">A local fruit shop has no AI.</p>
+    <p class="step"><strong style="color:#1b1f1d">It can publish a contract instead.</strong></p>
+  </div>
+  <div class="slip step"><b>A shop's contract</b><ul>
+    <li class="step">What it sells<span>Shimla apples, ₹220 per kg</span></li>
+    <li class="step">Where it delivers<span>Kochi, pincodes 682xxx</span></li>
+    <li class="step">How to order<span>The total you approve is the price</span></li>
+  </ul></div>
+</main>
+<main id="intro-built" class="built">
+  <h2 class="step">What we built</h2>
+  <div class="slip step"><b>Reads the contract</b><p>The shop runs no AI. Its files say what an agent may do.</p></div>
+  <div class="slip step"><b>Checks the shop</b><p>Eight rules, and the bill against the price list.</p></div>
+  <div class="slip step"><b>Buys with your click</b><p>Your address goes to the shop, never to the AI.</p></div>
+  <p class="tags step">Online now, with demo shops.</p>
+</main>
+<main id="end" class="end">
+  <h1 class="step">OpenSkill</h1>
+  <h2 class="step">A local shop doesn't need an AI agent.<br>It needs a contract.</h2>
+  <p class="web step">openskill-agent-199289338663.asia-south1.run.app</p>
+  <small class="step">Demo shops. Nothing is paid or delivered. Waiting time is cut.</small>
+</main>
+<script>
+  // show("intro-why", [0, 1500, ...]): each part of a card appears at its own moment.
+  window.show = (id, times) => {
+    document.querySelectorAll("main").forEach((m) => m.classList.toggle("on", m.id === id));
+    document.querySelectorAll(`#${id} .step`).forEach((e, i) => setTimeout(() => e.classList.add("in"), times[i] ?? 0));
+  };
+</script></body></html>

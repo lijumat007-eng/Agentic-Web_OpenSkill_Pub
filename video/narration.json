@@ -1,0 +1,17 @@
+[
+  { "shot": "intro-why", "say": "AI assistants are starting to shop for us. But your local fruit shop has no AI. With OpenSkill, it publishes a contract instead: what it sells, where it delivers, how to order." },
+  { "shot": "intro-built", "say": "We built an agent that reads the contract, checks the shop, and buys only with your click. It is online now, with demo shops. Let me show you." },
+  { "shot": "ask", "say": "I ask for the cheapest apples and bananas." },
+  { "shot": "allow", "say": "Before it contacts any shop, the agent asks me." },
+  { "shot": "refused", "say": "Shady Fruit has the lowest prices. Its price list comes to ₹350. But its bill says ₹610. Refused, before it gets my address." },
+  { "shot": "contract", "say": "This is a shop's contract, in plain words." },
+  { "shot": "checked", "say": "My agent checks it against eight rules. Then it compares the bill with the price list. That is how it caught Shady Fruit." },
+  { "shot": "choose", "say": "So I choose Fresh Fruits. The prices come from the shop, not from the AI." },
+  { "shot": "order", "say": "My address goes only to the shop, never to the AI. And only I can send the order." },
+  { "shot": "desk", "say": "One click, and the shop has it." },
+  { "shot": "adviser", "say": "A bigger shop can add its own agent. With my permission, Harbour's adviser runs in my browser." },
+  { "shot": "basket", "say": "It suggests a basket for twelve guests, inside my budget. It can't set a price or place an order." },
+  { "shot": "make", "say": "And a new shop? It fills in one form, and gets its contract. No AI needed." },
+  { "shot": "pin", "say": "If it asks for a UPI PIN, it's refused, and told how to fix it." },
+  { "shot": "end", "say": "OpenSkill. A local shop doesn't need an AI agent. It needs a contract." }
+]
