@@ -38,6 +38,7 @@ Then open http://dev.localhost:8080 and run `(await import("/__dev/e2e.js")).run
 | Artifact Registry | `artifactregistry.googleapis.com` | Stores the packed containers | Deploys and service starts |
 | IAM | `iam.googleapis.com` | One limited identity per service | Setup |
 | Resource Manager | `cloudresourcemanager.googleapis.com` | Sets what each identity may do | Setup |
+| Text-to-Speech | `texttospeech.googleapis.com` | Speaks the video's narration. Not used by the sites | Only while making the video. Turned on 2026-12-25 |
 
 Google also uses **Cloud Storage** (a bucket for the uploaded source) and **Cloud Logging** (request and error logs, which include visitors' IP addresses) as part of these.
 

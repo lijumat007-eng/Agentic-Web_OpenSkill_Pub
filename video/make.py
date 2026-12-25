@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 W, H, BAR, STRIP, FPS = 1920, 1080, 48, 104, 30
+PAUSE = 0.8  # seconds between two shots, as in record.mjs
 PAGE_H = H - STRIP - BAR
 INK, PAPER, RED = (27, 31, 29), (255, 255, 255), (178, 34, 34)
 here = os.path.dirname(os.path.abspath(__file__))
@@ -88,6 +89,13 @@ def pointer(img, x, y, since):
     cv2.fillPoly(img, [pts], INK, cv2.LINE_AA); cv2.polylines(img, [pts], True, PAPER, 2, cv2.LINE_AA)
 
 
+def pauses(voice, r):
+    """Where the speaker starts again after a short silence, in seconds."""
+    k = r // 50; loud = np.sqrt((voice[:len(voice) // k * k].reshape(-1, k) ** 2).mean(1)) > 0.004
+    starts = [i for i in range(8, len(loud)) if loud[i] and not loud[i - 8:i].any()]
+    return np.array(starts) / 50
+
+
 def plan(line):
     """A shot's data, its voice, and how many pictures it needs."""
     shot = json.load(open(os.path.join(o.shots, line["shot"], "shot.json"), encoding="utf-8"))
@@ -95,8 +103,10 @@ def plan(line):
         r = w.getframerate(); voice = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
         if w.getnchannels() == 2: voice = voice.reshape(-1, 2).mean(1)
     spoken = len(voice) / r; said = parts(line["say"])
-    share = np.cumsum([0] + [len(s) for s in said]) / sum(map(len, said)) * spoken
-    return shot, voice, r, spoken, round(max(shot["length"], spoken + 0.3) * FPS), said, share
+    share = np.cumsum([0] + [len(s) for s in said]) / sum(map(len, said)) * spoken; rests = pauses(voice, r)
+    for i in range(1, len(said)):  # a subtitle changes where the sentence does
+        if len(rests) and abs(rests - share[i]).min() < 1: share[i] = rests[abs(rests - share[i]).argmin()]
+    return shot, voice, r, spoken, round((spoken + PAUSE + line.get("hold", 0)) * FPS), said, share
 
 
 def new_video(box):
@@ -111,9 +121,10 @@ def render(line, path):
     folder = os.path.join(o.shots, line["shot"]); shot, _, _, spoken, count, said, share = plan(line)
     size, events, times, loaded = shot["size"], shot["events"], [f["t"] for f in shot["frames"]], None
     zooms = [{**e, **dict(zip("xywh", fit([e["x"], e["y"], e["w"], e["h"]], size)))} for e in events if e["type"] == "zoom"]
+    speed = shot["length"] / (count / FPS)  # the pictures follow the voice, whoever speaks
     box = av.open(path, "w"); video = new_video(box)
     for k in range(count):
-        t = k / FPS * 1000; i = max(bisect_right(times, t) - 1, 0)
+        t = k / FPS * 1000 * speed; i = max(bisect_right(times, t) - 1, 0)
         if loaded != i: page = cv2.cvtColor(cv2.imread(os.path.join(folder, shot["frames"][i]["file"])), cv2.COLOR_BGR2RGB); loaded = i; scale = page.shape[1] / size["width"]
         x, y, w, h = at(zooms, ("zoom",), t, [0, 0, size["width"], size["height"]], "xywh")
         img = cv2.warpAffine(page, np.float32([[W / w / scale, 0, -x * W / w], [0, W / w / scale, -y * W / w]]), (W, PAGE_H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -125,7 +136,7 @@ def render(line, path):
         text = said[min(max(bisect_right(list(share), k / FPS) - 1, 0), len(said) - 1)]
         frame = av.VideoFrame.from_ndarray(np.vstack([bar(url), img, strip(text)]), "rgb24"); frame.pts = k; box.mux(video.encode(frame))
     box.mux(video.encode()); box.close()
-    return count
+    return count, speed
 
 
 stamp = lambda s: f"{int(s // 3600):02}:{int(s % 3600 // 60):02}:{int(s % 60):02},{int(s * 1000 % 1000):03}"
@@ -137,7 +148,7 @@ def main():
     rate, track, srt, total = 48000, [], [], 0
     with tempfile.TemporaryDirectory() as tmp:
         paths = [os.path.join(tmp, f"{l['shot']}.mp4") for l in lines]
-        with ProcessPoolExecutor(4) as pool: counts = list(pool.map(render, lines, paths))
+        with ProcessPoolExecutor(4) as pool: counts, speeds = zip(*pool.map(render, lines, paths))
         box = av.open(o.out, "w", options={"movflags": "faststart"}); video = sound = None
         for line, path, count in zip(lines, paths, counts):
             _, voice, r, spoken, _, said, share = plan(line)
@@ -152,13 +163,14 @@ def main():
             m = round(count / FPS * rate); v = np.interp(np.arange(round(spoken * rate)) / rate, np.arange(len(voice)) / r, voice)
             track.append(np.pad(v, (0, max(m - len(v), 0)))[:m]); total += count / FPS
         if sound:
-            audio = np.concatenate(track).astype(np.float32)
+            audio = np.concatenate(track).astype(np.float32); audio *= 0.85 / abs(audio).max()
             for i in range(0, len(audio), 1024):
                 frame = av.AudioFrame.from_ndarray(audio[None, i:i + 1024], "fltp", "mono"); frame.sample_rate = rate; frame.pts = i; box.mux(sound.encode(frame))
             box.mux(sound.encode())
         box.close()
     with open(os.path.splitext(o.out)[0] + ".srt", "w", encoding="utf-8") as f: f.write("\n".join(f"{i + 1}\n{stamp(b)} --> {stamp(e)}\n{s}\n" for i, (b, e, s) in enumerate(srt)))
     print(f"{o.out}: {int(total // 60)}:{total % 60:04.1f}, {os.path.getsize(o.out) / 1e6:.1f} MB")
+    print("speed of the pictures:", ", ".join(f"{l['shot']} {s:.2f}" for l, s in zip(lines, speeds)))
 
 
 if __name__ == "__main__": main()

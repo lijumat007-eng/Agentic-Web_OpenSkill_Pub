@@ -1,6 +1,6 @@
 # Video screenplay and study notes
 
-For the narrator. Length **1:49**; the contest limit is under 2 minutes. Public on YouTube, in your own voice, with no other company's name or logo on screen or in the words.
+For the narrator. Length **1:39**; the contest limit is under 2 minutes. Public on YouTube, in your own voice, with no other company's name or logo on screen or in the words.
 
 How to use it: read Part 1 aloud today. Learn Part 2 over the next days. Use Part 3 only when you record.
 
@@ -14,7 +14,7 @@ If you forget everything else, say that at the end.
 
 The owner's wishes (2026-12-25): first what it is and how it works, with real JSON, then the demo on the live sites with a real AI. The words are also in [narration.json](../video/narration.json), which the video is made from. **If you change a sentence here, tell me, so that both stay the same.**
 
-### Part 1. The idea (0:00 to 0:10)
+### Part 1. The idea (0:00 to 0:08)
 
 | On screen | You say |
 |---|---|
@@ -22,7 +22,7 @@ The owner's wishes (2026-12-25): first what it is and how it works, with real JS
 
 **Feeling:** calm and friendly.
 
-### Part 2. How it works (0:10 to 0:41)
+### Part 2. How it works (0:08 to 0:35)
 
 | On screen | You say |
 |---|---|
@@ -31,7 +31,7 @@ The owner's wishes (2026-12-25): first what it is and how it works, with real JS
 
 **Feeling:** clear, like explaining it to a friend. Leave a short gap between the sentences.
 
-### Part 3. The shop that cheats (0:41 to 1:08)
+### Part 3. The shop that cheats (0:35 to 0:59)
 
 | On screen | You say |
 |---|---|
@@ -42,7 +42,7 @@ The owner's wishes (2026-12-25): first what it is and how it works, with real JS
 
 **Feeling:** slow down for the two numbers. Pause before "Refused".
 
-### Part 4. Buying from an honest shop (1:08 to 1:21)
+### Part 4. Buying from an honest shop (0:59 to 1:12)
 
 | On screen | You say |
 |---|---|
@@ -52,7 +52,7 @@ The owner's wishes (2026-12-25): first what it is and how it works, with real JS
 
 **Feeling:** steady.
 
-### Part 5. A shop that grows, and a new shop (1:21 to 1:49)
+### Part 5. A shop that grows, and a new shop (1:12 to 1:39)
 
 | On screen | You say |
 |---|---|
@@ -199,11 +199,12 @@ The pictures are filmed by a program that clicks through the real pages ([record
 | 1. A draft with a computer voice. Its chat parts use a **scripted test AI** | Claude | ✅ 2026-12-25 |
 | 2. Watch it, and change any sentence | You | |
 | 3. Film the chat parts on the **live site with a real AI**. You type your own key in the Chrome window that opens; the program never reads it | You and Claude | ✅ 2026-12-25 |
-| 4. Record your voice | You | |
-| 5. Put your voice in, check, and export | Claude | |
-| 6. Upload to YouTube as Public | You | |
+| 4. A natural stand-in voice (Google Text-to-Speech, Indian English) | Claude | ✅ 2026-12-25 |
+| 5. Record your voice | You | |
+| 6. Put your voice in, check, and export | Claude | |
+| 7. Upload to YouTube as Public | You | |
 
-**The first two drafts must not be published.** Their chat parts are marked in red, because the answers there are not from a real AI. The third draft has the real answers, and only its voice is a stand-in.
+**The first two drafts must not be published.** Their chat parts are marked in red, because the answers there are not from a real AI. The later drafts have the real answers. The fourth has a natural voice from Google, and works as it is if there is no time to record yours.
 
 ## Recording your voice
 
@@ -211,6 +212,20 @@ The pictures are filmed by a program that clicks through the real pages ([record
 - Record **one file for each row** of the tables above, 15 in all, named by number: 01, 02, and so on. The pictures are then fitted to your speed.
 - Watch the video without voice first, to feel the pace. Don't hurry: we can cut words instead.
 - Say ₹350 as "three hundred and fifty rupees", and ₹610 as "six hundred and ten".
+
+## The stand-in voice
+
+It needs `texttospeech.googleapis.com` in your Google project, and uses the `gcloud` login of this computer. Only the 15 sentences are sent, about 1,200 characters; the [free amount](https://cloud.google.com/text-to-speech/pricing) is 1 million characters a month. `--list` shows the other voices.
+
+```powershell
+python video/voice_google.py --project openskill-dev --voice en-IN-Chirp3-HD-Kore --rate 0.95 --out VOICE_FOLDER
+```
+
+```powershell
+python video/make.py --shots SHOTS_FOLDER --voice VOICE_FOLDER --out video/out/openskill.mp4
+```
+
+The pictures follow the voice, so a new voice needs no new filming. Only the drawn parts (`--only intro,how,json,end`) have their timings in record.mjs.
 
 ## Filming with a real AI
 
@@ -231,7 +246,7 @@ It places one demo order at the live Fresh Fruits, for "Sam". The profile folder
 ## Check before you publish
 
 - [ ] Under 2:00
-- [ ] No red "DRAFT" label anywhere, and no computer voice
+- [ ] No red "DRAFT" label anywhere, and the voice you chose
 - [ ] No company name or logo: browser, AI provider, phone, desktop icons
 - [ ] No real name, phone or address: only Sam and 12 Demo Lane
 - [ ] No AI key on screen, not even for a moment

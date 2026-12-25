@@ -13,5 +13,5 @@
   { "shot": "basket", "say": "It can't set a price or place an order." },
   { "shot": "make", "say": "A new shop fills in one form, and gets its contract. No AI needed." },
   { "shot": "pin", "say": "If it asks for a UPI PIN, it's refused." },
-  { "shot": "end", "say": "OpenSkill. A local shop doesn't need an AI agent. It needs a contract." }
+  { "shot": "end", "hold": 2.5, "say": "OpenSkill. A local shop doesn't need an AI agent. It needs a contract." }
 ]

@@ -23,12 +23,12 @@ const ONLY = option("only", "")?.split(",").filter(Boolean);
 const CHROME = option("chrome", "C:/Program Files/Google/Chrome/Application/chrome.exe");
 const SHADY = `#lifecycle-shops [data-origin="${option("shady", live("shady-fruit"))}"]`;
 const SIZE = { width: 1440, height: 696, scale: 2 };
-const PAUSE = 0.3;
+const PAUSE = 0.8;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const wavSeconds = async (path) => { const b = await readFile(path); return (b.length - 44) / b.readUInt32LE(28); };
 const lines = JSON.parse(await readFile(join(HERE, "narration.json"), "utf8"));
-const seconds = KEY ? {} : Object.fromEntries(await Promise.all(lines.map(async (l) => [l.shot, (await wavSeconds(join(VOICE, `${l.shot}.wav`))) + PAUSE])));
+const seconds = KEY ? {} : Object.fromEntries(await Promise.all(lines.map(async (l) => [l.shot, (await wavSeconds(join(VOICE, `${l.shot}.wav`))) + PAUSE + (l.hold || 0)])));
 
 // Chrome over a pipe: no open port, so nothing else on this computer can drive it.
 const chrome = spawn(CHROME, [...(KEY ? [] : ["--headless=new", `--force-device-scale-factor=${SIZE.scale}`]), "--remote-debugging-pipe", `--user-data-dir=${PROFILE}`, "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", KEY ? "--window-size=1100,860" : `--window-size=${SIZE.width},${SIZE.height + 140}`, "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
@@ -120,13 +120,13 @@ const card = async () => { const tab = await Tab.open(pathToFileURL(join(HERE, "
 async function cards() {
   if (!wanted("intro", "how", "json", "end")) return;
   const tab = await card();
-  await film("intro", tab, () => tab.js(`show("intro", [100, 300, 3000, 6000, 6000, 7000, 7700, 8400])`));
+  await film("intro", tab, () => tab.js(`show("intro", [100, 300, 2800, 5300, 5300, 6000, 6600, 7200])`));
   // Heading, browser, two agents, code; three arrows; shops and the three of them.
-  await film("how", tab, () => tab.js(`show("how", [100, 6300, 7600, 9400, 12700, 4600, 13500, 16800, 1700, 2100, 2500, 2900, 14200])`));
+  await film("how", tab, () => tab.js(`show("how", [100, 5800, 7500, 9200, 11700, 4200, 10000, 13600, 2000, 2300, 2700, 3100, 12600])`));
   const from = `${SHOP}/.well-known/openskill-shop.json`;
   if (wanted("json")) { const contract = await (await fetch(from)).json(); await tab.js(`contract("openskill-shop.json", ${JSON.stringify(contract)})`); }
-  await film("json", tab, () => tab.js(`(show("json", [100, 3300, 6300, 8900]), point([3300, 6300, 8900]))`), from);
-  await film("end", tab, () => tab.js(`show("end", [100, 1400, 4200, 4200])`));
+  await film("json", tab, () => tab.js(`(show("json", [100, 3000, 5100, 7400]), point([3000, 5100, 7400]))`), from);
+  await film("end", tab, () => tab.js(`show("end", [100, 1300, 4100, 4300])`));
 }
 
 async function chat() {
