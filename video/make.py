@@ -14,8 +14,8 @@ import av, cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-W, H, STRIP, FPS = 1920, 1080, 120, 30
-PAGE_H = H - STRIP
+W, H, BAR, STRIP, FPS = 1920, 1080, 48, 104, 30
+PAGE_H = H - STRIP - BAR
 INK, PAPER, RED = (27, 31, 29), (255, 255, 255), (178, 34, 34)
 here = os.path.dirname(os.path.abspath(__file__))
 a = argparse.ArgumentParser()
@@ -61,6 +61,14 @@ def strip(text):
         if d.textlength(f"{rows[-1]} {word}", f) > W - 240: rows.append(word)
         else: rows[-1] = f"{rows[-1]} {word}".strip()
     for i, row in enumerate(rows): d.text((W / 2, STRIP / 2 + (i - (len(rows) - 1) / 2) * 46), row, PAPER, f, "mm")
+    return np.array(im)
+
+
+@lru_cache(None)
+def bar(url):
+    """The address of the page, as the page itself gave it. Empty for the drawn cards."""
+    im = Image.new("RGB", (W, BAR), (247, 247, 244) if not url else (222, 225, 219)); d = ImageDraw.Draw(im)
+    if url: d.rounded_rectangle((300, 7, W - 300, BAR - 7), 17, PAPER); d.text((W / 2, BAR / 2 - 1), url.split("://")[-1].rstrip("/"), INK, font(23), "mm")
     return np.array(im)
 
 
@@ -113,8 +121,9 @@ def render(line, path):
         clicks = [t - e["t"] for e in events if e["type"] == "click" and e["t"] <= t]
         pointer(img, (mx - x) * W / w, (my - y) * W / w, clicks[-1] / 1000 if clicks else None)
         if line["shot"] in o.draft.split(","): img[PAGE_H - 50:PAGE_H, W - 560:W] = label()
+        url = [e["url"] for e in events if e["type"] == "url" and e["t"] <= t + 1][-1:] or [""]; url = url[0]
         text = said[min(max(bisect_right(list(share), k / FPS) - 1, 0), len(said) - 1)]
-        frame = av.VideoFrame.from_ndarray(np.vstack([img, strip(text)]), "rgb24"); frame.pts = k; box.mux(video.encode(frame))
+        frame = av.VideoFrame.from_ndarray(np.vstack([bar(url), img, strip(text)]), "rgb24"); frame.pts = k; box.mux(video.encode(frame))
     box.mux(video.encode()); box.close()
     return count
 

@@ -16,17 +16,29 @@
   .slip li { list-style: none; padding: 17px 24px; border-top: 1px dashed #c3c8c0; }
   .slip ul { padding: 0; }
   .slip span { display: block; color: #535a55; font-size: 20px; }
-  .built { grid-template-columns: repeat(3, 1fr); gap: 34px 30px; }
-  .built h2 { grid-column: 1 / -1; }
-  .built .slip { min-height: 218px; }
-  .built .slip p { padding: 20px 24px; }
-  .built .tags { grid-column: 1 / -1; color: #535a55; }
+  main.how { grid-template-columns: 1fr 190px 440px; gap: 18px 22px; padding: 26px 60px; }
+  .how h2 { grid-column: 1 / -1; }
+  .how section { border: 2px solid #1b1f1d; background: #eceee9; padding: 20px 22px; display: grid; gap: 16px; align-content: start; }
+  .how h3 { font-size: 24px; }
+  .sees { grid-column: 1 / -1; font-size: 23px; border-left: 5px solid #1b1f1d; padding-left: 16px; }
+  .part { background: #fff; border: 1px solid #c3c8c0; padding: 14px 18px; position: relative; }
+  .part b { display: block; font-size: 25px; } .part span { color: #535a55; font-size: 20px; line-height: 1.3; display: block; }
+  .part i { font: 600 15px "Segoe UI"; letter-spacing: .04em; color: #535a55; }
+  .agents { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .code { background: #1b1f1d; } .code b { color: #fff; } .code span, .code i { color: #c3c8c0; }
+  .arrows { width: 190px; align-self: center; } .arrows text { font: 600 19px "Segoe UI"; text-anchor: middle; fill: #1b1f1d; } .arrows path[d^="M1"], .arrows path[d^="M8"] { stroke: #1b1f1d; stroke-width: 3; }
+  main.json { grid-template-columns: 1fr 400px; gap: 50px; align-items: center; padding: 20px 60px; }
+  .json pre { font: 19px/1.42 Consolas, monospace; padding: 14px 24px; white-space: pre; }
+  .json pre .key { color: #535a55; } .json pre mark { background: none; color: inherit; transition: background .4s; padding: 2px 4px; margin: 0 -4px; }
+  .json pre.one mark.read { background: #cfe8cf; } .json pre.two mark.irreversible { background: #f6cfcb; } .json pre.three mark.data { background: #e2e4de; }
+  .notes { display: grid; gap: 30px; } .notes p { border-left: 5px solid #2e7d32; padding-left: 18px; font-size: 23px; }
+  .notes code { display: block; font: 700 25px Consolas, monospace; } .notes .warn { border-color: #b22222; } .notes p:last-child { border-color: #1b1f1d; }
   .end { text-align: center; justify-items: center; gap: 26px; }
   .end h1 { font-size: 88px; }
   .end small { color: #535a55; font-size: 20px; }
   .end .web { font-size: 23px; border: 2px solid #1b1f1d; padding: 10px 22px; background: #fff; }
 </style></head><body>
-<main id="intro-why" class="two">
+<main id="intro" class="two">
   <div>
     <h1 class="step">OpenSkill</h1>
     <p class="step">AI assistants are starting to shop for us.</p>
@@ -39,12 +51,35 @@
     <li class="step">How to order<span>The total you approve is the price</span></li>
   </ul></div>
 </main>
-<main id="intro-built" class="built">
-  <h2 class="step">What we built</h2>
-  <div class="slip step"><b>Reads the contract</b><p>The shop runs no AI. Its files say what an agent may do.</p></div>
-  <div class="slip step"><b>Checks the shop</b><p>Eight rules, and the bill against the price list.</p></div>
-  <div class="slip step"><b>Buys with your click</b><p>Your address goes to the shop, never to the AI.</p></div>
-  <p class="tags step">Online now, with demo shops.</p>
+<main id="how" class="how">
+  <h2 class="step">How it works</h2>
+  <section class="mine step"><h3>Your browser</h3>
+    <div class="agents">
+      <div class="part ai step"><i>AI</i><b>shopping_agent</b><span>Talks to you, prepares the order</span></div>
+      <div class="part ai step"><i>AI</i><b>price_finder</b><span>Compares the shops. Can't order</span></div>
+    </div>
+    <div class="part code step"><i>Plain code, no AI</i><b>Eight rules · bill check · your click</b><span>Decides what the agents may do</span></div>
+  </section>
+  <svg class="arrows" viewBox="0 0 190 400" aria-hidden="true">
+    <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#1b1f1d"/></marker></defs>
+    <g class="step"><text x="95" y="66">1. contract</text><path d="M184 82H8" marker-end="url(#tip)"/></g>
+    <g class="step"><text x="95" y="178">2. prices</text><path d="M8 194H182" marker-end="url(#tip)" marker-start="url(#tip)"/></g>
+    <g class="step"><text x="95" y="290">3. order,</text><path d="M8 306H182" marker-end="url(#tip)"/><text x="95" y="336">after your click</text></g>
+  </svg>
+  <section class="shops step"><h3>Shops, each its own website</h3>
+    <div class="part step"><b>Fresh Fruits</b><span>Contract, price list, orders. No AI</span></div>
+    <div class="part step"><b>Harbour Fruits</b><span>The same, and its own adviser agent</span></div>
+    <div class="part step"><b>Shady Fruit</b><span>A demo of a shop that cheats</span></div>
+  </section>
+  <p class="sees step"><b>The AI sees</b> fruit, prices and the pincode. <b>Never</b> the name, phone or address.</p>
+</main>
+<main id="json" class="json">
+  <div class="slip step"><b id="json-from">openskill-shop.json</b><pre id="json-text"></pre></div>
+  <div class="notes">
+    <p class="step"><code>read</code>The agent may search and ask prices, once you allow the shop.</p>
+    <p class="step warn"><code>irreversible</code>An order. It needs your click, every time.</p>
+    <p class="step"><code>data_received</code>All that the shop may ask for. No PIN, no password.</p>
+  </div>
 </main>
 <main id="end" class="end">
   <h1 class="step">OpenSkill</h1>
@@ -53,9 +88,20 @@
   <small class="step">Demo shops. Nothing is paid or delivered. Waiting time is cut.</small>
 </main>
 <script>
-  // show("intro-why", [0, 1500, ...]): each part of a card appears at its own moment.
+  // show("intro", [0, 1500, ...]): each part of a card appears at its own moment.
   window.show = (id, times) => {
     document.querySelectorAll("main").forEach((m) => m.classList.toggle("on", m.id === id));
     document.querySelectorAll(`#${id} .step`).forEach((e, i) => setTimeout(() => e.classList.add("in"), times[i] ?? 0));
   };
+  // The shop's own contract, as read a moment ago. Only shortened: "…" stands for what is left out.
+  window.contract = (from, c) => {
+    const line = (name) => { const { method, url, effect } = c.capabilities[name]; return `    "${name}": { "method": "${method}", "url": "${url}", "effect": "${effect}" }`; };
+    const { order } = c.capabilities;
+    const text = [`{`, `  "shop": { "name": "${c.shop.name}", … },`, `  "delivery": { "areas": ${JSON.stringify(c.delivery.areas).replaceAll('":', '": ')}, "fee": ${c.delivery.fee}, … },`, `  "capabilities": {`, `${line("search")},`, `${line("quote").replace(" }", ", … }")},`,
+      `    "order": {`, `      "method": "${order.method}", "url": "${order.url}",`, `      "effect": "${order.effect}",`, `      "data_received": [`, `        ${order.data_received.map((d) => `"${d}"`).join(", ")}`, `      ], …`, `    }, …`, `  }`, `}`].join("\n");
+    document.querySelector("#json-from").textContent = from;
+    const pre = document.querySelector("#json-text"); pre.textContent = text;
+    pre.innerHTML = pre.innerHTML.replaceAll('"effect": "read"', '<mark class="read">"effect": "read"</mark>').replace('"effect": "irreversible"', '<mark class="irreversible">"effect": "irreversible"</mark>').replace(/"data_received": \[[^\]]*\]/, '<mark class="data">$&</mark>');
+  };
+  window.point = (times) => ["one", "two", "three"].forEach((c, i) => setTimeout(() => document.querySelector("#json-text").classList.add(c), times[i]));
 </script></body></html>
