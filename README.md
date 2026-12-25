@@ -15,7 +15,7 @@ Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.
 | | What to do | AI key |
 |---|---|---|
 | **1. Break a contract** (1 minute) | Open [the contract maker](https://openskill-agent-199289338663.asia-south1.run.app/make.html). Change a price, then switch on "Ask buyers for their UPI PIN". The shop is refused, with the reason and the fix | No |
-| **2. Shop without AI** (1 minute) | Open [this basket](https://openskill-agent-199289338663.asia-south1.run.app/buy.html#item=2+kg+Shimla+apples&item=1+dozen+Nendran+bananas&pincode=682001), click "See what they sell", then compare the prices | No |
+| **2. Shop without AI** (1 minute) | Open [this basket](https://openskill-agent-199289338663.asia-south1.run.app/buy.html#item=2+kg+Shimla+apples&item=1+dozen+Nendran+bananas&pincode=682001), click "See what they sell", then compare the prices. Shady Fruit has the lowest price list and is refused, because its bill is higher | No |
 | **3. Ask the agent** (3 minutes) | On the [first page](https://openskill-agent-199289338663.asia-south1.run.app/#assistant), add your key under "AI model settings", then use the questions below | Yes, your own |
 | **4. Use your own assistant** | Add the connector `https://openskill-connector-199289338663.asia-south1.run.app/mcp` to an assistant that accepts one by address ([how](docs/connector.md)) | No |
 

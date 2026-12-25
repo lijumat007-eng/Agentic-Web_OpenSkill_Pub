@@ -131,7 +131,7 @@ To include Harbour Fruits, the second shop, add `--harbour https://harbour-fruit
 
 Nila Fruits works the same way with `--nila https://nila-fruits-$N.$R.run.app`, `dist/nila` and service `nila-fruits`. It is never listed as a shop: the page only offers its address as an example under "For shop owners: test your shop". 
 
-Shady Fruit, the shop whose bill is higher than its price list, is built with `--shady https://shady-fruit-$N.$R.run.app` into `dist/shady`, for a service `shady-fruit`. It takes no orders and keeps nothing, so it needs only `PUBLIC_ORIGIN` and `CALLERS`, no database, and an account without any permissions. *Not online yet.* Nosy Fruit has no build on purpose: a public page asking for a bank password could be reported as a scam.
+Shady Fruit, the shop whose bill is higher than its price list, is built with `--shady https://shady-fruit-$N.$R.run.app` into `dist/shady`, for a service `shady-fruit`. It takes no orders and keeps nothing, so it needs only `PUBLIC_ORIGIN` and `CALLERS`, no database, and an account without any permissions. Online since 2026-12-25, with the account `site-runner`. Nosy Fruit has no build on purpose: a public page asking for a bank password could be reported as a scam.
 
 Since 2026-12-20 each shop's records carry its order prefix. After the next deploy of `fresh-fruits`, demo orders placed before it can no longer be looked up.
 
@@ -297,3 +297,17 @@ Before: 149 offline tests, all 98 browser checks and the judges' check, on the f
 - No errors in the logs, only our own probes. **No order was placed.** The shorter instructions have not been tried with a real AI, here or online.
 
 To go back: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `openskill-agent-00012-vkj`, `fresh-fruits-00002-v9z`, `harbour-fruits-00003-8tc` or `nila-fruits-00002-fsz`.
+
+**Fourteenth deploy, all services, 2026-12-25** (Phase 9): `openskill-agent-00014-7c8`, `fresh-fruits-00004-4qc`, `harbour-fruits-00005-kjb`, `nila-fruits-00004-nmd`, `openskill-connector-00003-k42`, and the new `shady-fruit-00001-s6q`. With the ten fixes from the full review, the check of a bill against the shop's own price list, and our own look. Shady Fruit runs without a database, under `site-runner`, which has no permissions. The other settings are unchanged.
+
+Before: 169 offline tests, and the judges' check on the built files. Of the 107 browser checks, 90 ran on the final code. The other 17 (remembered orders, the contract maker, a shop made with it) passed the same day, before a last change that only made two amounts larger and shortened a label. Checked live, without any AI:
+
+- All 75 site files match the build; private files give 404; the judges' check passes with no FAIL or WARN. At most 1 instance each.
+- The chat page and the page without AI both give ₹550 and ₹565 for the usual basket, and refuse Shady Fruit: list ₹350, bill ₹610. So does the connector.
+- All four shops show their files and refuse an order from another site (403). The three with an order store can read it. Shady Fruit says on its page that it cheats on purpose.
+- The contract maker refuses the same four tricks and accepts the steering words, as before.
+- No errors in the logs, only our own probes. **No order was placed.** The new look has not been tried with a real AI, here or online.
+
+`find_shops` in the connector still says that Shady Fruit passed: its contract is fine, and the bill is only seen when prices are asked for.
+
+To go back: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `openskill-agent-00013-7qv`, `fresh-fruits-00003-d5b`, `harbour-fruits-00004-sjh`, `nila-fruits-00003-sf2` or `openskill-connector-00002-tk2`. The old assistant doesn't list Shady Fruit.
