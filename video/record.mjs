@@ -121,8 +121,8 @@ async function cards() {
   if (!wanted("intro", "how", "json", "end")) return;
   const tab = await card();
   await film("intro", tab, () => tab.js(`show("intro", [100, 300, 2800, 5300, 5300, 6000, 6600, 7200])`));
-  // Heading, browser, two agents, code; three arrows; shops and the three of them.
-  await film("how", tab, () => tab.js(`show("how", [100, 5800, 7500, 9200, 11700, 4200, 10000, 13600, 2000, 2300, 2700, 3100, 12600])`));
+  // Heading, browser, two agents, code; three arrows; shops and the three of them; two lines below.
+  await film("how", tab, () => tab.js(`show("how", [100, 5200, 6900, 8100, 10800, 3700, 8900, 12700, 1800, 2100, 2500, 2900, 11800, 14600])`));
   const from = `${SHOP}/.well-known/openskill-shop.json`;
   if (wanted("json")) { const contract = await (await fetch(from)).json(); await tab.js(`contract("openskill-shop.json", ${JSON.stringify(contract)})`); }
   await film("json", tab, () => tab.js(`(show("json", [100, 3000, 5100, 7400]), point([3000, 5100, 7400]))`), from);

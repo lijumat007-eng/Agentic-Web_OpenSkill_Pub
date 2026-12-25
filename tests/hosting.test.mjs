@@ -140,6 +140,8 @@ test("the build holds only public files, and the site serves only those", async 
       assert.match(html, /<link rel="icon" href="icon.svg"/, page);
       // The first page is the buyer's. A shop owner has a page of their own, one click away.
       if (page === "index") assert.match(html, /Own a shop\? <a href="make.html">/);
+      // Hidden until the page knows the connector's address (the browser tests check that).
+      if (page === "index") assert.match(html, /<p class="owners" id="own-assistant" hidden>/);
       if (page === "make") assert.match(html, /<a href=".\/">OpenSkill<\/a> for shop owners/);
       if (page !== "index") assert.match(html, /<a href=".\/">OpenSkill<\/a>/, page);
     }

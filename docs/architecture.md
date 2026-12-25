@@ -93,7 +93,7 @@ The agent page, the page without AI, the contract maker and the connector all us
 
 ## Hosting
 
-Five small services on Google Cloud Run: the site, three shops and the connector, each limited to one running copy. Two shops are on the site's list; the third, Nila Fruits, is there for trying "add a shop". Orders and approval links are kept in Firestore for a day or two, without names, phone numbers or addresses. Details and commands: [deploy.md](deploy.md).
+Six small services on Google Cloud Run: the site, four shops and the connector, each limited to one running copy. Three shops are on the site's list; the fourth, Nila Fruits, is there for trying "add a shop". Orders and approval links are kept in Firestore for a day or two, without names, phone numbers or addresses. Details and commands: [deploy.md](deploy.md).
 
 ## The limit that shaped the design
 

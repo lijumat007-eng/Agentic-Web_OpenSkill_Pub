@@ -25,6 +25,8 @@
       /* For another reader than the rest of the page, so it stands apart. */
       .owners { border-bottom: 1px dashed #7b837d; border-top: 1px dashed #7b837d; margin: 20px 0 0; padding: 10px 0; }
       .owners a { font-weight: 700; }
+      .owners:not([hidden]) + .owners { border-top: 0; margin-top: 0; }
+      .owners code { display: inline; padding: 2px 6px; user-select: all; }
       .steps { columns: 2; column-gap: 40px; margin: 20px 0; padding-left: 1.4em; }
       .steps li { break-inside: avoid; margin-bottom: 6px; }
       @media (max-width: 700px) { .ways { grid-template-columns: 1fr; } .steps { columns: 1; } }
@@ -96,6 +98,7 @@
         <li>Nothing is ordered until you click.</li>
       </ol>
       <p class="assistant-note">Demo shops only: nothing is paid or delivered, so use a made-up name, phone number and address.</p>
+      <p class="owners" id="own-assistant" hidden>Already have an assistant? If it accepts connectors, give it this address: <code></code> It uses the same shops and the same checks, and you still approve every order on this site. No AI key needed here.</p>
       <p class="owners">Own a shop? <a href="make.html">Make your shop's contract</a>: fill in a form, or break it to see it refused. No AI and no key needed.</p>
     </header>
     <main class="columns">

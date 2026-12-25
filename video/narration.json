@@ -1,6 +1,6 @@
 [
   { "shot": "intro", "say": "AI assistants are starting to shop for us. But your local fruit shop has no AI. With OpenSkill, it needs only a contract." },
-  { "shot": "how", "say": "Here is how it works. Each shop is its own website, and publishes a contract. Two agents run in my browser. One talks to me. The other compares prices, and can't order. Plain code checks every shop, and nothing is bought without my click." },
+  { "shot": "how", "say": "Here is how it works. Each shop is its own website, and publishes a contract. Two agents run in my browser. One talks to me. The other compares prices, and can't order. Plain code checks every shop, and nothing is bought without my click. Or I use the assistant I already have. It connects to the same shops, and I still approve every order." },
   { "shot": "json", "say": "This is a real contract, in JSON. Search and prices are marked read. An order is marked irreversible, so the agent must ask me first." },
   { "shot": "ask", "say": "Now the live site, with a real AI. I ask for the cheapest apples and bananas." },
   { "shot": "allow", "say": "Before it contacts any shop, it asks me." },

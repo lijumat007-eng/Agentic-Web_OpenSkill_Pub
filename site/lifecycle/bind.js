@@ -26,6 +26,7 @@ const names = {
 export class Shops {
   static directory = null;
   static example = ""; // a demo shop that is not listed, for trying the test box
+  static connector = ""; // where a buyer's own assistant can use the same shops
   static bound = new Map(); // origin -> {entry, contract, verdict, endpoints}
   static pending = new Map(); // origin -> Promise, so two tool calls bind once
   static refused = new Map(); // origin -> reason, remembered for this visit
@@ -44,6 +45,7 @@ export class Shops {
       const response = await fetch(new URL("directory.json", document.baseURI), { cache: "no-store", credentials: "omit" });
       const data = await response.json();
       if (!addressProblem(data.try_shop, { allowLoopback: DEV })) Shops.example = data.try_shop;
+      if (!addressProblem(data.connector, { allowLoopback: DEV })) Shops.connector = data.connector;
       Shops.directory = (Array.isArray(data.shops) ? data.shops : []).filter((s) => {
         const problem = addressProblem(s.origin, { allowLoopback: DEV });
         if (problem) console.warn("Directory entry skipped", s.origin, problem);

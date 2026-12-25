@@ -194,6 +194,12 @@ export const runMade = () => runAll([
 /** With Nila, a refusable shop and a copycat added, none checked: comparing fills in all three. */
 export const runThreeAdded = () => runAll([["compare", {}, (r) => r.cards.length === 1 && r.cards[0].includes("5 shops") && table().rows.length === 3 && table().others.includes("localhost:8095: not used") && table().others.includes("3 more shops were not asked") && totals().startsWith("Nila Fruits (localhost:8094) ₹502 lowest") && totals().includes("localhost:8096 ₹550") && ["8094 ready", "8095 refused", "8096 ready"].every((x) => row(x.slice(0, 4)).dataset.state === x.slice(5)) && document.querySelectorAll("#compare .compare-blocked").length === 1]]);
 
+/** The first page names the connector from its own shop list, for a buyer with their own assistant. */
+export async function checkOwnAssistant() {
+  const { connector } = await (await fetch("directory.json")).json(), line = document.querySelector("#own-assistant");
+  return Boolean(connector) && !line.hidden && line.querySelector("code").textContent === `${connector}/mcp`;
+}
+
 /** Prove the page can reach only itself and the shops in its directory. */
 export async function checkAllowlist() {
   blocked.length = 0;

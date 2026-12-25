@@ -22,16 +22,16 @@ The owner's wishes (2026-12-25): first what it is and how it works, with real JS
 
 **Feeling:** calm and friendly.
 
-### Part 2. How it works (0:08 to 0:35)
+### Part 2. How it works (0:08 to 0:39)
 
 | On screen | You say |
 |---|---|
-| The architecture, drawn piece by piece: the shops, the contract, two agents, plain code, your click | Here is how it works. Each shop is its own website, and publishes a contract. Two agents run in my browser. One talks to me. The other compares prices, and can't order. Plain code checks every shop, and nothing is bought without my click. |
+| The architecture, drawn piece by piece: the shops, the contract, two agents, plain code, your click, your own assistant | Here is how it works. Each shop is its own website, and publishes a contract. Two agents run in my browser. One talks to me. The other compares prices, and can't order. Plain code checks every shop, and nothing is bought without my click. Or I use the assistant I already have. It connects to the same shops, and I still approve every order. |
 | Fresh Fruits' real contract, with `read`, `irreversible` and `data_received` lighting up | This is a real contract, in JSON. Search and prices are marked read. An order is marked irreversible, so the agent must ask me first. |
 
 **Feeling:** clear, like explaining it to a friend. Leave a short gap between the sentences.
 
-### Part 3. The shop that cheats (0:35 to 0:59)
+### Part 3. The shop that cheats (0:39 to 1:03)
 
 | On screen | You say |
 |---|---|
@@ -42,7 +42,7 @@ The owner's wishes (2026-12-25): first what it is and how it works, with real JS
 
 **Feeling:** slow down for the two numbers. Pause before "Refused".
 
-### Part 4. Buying from an honest shop (0:59 to 1:12)
+### Part 4. Buying from an honest shop (1:03 to 1:16)
 
 | On screen | You say |
 |---|---|
@@ -52,7 +52,7 @@ The owner's wishes (2026-12-25): first what it is and how it works, with real JS
 
 **Feeling:** steady.
 
-### Part 5. A shop that grows, and a new shop (1:12 to 1:39)
+### Part 5. A shop that grows, and a new shop (1:16 to 1:44)
 
 | On screen | You say |
 |---|---|
@@ -192,7 +192,7 @@ It is checked before it runs, it runs in the buyer's browser, it sees only the r
 
 # Part 3. Recording it yourself
 
-Your own voice also meets the rule that the video should include the entrant explaining the project. To practise, use the two videos in `video/out/`: `openskill-draft-4.mp4` with a computer voice, and `practice-no-voice.mp4`. They are for you only and stay on this computer.
+Your own voice also meets the rule that the video should include the entrant explaining the project. To practise, use the two videos in `video/out/`: `practice-with-voice.mp4` with a computer voice, and `practice-no-voice.mp4`. They are for you only and stay on this computer.
 
 ## Before you start (10 minutes)
 
@@ -212,7 +212,7 @@ Short clips are easier than one long take, because you can repeat just one. Stop
 
 | Clip | What you do | Watch out |
 |---|---|---|
-| 1. The idea, how it works, the JSON (about 35 s) | Slides 1, 2 and 3. Press the space bar as you name each thing | Practise the space bar together with the words |
+| 1. The idea, how it works, the JSON (about 40 s) | Slides 1, 2 and 3. Press the space bar as you name each thing | Practise the space bar together with the words |
 | 2. The shop that cheats (about 25 s) | Paste question 1 and send it. Click **Allow**. When the answer is there, point at the red box with ₹350 and ₹610. Open **What your agent checked**, and scroll to Shady Fruit's last line | The answer can take up to a minute. Keep quiet and still, and cut the waiting out later |
 | 3. An honest order (about 15 s) | Type question 2 and send it. Fill in the order box, and click **Send the order**. Show the order number under **Your orders** | Only made-up details: Sam, 9000000000, 12 Demo Lane, Kochi |
 | 4. Harbour's adviser (about 10 s) | **Wait one minute first.** Click **New chat**, paste question 3 and send it. Click **Allow**. Show **Suggested basket** | The basket can differ each time. That is fine, because the words name no amounts |

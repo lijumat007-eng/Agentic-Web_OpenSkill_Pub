@@ -412,6 +412,9 @@ export class AssistantMount {
     };
     AssistantMount.shopsListed = Shops.list().catch(() => []).then((shops) => {
       document.querySelector("#known-count").textContent = `(${shops.length})`;
+      const own = document.querySelector("#own-assistant");
+      own.hidden = !Shops.connector;
+      own.querySelector("code").textContent = `${Shops.connector}/mcp`;
       document.querySelector("#known-shops").append(...shops.map(row));
       const example = document.querySelector("#add-example");
       example.hidden = !Shops.example;
