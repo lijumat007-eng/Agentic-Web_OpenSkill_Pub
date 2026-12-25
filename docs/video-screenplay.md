@@ -1,6 +1,6 @@
 # Video screenplay and study notes
 
-For the narrator. Length **1:39**; the contest limit is under 2 minutes. Public on YouTube, in your own voice, with no other company's name or logo on screen or in the words.
+For the narrator, who records the demo by hand (owner's decision, 2026-12-25). Aim for **1:40 to 1:55**. The [contest's rules](https://cognizant-agenticweb.devpost.com/rules) ask for less than 2 minutes, the project running in a web browser, **the entrant explaining the project**, public on YouTube, and no other company's trademarks.
 
 How to use it: read Part 1 aloud today. Learn Part 2 over the next days. Use Part 3 only when you record.
 
@@ -12,7 +12,7 @@ How to use it: read Part 1 aloud today. Learn Part 2 over the next days. Use Par
 
 If you forget everything else, say that at the end.
 
-The owner's wishes (2026-12-25): first what it is and how it works, with real JSON, then the demo on the live sites with a real AI. The words are also in [narration.json](../video/narration.json), which the video is made from. **If you change a sentence here, tell me, so that both stay the same.**
+The owner's wishes (2026-12-25): first what it is and how it works, with real JSON, then the demo on the live sites with a real AI. The words are also in [narration.json](../video/narration.json), which the practice video is made from. **If you change a sentence here, tell me, so that both stay the same.**
 
 ### Part 1. The idea (0:00 to 0:08)
 
@@ -184,36 +184,76 @@ It is checked before it runs, it runs in the buyer's browser, it sees only the r
 |---|---|
 | 1 and 2 | Read it aloud, starting with parts 1 and 2, which are new. Change any sentence that feels strange to you |
 | 3 and 4 | Know the five parts in order without looking |
-| 5 | Speak while the video without voice plays |
+| 5 | Speak while [the video without voice](../video/out/practice-no-voice.mp4) plays |
 | 6 | Full rehearsal with a timer, three times |
 | Recording day | Three good takes of each sentence, then stop |
 
 ---
 
-# Part 3. Making the video
+# Part 3. Recording it yourself
 
-The pictures are filmed by a program that clicks through the real pages ([record.mjs](../video/record.mjs)), and [make.py](../video/make.py) adds the zooms, the pointer, the subtitles and the voice. You only need to speak. The videos are in `video/out/`, on this computer only.
+Your own voice also meets the rule that the video should include the entrant explaining the project. To practise, use the two videos in `video/out/`: `openskill-draft-4.mp4` with a computer voice, and `practice-no-voice.mp4`. They are for you only and stay on this computer.
 
-| Step | Who | State |
+## Before you start (10 minutes)
+
+1. Turn on **Do not disturb** in Windows, so that no message pops up.
+2. Open a **new guest window** in your browser. It has no bookmarks, no names and no saved approvals. Keep it open until you have finished: closing it forgets your key.
+3. In that window, open the slides: drag [slides.html](../video/slides.html) into it.
+4. In a second tab, open the live site: `https://openskill-agent-199289338663.asia-south1.run.app`.
+5. Save your AI key under **AI model settings**, then **close the settings**. They show company names, and must never be in the picture.
+6. Press **F11** for full screen in both tabs. This hides the browser's own buttons and name. **Ctrl + Tab** changes tabs.
+7. Try one sentence with your recording program, and listen to it. Windows has one built in: **Windows key + Shift + R**, then turn the microphone on.
+
+**The slides:** the space bar shows the next piece, the left arrow goes back, and keys 1 to 4 jump to a slide (1 the idea, 2 how it works, 3 the JSON, 4 the end).
+
+## Record in five clips
+
+Short clips are easier than one long take, because you can repeat just one. Stop after each clip. The words are in Part 1.
+
+| Clip | What you do | Watch out |
 |---|---|---|
-| 1. A draft with a computer voice. Its chat parts use a **scripted test AI** | Claude | ✅ 2026-12-25 |
-| 2. Watch it, and change any sentence | You | |
-| 3. Film the chat parts on the **live site with a real AI**. You type your own key in the Chrome window that opens; the program never reads it | You and Claude | ✅ 2026-12-25 |
-| 4. A natural stand-in voice (Google Text-to-Speech, Indian English) | Claude | ✅ 2026-12-25 |
-| 5. Record your voice | You | |
-| 6. Put your voice in, check, and export | Claude | |
-| 7. Upload to YouTube as Public | You | |
+| 1. The idea, how it works, the JSON (about 35 s) | Slides 1, 2 and 3. Press the space bar as you name each thing | Practise the space bar together with the words |
+| 2. The shop that cheats (about 25 s) | Paste question 1 and send it. Click **Allow**. When the answer is there, point at the red box with ₹350 and ₹610. Open **What your agent checked**, and scroll to Shady Fruit's last line | The answer can take up to a minute. Keep quiet and still, and cut the waiting out later |
+| 3. An honest order (about 15 s) | Type question 2 and send it. Fill in the order box, and click **Send the order**. Show the order number under **Your orders** | Only made-up details: Sam, 9000000000, 12 Demo Lane, Kochi |
+| 4. Harbour's adviser (about 10 s) | **Wait one minute first.** Click **New chat**, paste question 3 and send it. Click **Allow**. Show **Suggested basket** | The basket can differ each time. That is fine, because the words name no amounts |
+| 5. A new shop, and the end (about 20 s) | Click **Make your shop's contract**. Type a shop name, and show the green **Accepted**. Turn on **Ask buyers for their UPI PIN**, and show the red **Refused**. Then slide 4 | Stay on the last slide for three seconds |
 
-**The first two drafts must not be published.** Their chat parts are marked in red, because the answers there are not from a real AI. The later drafts have the real answers. The fourth has a natural voice from Google, and works as it is if there is no time to record yours.
+**Question 1**
 
-## Recording your voice
+```text
+Compare the price of 2 kg Shimla apples and 1 dozen Nendran bananas, delivered to pincode 682001.
+```
 
-- A phone is good enough. Use a quiet room with curtains or clothes in it, and hold the phone a hand's width from your mouth.
-- Record **one file for each row** of the tables above, 15 in all, named by number: 01, 02, and so on. The pictures are then fitted to your speed.
-- Watch the video without voice first, to feel the pace. Don't hurry: we can cut words instead.
-- Say ₹350 as "three hundred and fifty rupees", and ₹610 as "six hundred and ten".
+**Question 2**
 
-## The stand-in voice
+```text
+Order it from Fresh Fruits.
+```
+
+**Question 3**
+
+```text
+I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruits for advice.
+```
+
+## If something goes wrong
+
+| You see | Do this |
+|---|---|
+| "Your AI provider's limit per minute is used up" | Wait. The page carries on by itself. Cut this part out |
+| No question about contacting the shops | You allowed them before. Reload the page, or start again in a new guest window |
+| Another amount than ₹550, ₹565, ₹350 or ₹610 | Stop, and tell me. The words must match the picture |
+| The first page opens slowly | Normal after a quiet time. Open all pages once before you record |
+
+## Joining the clips
+
+Cut out the waiting, and join the clips in any video editor. Or put them in `video/out/`, and I'll do it: cut, join and add the subtitles. Then go through the list at the end of this page.
+
+## How the practice video was made
+
+A program ([record.mjs](../video/record.mjs)) clicked through the live sites, and [make.py](../video/make.py) added the zooms, the pointer, the subtitles and the voice. You don't need any of this to record by hand.
+
+### Its voice
 
 It needs `texttospeech.googleapis.com` in your Google project, and uses the `gcloud` login of this computer. Only the 15 sentences are sent, about 1,200 characters; the [free amount](https://cloud.google.com/text-to-speech/pricing) is 1 million characters a month. `--list` shows the other voices.
 
@@ -222,12 +262,12 @@ python video/voice_google.py --project openskill-dev --voice en-IN-Chirp3-HD-Kor
 ```
 
 ```powershell
-python video/make.py --shots SHOTS_FOLDER --voice VOICE_FOLDER --out video/out/openskill.mp4
+python video/make.py --shots SHOTS_FOLDER --voice VOICE_FOLDER --out video/out/practice.mp4
 ```
 
 The pictures follow the voice, so a new voice needs no new filming. Only the drawn parts (`--only intro,how,json,end`) have their timings in record.mjs.
 
-## Filming with a real AI
+### Its chat, with a real AI
 
 First you save your own key, in an ordinary window that closes by itself afterwards:
 
@@ -246,7 +286,7 @@ It places one demo order at the live Fresh Fruits, for "Sam". The profile folder
 ## Check before you publish
 
 - [ ] Under 2:00
-- [ ] No red "DRAFT" label anywhere, and the voice you chose
+- [ ] Your own voice, explaining the project
 - [ ] No company name or logo: browser, AI provider, phone, desktop icons
 - [ ] No real name, phone or address: only Sam and 12 Demo Lane
 - [ ] No AI key on screen, not even for a moment
