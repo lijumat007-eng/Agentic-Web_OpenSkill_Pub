@@ -312,3 +312,14 @@ Before: 169 offline tests, and the judges' check on the built files. Of the 107 
 `find_shops` in the connector still says that Shady Fruit passed: its contract is fine, and the bill is only seen when prices are asked for.
 
 To go back: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `openskill-agent-00013-7qv`, `fresh-fruits-00003-d5b`, `harbour-fruits-00004-sjh`, `nila-fruits-00003-sf2` or `openskill-connector-00002-tk2`. The old assistant doesn't list Shady Fruit.
+
+**Fifteenth deploy, only the assistant, 2026-12-26** (Phase 9): `openskill-agent-00015-2w7`. The first page now gives the connector's address to a buyer who already has an assistant. Three files changed: `index.html`, `site.js`, `lifecycle/bind.js`. The connector uses `bind.js` too, but the new line only reads the connector's own address for the page, so it was not redeployed. Same settings as before, at most 1 instance.
+
+Before: 169 offline tests, all 107 browser checks and one new one for the line, and the judges' check on the built files. Checked live, without any AI:
+
+- All 75 site files match the build; private files give 404; the judges' check gives 26 PASS, no FAIL and no WARN.
+- The line shows the connector's address, on a desktop and at phone width. The connector answers there with its five tools.
+- The page without AI and the connector both give ₹550 and ₹565 for the usual basket, and refuse Shady Fruit: list ₹350, bill ₹610.
+- No errors in the logs, only our own probes. **No order was placed.**
+
+To go back: the command above, with `openskill-agent-00014-7c8`.
