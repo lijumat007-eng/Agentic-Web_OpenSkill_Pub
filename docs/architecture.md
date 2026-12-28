@@ -11,6 +11,7 @@
 | Contract maker (`site/make.html`) | Makes a shop's files from a form and tries to break them | The shop owner's browser | None |
 | Shop (`shops/`) | Publishes its files, gives prices, takes orders | Its own web address | None |
 | Harbour's adviser | Two files that suggest a basket | The buyer's browser | The buyer's own |
+| Harbour's own agent | Makes offers for bulk orders | Harbour's own server | None: plain code |
 | Connector (`connector/`) | Lets an assistant the buyer already uses compare and prepare an order | Its own web address | None |
 
 Each shop has its own address, so the browser treats it as a separate website, as a real shop would be.
@@ -26,6 +27,32 @@ Each shop has its own address, so the browser treats it as a separate website, a
 The first two are described in [personal_shopper.hocon](../site/personal_shopper.hocon) and run in the contest's runtime. The adviser is on the shop's own website and is linked only after it has passed its checks.
 
 **Why two agents of our own:** the one that reads every shop's texts can't order anything.
+
+### When a shop has its own agent
+
+A contract answers what a shop is willing to publish. Harbour also decides things it tells nobody: its lowest price, and how much stock it keeps for the counter. So its agent has to run on its own server and be there all the time. Only the answer comes out.
+
+```mermaid
+sequenceDiagram
+  participant P as Page code (buyer's side)
+  participant F as Fresh Fruits (contract only)
+  participant H as Harbour Fruits (contract and agent)
+  participant A as Harbour's agent
+  P->>F: Read the contract and the catalogue
+  P->>P: 30 kg is above its limit of 10 kg
+  P->>H: Read the contract and the catalogue
+  P->>P: Above 20 kg too, but it has an agent
+  P->>A: 30 kg Shimla apples, 682001 (A2A)
+  A->>A: Lowest price, stock to keep (private)
+  A-->>P: ₹5,550, held for 30 minutes
+  P->>P: Price list says ₹6,000, so the offer is fine
+```
+
+- It is asked only when the contract can't answer. A usual order never reaches it.
+- The page doesn't believe the offer: it works out the price list's total and refuses the shop if the offer is higher.
+- The offer then goes through the same table, spending limit, order box and click as any other price. The order carries its number, and the shop accepts it once.
+
+The format is in [the contract](contract-v0.2.md#the-shops-own-agent-agent).
 
 ## Who decides what
 
@@ -86,7 +113,8 @@ The agent page, the page without AI, the contract maker and the connector all us
 | File | What it does |
 |---|---|
 | `validate.js` | The eight rules |
-| `adviser.js` | The extra checks for a shop's own agent |
+| `adviser.js` | The extra checks for a shop's adviser |
+| `agent.js` | Asks a shop's own agent for an offer, and checks the answer |
 | `rules.js` | Cleans the catalogue, prices a basket, checks a quote |
 | `bind.js` | Takes a shop from "found" to "ready", step by step |
 | `net.js` | The only way to contact a shop: no cookies, no redirects |

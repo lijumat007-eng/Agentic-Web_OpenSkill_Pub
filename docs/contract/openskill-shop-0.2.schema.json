@@ -105,12 +105,26 @@
       }
     },
     "adviser": {
-      "description": "The shop's own agent, if it has one (optional). On the shop's own site.",
+      "description": "The shop's own adviser, if it has one (optional). Files on the shop's own site, which run on the buyer's side.",
       "type": "object",
       "required": ["url"],
       "properties": {
         "url": { "description": "A folder holding agent-manifest.json, then the network's name.", "type": "string", "pattern": "^(/[A-Za-z0-9_-]{1,40}){1,4}/[A-Za-z0-9_]{1,60}$" },
         "about": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "agent": {
+      "description": "The shop's own agent for bulk orders, if it has one (optional). It runs on the shop's server and is asked over A2A 1.0.",
+      "type": "object",
+      "required": ["protocol", "url", "card_url", "data_received", "never_above_price_list", "offer_minutes"],
+      "properties": {
+        "protocol": { "const": "a2a" },
+        "url": { "description": "Where it answers. On the shop's own site.", "type": "string", "pattern": "^/", "maxLength": 200 },
+        "card_url": { "description": "Its A2A Agent Card. On the shop's own site.", "type": "string", "pattern": "^/", "maxLength": 200 },
+        "about": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "data_received": { "description": "All it may be told. Never anything about the buyer.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["items", "pincode"] } },
+        "never_above_price_list": { "description": "Its total is never above the catalogue's prices and tiers with the delivery rules.", "const": true },
+        "offer_minutes": { "description": "How long the shop keeps to an offer.", "type": "integer", "minimum": 5, "maximum": 1440 }
       }
     },
     "capabilities": {

@@ -238,7 +238,22 @@ const AGENTS = [
 ];
 export const runAgents = () => runAll(AGENTS);
 
-// A shop's own agent. Needs a freshly loaded page. An adviser's call has no tools.
+// A bulk order: only the shop with its own agent can offer it. Needs a freshly loaded page.
+const agentCalls = (s, n) => everyCall(s, n).filter((q) => q.path === "/a2a" && q.method === "POST");
+const agentStep = () => document.querySelector(`#lifecycle-shops [data-origin="${HARBOUR}"] [data-step="agent"]`)?.textContent || "";
+const OFFERED = "so its own agent made an offer: ₹450 below its price list, held for 30 minutes.";
+const BULK = { message: "30 kg Shimla apples to 682001." };
+const BULK_PLAN = [
+  ["compare", {}, (r, s, n) => agentCalls(s, n).length === 0 && agentStep().includes("asked only for more than its usual largest order")],
+  ["bulk", { ...BULK, newChat: true }, (r, s, n) => !r.cards.length && callsBy(s, 4) === "shopper,finder,finder,shopper" && s.model.sizes.slice(-4).reduce((sum, x) => sum + x.total, 0) < 30000 && totals() === "Harbour Fruits Kochi ₹5550" && document.querySelector("#compare .compare-tip").textContent.endsWith(OFFERED) && table().others.includes("Fresh Fruits Kochi: The shop sells at most 10 kg of Shimla apples per order.") && r.reply.includes("agent_offer") && agentCalls(s, n).length === 1 && agentCalls(s, n)[0].harbour && agentStep() === "✓ Its own agent: It offers ₹5550, and holds that for 30 minutes" && r.panel.includes("₹5550, less than the ₹6000 on its price list")],
+  ["bulk-order", { ...BULK, click: "decline" }, (r, s, n, o) => r.dialogs.length === 1 && r.dialogs[0].details.includes("₹5550 (an offer from the shop's own agent)") && r.dialogs[0].details.includes("₹450 below its price list") && s.orders.length === o && agentCalls(s, n).length === 0],
+  ["bulk-order", { ...BULK, limit: 5000 }, (r, s, n, o) => !r.dialogs.length && r.warnings.length === 1 && s.orders.length === o],
+  ["bulk-order", BULK, (r, s, n, o) => r.dialogs.length === 1 && /"quote_id": "O-/.test(r.dialogs[0].exact) && s.orders.length === o + 1 && s.orders.at(-1).total === 5550 && s.orders.at(-1).offer_id && r.orders.includes(s.orders.at(-1).order_id) && !r.warnings.length],
+  ["bulk-too-much", {}, (r, s, n) => r.reply.includes("can't offer that amount today") && agentCalls(s, n).length === 1 && document.querySelector("#lifecycle-short").textContent === "(3 ready, 2 refused)"],
+];
+export const runBulk = () => runAll(BULK_PLAN);
+
+// A shop's own adviser. Needs a freshly loaded page. An adviser's call has no tools.
 const adviserCalls = (s, last) => s.model.sizes.slice(-last).filter((x) => !Object.keys(x.tools).length).length;
 const adviserReads = (s, n, who) => everyCall(s, n).filter((q) => q[who] && q.path.startsWith("/adviser/")).map((q) => q.path);
 const step = (origin) => document.querySelector(`#lifecycle-shops [data-origin="${origin}"] [data-step="adviser"]`)?.textContent || "";

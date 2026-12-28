@@ -1,7 +1,7 @@
 // Shopping without an AI and without a key. The buyer picks fruit from a list; the same code the
 // agent uses checks the shops, compares their quotes and sends the one order the buyer approves.
 // A link may carry a basket (basket.js). It only fills in the form: it contacts and orders nothing.
-import { fruitList, readBasket, showAmounts, tipText } from "./basket.js";
+import { fruitList, offerText, readBasket, showAmounts, tipText } from "./basket.js";
 import { Shops } from "./lifecycle/bind.js";
 import { $, placed, plain, say, showOrder, typed } from "./order-form.js";
 import { ShopActions } from "./site-actions.js";
@@ -82,6 +82,7 @@ async function compare(event) {
     return element("li", { className: i === 0 && offers.length > 1 ? "best" : "" },
       element("p", {}, element("strong", { textContent: `${offer.shop}: ₹${offer.total}` }), i === 0 && offers.length > 1 ? " (cheapest)" : ""),
       element("p", { className: "quiet", textContent: `${offer.lines.map((l) => `${l.name} ₹${l.line_total}`).join(", ")}, delivery ${offer.delivery_fee ? `₹${offer.delivery_fee}` : "free"}${offer.earliest_delivery ? `. Comes ${offer.earliest_delivery}, at the earliest` : ""}${offer.estimate ? ". An estimate from its price list" : ""}` }),
+      ...(offer.agent_offer ? [element("p", { className: "tip", textContent: offerText(offer) })] : []),
       ...tip(offer),
       blocked ? element("p", { className: "blocked", textContent: `${blocked}${blocked.includes("limit") ? " You can change it on the assistant page." : ""}` }) : button);
   }));

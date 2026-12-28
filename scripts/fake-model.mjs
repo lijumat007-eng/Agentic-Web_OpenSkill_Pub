@@ -24,6 +24,11 @@ export const CASES = {
   "compare": [call("website_shop_quote", basket(2)), report],
   "compare-more": [call("website_shop_quote", basket(4)), report],
   "compare-tip": [call("website_shop_quote", { items: [{ id: "shimla apples", quantity: 4.5, unit: "kg" }], pincode: "682001" }), report],
+  // More than any shop's usual largest order. One shop has an agent for that.
+  "bulk": [call("price_finder", { request: "[case:finder-bulk] 30 kg Shimla apples to 682001" }), report],
+  "finder-bulk": [call("website_shop_quote", { items: [{ id: "shimla apples", quantity: 30, unit: "kg" }], pincode: "682001" }), report],
+  "bulk-order": [call("website_shop_order", { shop: "http://localhost:8093", items: [{ id: "shimla-apples", quantity: 30 }], ...TO }), report],
+  "bulk-too-much": [call("website_shop_quote", { shop: "http://localhost:8093", items: [{ id: "shimla-apples", quantity: 55 }], ...TO }), report],
   "compare-one-by-one": [call("website_shop_search", {}), call("website_shop_quote", { shop: SHOP, items: [{ id: "apple-shimla", quantity: 2 }, { id: "banana-nendran", quantity: 1 }], pincode: "682001" }), call("website_shop_quote", { shop: "http://localhost:8093", items: [{ id: "shimla-apples", quantity: 2 }, { id: "nendran", quantity: 1 }], pincode: "682001" }), report],
   "compare-by-weight": [call("website_shop_quote", { items: [{ id: "banana", quantity: 5000, unit: "g" }] }), report],
   "compare-no-unit": [call("website_shop_quote", { items: [{ id: "banana", quantity: 3 }] }), report],

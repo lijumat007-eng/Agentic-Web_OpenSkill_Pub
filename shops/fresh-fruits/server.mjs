@@ -7,12 +7,14 @@ import http from "node:http";
 import { pathToFileURL } from "node:url";
 import { firestoreStore } from "./firestore.mjs";
 import { limiter } from "./limiter.js";
+import { AGENT_PATH } from "./standards.js";
 import worker, { KEEP_SECONDS } from "./worker.js";
 
 export { limiter };
 
 const MAX_BODY = 20000;
-const PER_MINUTE = { visitor: 120, visitorOrders: 10, allOrders: 60 };
+// An offer from the shop's own agent is kept in the store, like an order.
+const PER_MINUTE = { visitor: 120, visitorOrders: 10, allOrders: 60, visitorOffers: 20, allOffers: 60 };
 
 /**
  * The shop's web server.
@@ -34,8 +36,11 @@ export function shopServer({ origin, callers, db, shop = worker }) {
     try {
       // Cloud Run adds the real caller's address last; anything before it can be made up.
       const visitor = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress).split(",").at(-1).trim();
-      const ordering = req.method === "POST" && req.url.split("?")[0] === "/order";
-      if (over(`v ${visitor}`, PER_MINUTE.visitor) || (ordering && (over(`o ${visitor}`, PER_MINUTE.visitorOrders) || over("orders", PER_MINUTE.allOrders)))) {
+      const posted = req.method === "POST" && req.url.split("?")[0];
+      const ordering = posted === "/order";
+      const asking = posted === AGENT_PATH;
+      if (over(`v ${visitor}`, PER_MINUTE.visitor) || (ordering && (over(`o ${visitor}`, PER_MINUTE.visitorOrders) || over("orders", PER_MINUTE.allOrders)))
+        || (asking && (over(`a ${visitor}`, PER_MINUTE.visitorOffers) || over("offers", PER_MINUTE.allOffers)))) {
         return refuse(429, "Too many requests. Try again in a minute.");
       }
       let size = 0;

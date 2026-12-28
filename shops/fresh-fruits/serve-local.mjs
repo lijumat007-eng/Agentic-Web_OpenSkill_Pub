@@ -2,10 +2,11 @@
 //   node shops/fresh-fruits/serve-local.mjs [--port 8090] [--callers http://127.0.0.1:8080] [--data FOLDER]
 // People can open http://localhost:8090 (shop front) and /seller (order desk).
 //   --data FOLDER runs your own shop instead: the folder holds the shop.json and catalog.json
-//   saved from the page that makes a contract (site/make.html).
+//   saved from the page that makes a contract (site/make.html), and, if your shop has its own
+//   agent, a private.json like the one in shops/harbour-fruits.
 // It calls nothing on the internet.
 import http from "node:http";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { sellerDesk } from "./seller-desk.mjs";
@@ -21,14 +22,14 @@ const arg = (name, fallback) => {
  *
  * :param port: Port on localhost.
  * :param callers: Comma-separated buyer origins allowed to order.
- * :param data: Folder with another shop's shop.json and catalog.json.
+ * :param data: Folder with another shop's shop.json, catalog.json and, optionally, private.json.
  * :param onRequest: Optional callback with {method, path, origin, status, cookie_sent, authorization_sent}.
  * :return: The two servers (IPv4 and IPv6 loopback).
  */
 export function startShop({ port = 8090, callers = "http://127.0.0.1:8080", data, onRequest = () => {} } = {}) {
   const read = (name) => JSON.parse(readFileSync(join(data, name), "utf8"));
   const own = data && read("shop.json");
-  const worker = own ? makeShop(own, read("catalog.json")) : freshFruits;
+  const worker = own ? makeShop(own, read("catalog.json"), existsSync(join(data, "private.json")) ? read("private.json") : {}) : freshFruits;
   const desk = sellerDesk(`http://localhost:${port}`, own?.name);
   const env = { CALLERS: callers, onOrder: desk.onOrder };
   return ["127.0.0.1", "::1"].map((host) => http.createServer(async (req, res) => {

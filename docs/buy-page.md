@@ -40,7 +40,7 @@ The assistant's table also has **Finish without AI**, which opens the same baske
 ## Tests
 
 - `tests/basket.test.mjs`, 3 tests, and checks added to the connector and hosting tests. All 118 offline tests pass.
-- In the browser, `scripts/e2e-buy.js` (17 steps) passes on the source and the built files: on a fresh `/buy.html`, run `(await import("/__dev/e2e-buy.js")).runBuy()`.
+- In the browser, `scripts/e2e-buy.js` (18 steps) passes on the source and the built files: on a fresh `/buy.html`, run `(await import("/__dev/e2e-buy.js")).runBuy()`.
 - The 51 earlier browser tests pass on the source and the built files. The approval page was tried again by hand on both, because it now shares its form.
 - The judges' check passes on the built site here. Its one warning is about the site's own AI, which on this computer is a stand-in.
 - **With "more for less" and "Finish without AI" (2026-12-23):** 134 offline tests, 6 of them new. One compares the tip with trying every larger amount, for the demo shops and 30 made-up ones. Four deliberate mistakes in the code were each caught, three of them only after the tests were made stricter. On the built files, 65 browser tests pass (52 on the assistant's page, 13 here), one approved order, and the judges' check. The search-and-order text is still 29,838 characters.

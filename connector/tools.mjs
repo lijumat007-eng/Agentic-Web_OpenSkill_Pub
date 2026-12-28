@@ -32,7 +32,7 @@ export function connectorTools({ shops: { Shops, ShopActions, shopJson, recheck 
       const { note, can_order_here, ...found } = await ShopActions.search(args);
       return found;
     }),
-    tool("compare_prices", "Compare prices", "Price the same basket at every shop, delivery included, cheapest first. Each shop gives its own quote. Nothing is ordered.", object({
+    tool("compare_prices", "Compare prices", "Price the same basket at every shop, delivery included, cheapest first. Each shop gives its own quote. For more than a shop's usual largest order, a shop with its own agent makes an offer. Nothing is ordered.", object({
       items: list(object({ name: { type: "string", minLength: 1, maxLength: 40, description: "The item in words, such as Shimla apples." }, quantity: { type: "number", minimum: 0.001, maximum: 1000000 }, unit: UNIT }, ["name", "quantity", "unit"])),
       pincode: PINCODE,
     }, ["items"]), READ, async ({ items, pincode }) => {
@@ -41,7 +41,7 @@ export function connectorTools({ shops: { Shops, ShopActions, shopJson, recheck 
       const basket = result.offers[0]?.lines || [];
       return {
         ...result, shopping_page: `${page}/buy.html${basket.length ? `#${writeBasket(basket, pincode)}` : ""}`,
-        note: `${result.offers.length ? "Say if the kinds of fruit differ, and which shops were left out and why. Then let the buyer choose." : "No shop can supply all of it."}${result.offers.some((o) => o.more_for_less) ? " more_for_less: that larger amount makes the whole order cheaper, by the shop's own quote. Tell the buyer, and use it only if they say so." : ""} If the buyer would rather look and order by themselves, offer shopping_page: it opens with this basket and needs no AI.`,
+        note: `${result.offers.length ? "Say if the kinds of fruit differ, and which shops were left out and why. Then let the buyer choose." : "No shop can supply all of it."}${result.offers.some((o) => o.more_for_less) ? " more_for_less: that larger amount makes the whole order cheaper, by the shop's own quote. Tell the buyer, and use it only if they say so." : ""}${result.offers.some((o) => o.agent_offer) ? " agent_offer: too much for that shop's usual order, so its own agent made this offer. Tell the buyer, and how long it holds." : ""} If the buyer would rather look and order by themselves, offer shopping_page: it opens with this basket and needs no AI.`,
       };
     }),
     tool("prepare_order", "Prepare an order", "Make a one-time link where the buyer can look at one shop's order, and approve or decline it. Nothing is ordered by this. Use item ids and units from compare_prices or search_products. The link works for 10 minutes. Give it to the buyer; don't open it.", object({
@@ -55,10 +55,10 @@ export function connectorTools({ shops: { Shops, ShopActions, shopJson, recheck 
       if (bound.endpoints.order !== "direct") return { ok: false, reason: `${name} doesn't take orders through this service.` };
       const priced = await ShopActions.price({ ...args, shop: origin }, { force: true });
       if (!priced.ok) return priced;
-      const { lines, delivery_fee, total } = priced;
+      const { lines, delivery_fee, total, agent_offer } = priced;
       const { token, expires_at } = await links.prepare({ shop: name, origin, items: args.items.map(({ id, quantity }) => ({ id, quantity })), pincode: args.pincode, total });
       return {
-        ok: true, ordered: false, shop: name, origin, lines, delivery_fee, total, currency: "INR", ...arrival(bound.contract.delivery),
+        ok: true, ordered: false, shop: name, origin, lines, delivery_fee, total, ...(agent_offer ? { agent_offer } : {}), currency: "INR", ...arrival(bound.contract.delivery),
         approval_link: `${page}/approve.html#${token}`, reference: token, expires_at,
         note: "Nothing is ordered yet. Show the buyer the items, the total and the link. They type their own name, phone and address there and click. Then use order_status with the reference.",
       };

@@ -3,11 +3,14 @@
 //   /.well-known/openskill-shop.json   the contract
 //   /.well-known/poppy.json   Personal Agent Protocol (Poppy) 1.0: who we are, where to start
 //   /openapi.json             OpenAPI 3.1: what exactly can be called
+//   /.well-known/agent-card.json   A2A 1.0, only for a shop with its own agent: how to reach it
 // Pure functions. Nothing here is specific to one shop.
 
 /** Our contract as a Poppy extension. The name must start with a domain we control. */
 export const CONTRACT_EXTENSION = "openskill-agent-199289338663.asia-south1.run.app/shop-contract";
 export const CONTRACT_PATH = "/.well-known/openskill-shop.json";
+export const CARD_PATH = "/.well-known/agent-card.json";
+export const AGENT_PATH = "/a2a";
 
 export const ITEM_LIST = {
   type: "array", minItems: 1, maxItems: 20,
@@ -21,7 +24,7 @@ export const ITEM_LIST = {
 };
 export const ORDER_FIELDS = {
   request_id: { type: "string", minLength: 16, maxLength: 64, description: "Buyer-generated unique id (UUID); the idempotency key." },
-  quote_id: { type: "string", maxLength: 64 },
+  quote_id: { type: "string", maxLength: 64, description: "From our quote, or the offer_id of an offer our own agent made." },
   items: ITEM_LIST,
   customer_name: { type: "string", minLength: 1, maxLength: 80 },
   phone: { type: "string", minLength: 10, maxLength: 15 },
@@ -37,15 +40,22 @@ export const ORDER_FIELDS = {
  * :param origin: The shop's own address.
  * :param callers: Buyer sites that may order.
  */
-export function contract({ name, description, delivery, adviser }, origin, callers) {
+export function contract({ name, description, delivery, adviser, agent }, origin, callers) {
   return {
-    openskill_shop: adviser || delivery.max_order !== undefined ? "0.2" : "0.1",
+    openskill_shop: adviser || agent || delivery.max_order !== undefined ? "0.2" : "0.1",
     shop: {
       name, description, origin, currency: "INR", locale: "en-IN", demo: true,
       contact_url: "/contact.html",
     },
     delivery,
     ...(adviser ? { adviser: { url: adviser.url, about: adviser.about } } : {}),
+    // What the agent decides with is private. What it may ask for, and what it promises, is here.
+    ...(agent ? {
+      agent: {
+        protocol: "a2a", url: AGENT_PATH, card_url: CARD_PATH, about: agent.about,
+        data_received: ["items", "pincode"], never_above_price_list: true, offer_minutes: agent.offer_minutes,
+      },
+    } : {}),
     capabilities: {
       search: { method: "GET", url: "/catalog.json", effect: "read" },
       quote: {
@@ -76,6 +86,32 @@ export function poppy({ shop }, { api = true } = {}) {
     web: {},
     ...(api ? { apis: [{ type: "openapi", url: `${shop.origin}/openapi.json`, description: "Our catalogue with prices and stock, a price for a basket with delivery, ordering, and the state of an order. No sign-in." }] } : {}),
     extensions: { [CONTRACT_EXTENSION]: [{ version: "1", url: `${shop.origin}${CONTRACT_PATH}` }] },
+  };
+}
+
+/**
+ * The card of the shop's own agent, for a shop that has one (A2A 1.0). An agent that finds the
+ * shop through a directory of agents gets from here to the contract.
+ *
+ * :param shop: shop.json.
+ * :param origin: The shop's own address.
+ */
+export function agentCard({ name, agent }, origin) {
+  return {
+    name: `${name}, bulk orders`, description: agent.about, version: "1.0.0",
+    provider: { organization: name, url: origin },
+    supportedInterfaces: [{ url: `${origin}${AGENT_PATH}`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
+    capabilities: {
+      streaming: false, pushNotifications: false,
+      extensions: [{ uri: `https://${CONTRACT_EXTENSION}/v1`, description: "Our shop contract: what this agent may ask for, what its offers are bound to, and how to order.", required: false, params: { url: `${origin}${CONTRACT_PATH}` } }],
+    },
+    defaultInputModes: ["application/json"], defaultOutputModes: ["application/json", "text/plain"],
+    skills: [{
+      id: "bulk-offer", name: "Offer for a bulk order",
+      description: `For an order above the largest amount in our catalogue. Send one data part with items (ids from our catalogue) and the delivery pincode, and nothing about the buyer. The offer is never above our price list and holds for ${agent.offer_minutes} minutes. Making an offer orders nothing.`,
+      tags: ["bulk", "offer", "price"],
+      examples: ['{"items": [{"id": "ID_FROM_CATALOGUE", "quantity": 30}], "pincode": "682001"}'],
+    }],
   };
 }
 

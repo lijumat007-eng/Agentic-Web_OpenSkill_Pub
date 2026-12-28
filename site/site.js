@@ -3,7 +3,7 @@
 // list of real orders, and the lifecycle panel. Based on the agentify-website template.
 import { Advice } from "./advice.js";
 import { patientFetch } from "./ai-limit.js";
-import { forPeople, showAmounts, tipText, writeBasket } from "./basket.js";
+import { forPeople, offerText, showAmounts, tipText, writeBasket } from "./basket.js";
 import { MAX_ADDED, addedCookie, readAdded, typedAddress } from "./added-shops.js";
 import { DEV, Shops, events } from "./lifecycle/bind.js";
 import { comes, detailFields, privacy, typed } from "./order-form.js";
@@ -21,6 +21,7 @@ const STEPS = {
   probe: "Endpoints probed",
   gate: "Trust verdict",
   bound: "Ready to use",
+  agent: "Its own agent",
   bill: "Bill compared with its price list",
   adviser: "Its own adviser",
 };
@@ -219,6 +220,7 @@ export class AssistantMount {
     };
     const limit = spendingLimit.read().amount;
     if (limit !== null) details["Your spending limit"] = `₹${limit} per order`;
+    if (proposal.agent_offer) details["About this price"] = offerText(proposal);
     if (proposal.estimate_differs) details["Check the price"] = `The shop's own price list comes to ₹${proposal.estimate}, but it quoted ₹${proposal.total}. The quote is what it will charge.`;
     details["Can it be cancelled?"] = "No, not from here";
     return {
@@ -520,6 +522,7 @@ export class AssistantMount {
       shop.scope = "row";
       for (const l of offer.lines) add(shop, "small", `${l.name}: ${l.quantity} ${l.unit} × ₹${l.unit_price} = ₹${l.line_total}`);
       if (offer.cannot_be_ordered) add(shop, "small", offer.cannot_be_ordered.replace("the visitor's", "your")).className = "compare-blocked";
+      if (offer.agent_offer) add(shop, "small", offerText(offer)).className = "compare-tip";
       if (offer.more_for_less) add(shop, "small", tipText(offer)).className = "compare-tip";
       const delivery = add(row, "td", offer.delivery_fee ? `₹${offer.delivery_fee}` : "Free");
       if (offer.earliest_delivery) add(delivery, "small", offer.earliest_delivery.replace(/(.+) after ordering/, "after $1"));
@@ -592,7 +595,7 @@ export class AssistantMount {
       }
       if (detail.step === "found") {
         shop.querySelector("strong").textContent = `${detail.detail.split(",")[0]} (${detail.origin})`;
-        shop.querySelector('[data-step="bill"]')?.remove(); // from before the shop was checked again
+        for (const old of shop.querySelectorAll('[data-step="bill"], [data-step="agent"]')) old.remove(); // from before the shop was checked again
       }
       let step = shop.querySelector(`[data-step="${detail.step}"]`);
       if (!step) {

@@ -10,8 +10,8 @@ import { addressProblem } from "../site/lifecycle/validate.js";
 import { AI_PROVIDERS, withAllowlist } from "./csp.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SHOP_FILES = ["server.mjs", "worker.js", "adviser.js", "pricing.js", "standards.js", "storefront.js", "art.js", "firestore.mjs", "limiter.js"];
-const SHOP_DATA = ["shop.json", "catalog.json"];
+const SHOP_FILES = ["server.mjs", "worker.js", "adviser.js", "agent.js", "pricing.js", "standards.js", "storefront.js", "art.js", "firestore.mjs", "limiter.js"];
+const SHOP_DATA = ["shop.json", "catalog.json", "private.json"];
 export const MAKER = "shops/fresh-fruits/standards.js";
 
 /**
@@ -59,7 +59,7 @@ export async function build({ shop, harbour, shady, nila, connector, out = join(
   else for (const file of ["approve.html", "approve.js"]) await rm(join(pages, file));
   await cp(join(ROOT, "hosting", "site-server.mjs"), join(out, "site", "server.mjs"));
 
-  // Every shop runs the same code with its own two data files.
+  // Every shop runs the same code with its own data files.
   const shops = { shop: "fresh-fruits", ...(harbour ? { harbour: "harbour-fruits" } : {}), ...(nila ? { nila: "nila-fruits" } : {}) };
   for (const [folder, source] of Object.entries(shops)) {
     await mkdir(join(out, folder), { recursive: true });
@@ -71,7 +71,7 @@ export async function build({ shop, harbour, shady, nila, connector, out = join(
     // Its own code around the other shops' code, so it keeps the folders they have here.
     const to = join(out, "shady");
     for (const file of [...SHOP_FILES, ...SHOP_DATA]) await cp(join(ROOT, "shops", "fresh-fruits", file), join(to, "shops", "fresh-fruits", file));
-    for (const file of ["server.mjs", "worker.js", ...SHOP_DATA]) await cp(join(ROOT, "shops", "shady-fruit", file), join(to, "shops", "shady-fruit", file));
+    for (const file of ["server.mjs", "worker.js", "shop.json", "catalog.json"]) await cp(join(ROOT, "shops", "shady-fruit", file), join(to, "shops", "shady-fruit", file));
     await writeFile(join(to, "server.mjs"), 'import "./shops/shady-fruit/server.mjs";\n');
   }
 

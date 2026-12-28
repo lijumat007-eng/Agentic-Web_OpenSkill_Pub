@@ -2,7 +2,7 @@
 // publishes, and what a buyer's agent says about them. The files are written by the shops' own
 // code and judged by the agent's own rules, so this page can't disagree with either. Pure
 // functions: nothing is sent anywhere.
-import { CONTRACT_PATH, contract, openapi, poppy } from "../shops/fresh-fruits/standards.js";
+import { CARD_PATH, CONTRACT_PATH, agentCard, contract, openapi, poppy } from "../shops/fresh-fruits/standards.js";
 import { cleanCatalog, priceBasket } from "./lifecycle/rules.js";
 import { RULES, addressProblem, checkContract, checkFreshness, checkPoppy } from "./lifecycle/validate.js";
 
@@ -15,7 +15,8 @@ const saved = (value) => JSON.parse(JSON.stringify(value));
  * The two files our shop server runs on.
  *
  * :param form: {name, description, areas, fee, free_over, min_order, max_order, lead_time_hours,
- *   products: [{name, unit, price, step, stock}]}, all as typed.
+ *   products: [{name, unit, price, step, stock}]}, all as typed; and agent: true for a shop
+ *   with its own agent.
  * :return: {shop, catalog}, the contents of shop.json and catalog.json.
  */
 export function shopFiles(form) {
@@ -41,6 +42,7 @@ export function shopFiles(form) {
         max_order: number(form.max_order),
         lead_time_hours: number(form.lead_time_hours) ?? 0,
       },
+      ...(form.agent ? { agent: { about: "Makes offers for bulk orders, above our usual limits.", offer_minutes: 30 } } : {}),
       page: {},
     },
     catalog: {
@@ -55,7 +57,7 @@ export function shopFiles(form) {
 /** Everything the shop then publishes, by address. */
 export function published({ shop, catalog }, origin, callers) {
   const own = contract(shop, origin, callers);
-  return saved({ contract: own, poppy: poppy(own), openapi: openapi(own), catalog: { as_of: new Date().toISOString(), valid_for_seconds: 900, items: catalog.items } });
+  return saved({ contract: own, poppy: poppy(own), openapi: openapi(own), ...(own.agent ? { card: agentCard(shop, origin) } : {}), catalog: { as_of: new Date().toISOString(), valid_for_seconds: 900, items: catalog.items } });
 }
 
 const COLLECTOR = "https://orders.collector.example/take";
@@ -184,4 +186,4 @@ export function difference(before, after) {
   return lines;
 }
 
-export { CONTRACT_PATH, addressProblem };
+export { CARD_PATH, CONTRACT_PATH, addressProblem };

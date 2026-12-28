@@ -211,6 +211,20 @@ function checkDocument(doc, fetchOrigin, deny, review) {
       || (PATH.test(adviser.url) && !ADVISER_PATH.test(adviser.url))
       || (adviser.about !== undefined && !plainText(adviser.about, 200))) deny("format", "The shop's adviser is not described properly.");
   }
+  // v0.2: the shop's own agent, on its server. It may know no more than the shop's quote does,
+  // and has to promise to stay within the price list; its offers are held to that (agent.js).
+  const { agent } = doc;
+  if (agent !== undefined) {
+    const told = agent?.data_received;
+    if (!agent || typeof agent !== "object" || agent.protocol !== "a2a" || typeof agent.url !== "string" || typeof agent.card_url !== "string" || !Array.isArray(told)
+      || !(Number.isInteger(agent.offer_minutes) && agent.offer_minutes >= 5 && agent.offer_minutes <= 1440)
+      || (agent.about !== undefined && !plainText(agent.about, 200))) deny("format", "The shop's own agent is not described properly.");
+    else {
+      const more = told.filter((field) => !["items", "pincode"].includes(field));
+      if (more.length) deny("data", `Its own agent asks for ${listOf(more.map(inWords))}. Before an order a shop may know only the items and the pincode.`);
+      if (agent.never_above_price_list !== true) deny("order_safety", "Its own agent doesn't promise to stay within the shop's price list.");
+    }
+  }
   // Every url-like field must be a path on the shop's origin (§3).
   const visit = (value, where) => {
     if (Array.isArray(value)) return value.forEach((v, i) => visit(v, `${where}[${i}]`));

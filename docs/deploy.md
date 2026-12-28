@@ -253,7 +253,7 @@ To go back: `gcloud run services update-traffic openskill-agent --to-revisions o
 
 To go back: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `openskill-agent-00008-vnw` or `openskill-connector-00001-sw5`.
 
-**Tenth deploy, 2026-12-24** (Phase 7): `harbour-fruits-00003-8tc`, with [its own adviser](contract-v0.2.md#the-shops-own-agent-adviser), then `openskill-agent-00010-2pj`, which can ask it. Same settings as before. Fresh Fruits, Nila Fruits and the connector were not redeployed. The two shops with bad advisers have no build and are not online.
+**Tenth deploy, 2026-12-24** (Phase 7): `harbour-fruits-00003-8tc`, with [its own adviser](contract-v0.2.md#the-shops-adviser-adviser), then `openskill-agent-00010-2pj`, which can ask it. Same settings as before. Fresh Fruits, Nila Fruits and the connector were not redeployed. The two shops with bad advisers have no build and are not online.
 
 Before: 149 offline tests, and on the final built files the 32 main browser tests, the 9 for advice and the judges' check. The connector that was already live accepts Harbour's new contract. Checked live, without any AI:
 

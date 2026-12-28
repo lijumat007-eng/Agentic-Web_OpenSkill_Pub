@@ -132,7 +132,7 @@ test("two shops sharing a database never see each other's orders", async () => {
   assert.equal((await send(freshFruits, `/order-status?order_id=${first.order_id}`)).total, 480);
 });
 
-test("the build makes the other shops from their own two data files", async () => {
+test("the build makes the other shops from their own data files", async () => {
   const out = await mkdtemp(join(tmpdir(), "openskill-"));
   try {
     await build({ shop: "https://fresh.example", harbour: "https://harbour.example", nila: "https://nila.example", out });
@@ -146,6 +146,13 @@ test("the build makes the other shops from their own two data files", async () =
     assert.doesNotMatch(await readFile(join(out, "site", "public", "index.html"), "utf8"), /nila/);
     assert.equal((await read(nila, "/.well-known/poppy.json")).organization.name, "Nila Fruits");
     assert.deepEqual((await readdir(join(out, "harbour"))).sort(), (await readdir(join(out, "shop"))).sort());
+    // What Harbour's agent decides with goes to Harbour's own server, and nowhere else.
+    const secret = JSON.stringify(JSON.parse(await readFile(join(out, "harbour", "private.json"), "utf8")).items);
+    assert.match(secret, /lowest/);
+    const files = (await readdir(out, { recursive: true, withFileTypes: true })).filter((f) => f.isFile() && !join(f.parentPath, "x").startsWith(join(out, "harbour")));
+    assert.ok(files.length > 50);
+    for (const f of files) if (/json$/.test(f.name)) assert.doesNotMatch(await readFile(join(f.parentPath, f.name), "utf8"), /"lowest"/, f.name);
+    assert.ok(!files.some((f) => f.name === "private.json" && f.parentPath.includes("public")));
   } finally {
     await rm(out, { recursive: true, force: true });
   }

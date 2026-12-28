@@ -56,6 +56,18 @@ export async function runBuy() {
       type(bananas, 1);
       return ok;
     });
+    await step("30 kg: the shop with its own agent makes an offer, the others say why not", async () => {
+      const bananas = amount("Nendran bananas");
+      type(bananas, "");
+      type(amount("Shimla apples"), 30);
+      await compare();
+      const said = offers() === "Harbour Fruits Kochi: ₹5550" && $("offer-list").querySelector(".tip").textContent.includes("its own agent made an offer: ₹450 below its price list, held for 30 minutes") && $("cannot").innerText.includes("at most 10 kg of Shimla apples");
+      choose("Harbour");
+      const shown = $("approve").textContent === "Place the order for ₹5550" && $("sums").textContent.includes("its own agent made an offer");
+      type(bananas, 1);
+      type(amount("Shimla apples"), 2);
+      return said && shown && await orders() === first;
+    });
     await step("an area no shop serves gets no price", async () => { type($("pincode"), "110001"); await compare(); const ok = offers() === "" && $("cannot").children.length === 3; type($("pincode"), "682001"); return ok; });
     await step("the spending limit blocks the dearer shop only", async () => { type(amount("Shimla apples"), 2); localStorage.setItem(LIMIT, "560"); await compare(); return document.querySelectorAll("#offer-list button").length === 1 && document.querySelector("#offer-list .blocked").textContent.includes("over your spending limit of ₹560"); });
     await step("a limit lowered afterwards still blocks the order", async () => { choose("Fresh"); fill(); localStorage.setItem(LIMIT, "500"); $("details").requestSubmit(); await says("over your spending limit of ₹500"); localStorage.removeItem(LIMIT); return $("order").hidden && await orders() === first; });

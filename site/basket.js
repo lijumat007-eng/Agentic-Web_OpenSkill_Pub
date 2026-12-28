@@ -44,6 +44,13 @@ export function tipText({ lines, more_for_less: tip }) {
   return `More for less: ${tip.quantity} ${tip.unit} of ${tip.name} instead of ${asked.quantity} makes it ₹${tip.total} in all, ₹${tip.saves} less.`;
 }
 
+/** That a price is an offer from the shop's own agent, in words; "" when it isn't. */
+export function offerText({ agent_offer: offer }) {
+  if (!offer) return "";
+  const below = offer.below_price_list > 0 ? `₹${offer.below_price_list} below its price list` : "the same as its price list";
+  return `More than this shop's usual largest order, so its own agent made an offer: ${below}, held for ${offer.holds_minutes} ${offer.holds_minutes === 1 ? "minute" : "minutes"}.`;
+}
+
 /**
  * Read a basket from a link. Anyone can write such a link, so whatever doesn't fit is left
  * out, and the page only uses it to fill in the form.

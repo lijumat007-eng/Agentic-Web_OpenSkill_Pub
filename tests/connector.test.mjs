@@ -114,6 +114,17 @@ test("a larger amount that costs less is passed on, once the shop's own quote ag
   assert.ok(!usual.offers.some((o) => o.more_for_less) && !usual.note.includes("more_for_less"));
 });
 
+test("a bulk order gets the offer of the shop's own agent, and a link for exactly that total", async () => {
+  const { offers, note } = await call("compare_prices", { items: [{ name: "Shimla apples", quantity: 30, unit: "kg" }], pincode: "682001" });
+  assert.deepEqual(offers.map((o) => [o.shop, o.total, o.agent_offer]), [["Harbour Fruits Kochi", 5550, { below_price_list: 450, holds_minutes: 30 }]]);
+  assert.match(note, /its own agent made this offer/);
+  const made = await prepare({ shop: HARBOUR, items: [{ id: "shimla-apples", quantity: 30, unit: "kg" }] });
+  assert.deepEqual([made.ok, made.ordered, made.total, made.agent_offer.below_price_list], [true, false, 5550, 450]);
+  assert.equal((await fromPage("/link/view", { token: made.reference })).body.total, 5550);
+  const told = asked.filter((a) => a.path === "/a2a" && a.method === "POST");
+  assert.ok(told.length && told.every((a) => a.origin === HARBOUR && Object.keys(JSON.parse(a.body).params.message.parts[0].data).join() === "items,pincode"));
+});
+
 test("compares the shops, and leaves out the bad and the doubtful one with the reasons", async () => {
   const { offers, others, shopping_page } = await call("compare_prices", { items: BASKET, pincode: "682001" });
   // The buyer may go on alone: the link carries the basket and nothing else.

@@ -4,6 +4,7 @@
 // gives each order its request_id, and sends an order only if the visitor approved that
 // exact proposal in this page's dialog. The visitor types their name, phone and address
 // there, so no model ever gets them.
+import { askShopAgent, withoutLimits } from "./lifecycle/agent.js";
 import { Shops, emit } from "./lifecycle/bind.js";
 import { arrival, matches, moreForLess, overcharged, pickItems, priceBasket, quoteProblem } from "./lifecycle/rules.js";
 import { shopJson } from "./lifecycle/net.js";
@@ -45,6 +46,8 @@ const QUOTE_ITEMS = {
     },
   },
 };
+/** What a result says about an offer from a shop's own agent, or nothing. */
+const agentOffer = ({ agent_offer }) => (agent_offer ? { agent_offer } : {});
 const SHOP_ARG = { type: "string", minLength: 1, maxLength: 120, description: "The shop's origin." };
 
 export class ShopActions {
@@ -55,6 +58,8 @@ export class ShopActions {
   static orders = new OrderBook(() => window.localStorage);
   // Contact details the visitor typed on this page, so they are never sent anywhere else.
   static given = [];
+  // Offers shops' own agents made to this page, while they hold: origin, items, pincode -> {priced, until}.
+  static offers = new Map();
   static onReceipt = () => {};
   // Shows a finished comparison on the page; set by site.js.
   static onCompare = () => {};
@@ -116,6 +121,7 @@ export class ShopActions {
       smallest_order: `₹${min_order} of items`,
       delivers_to: areas.map((a) => `pincodes starting ${a.pincode_prefix}`).join(", ") || "not stated",
       can_order_here: bound.endpoints.order === "direct",
+      ...(bound.contract.agent ? { above_max: "Can be quoted: the shop's own agent then makes an offer." } : {}),
       // Only what the agent needs to say or order: every field here is paid for in each later call.
       items: items.map(({ category, available, ...item }) => (available ? item : { ...item, available: false })),
       as_of: catalog.as_of,
@@ -152,11 +158,13 @@ export class ShopActions {
       if (problem) return { ...shop, not_used: problem };
       const without = (reason) => (Shops.refused.has(entry.origin) ? { ...shop, not_used: Shops.refused.get(entry.origin) } : { ...shop, cannot_supply: reason });
       try {
-        const picked = pickItems(args.items, await Shops.freshCatalog(bound, { signal }));
+        const catalog = await Shops.freshCatalog(bound, { signal });
+        let picked = pickItems(args.items, catalog);
+        if (picked.above_limit && bound.contract.agent) picked = pickItems(args.items, withoutLimits(catalog));
         const priced = picked.ok ? await ShopActions.price({ shop: entry.origin, items: picked.items, pincode: args.pincode }, { signal }) : picked;
         if (!priced.ok) return without(priced.reason.replace(/^Nothing was ordered\. /, ""));
         const blocked = bound.endpoints.order !== "direct" ? "It doesn't take orders from this site." : spendingLimit.problem(priced.total);
-        return { ...shop, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...arrival(bound.contract.delivery), ...(priced.quote_id ? {} : { estimate: true }), ...(blocked ? { cannot_be_ordered: blocked } : {}), ...await ShopActions.tip(priced, args.pincode, signal) };
+        return { ...shop, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...arrival(bound.contract.delivery), ...(priced.quote_id ? {} : { estimate: true }), ...agentOffer(priced), ...(blocked ? { cannot_be_ordered: blocked } : {}), ...await ShopActions.tip(priced, args.pincode, signal) };
       } catch {
         return without("The shop did not answer.");
       }
@@ -164,7 +172,7 @@ export class ShopActions {
     const offers = rows.filter((r) => r.total !== undefined).sort((a, b) => a.total - b.total);
     const result = { offers, others: rows.filter((r) => r.total === undefined) };
     ShopActions.onCompare({ asked: args.items, pincode: args.pincode, left_out, ...result });
-    return { ok: true, ...result, note: `${offers.length ? "Cheapest total first, delivery included. Say if the kinds differ, and which shops were not used and why." : "No shop can supply all of it."}${offers.some((o) => o.more_for_less) ? " more_for_less: that larger amount makes the whole order cheaper. Say so, and let the visitor choose." : ""}${left_out ? ` ${left_out} more shops were not asked.` : ""}` };
+    return { ok: true, ...result, note: `${offers.length ? "Cheapest total first, delivery included. Say if the kinds differ, and which shops were not used and why." : "No shop can supply all of it."}${offers.some((o) => o.more_for_less) ? " more_for_less: that larger amount makes the whole order cheaper. Say so, and let the visitor choose." : ""}${offers.some((o) => o.agent_offer) ? " agent_offer: too much for the shop's usual order, so its own agent made this offer. Say so, and how long it holds." : ""}${left_out ? ` ${left_out} more shops were not asked.` : ""}` };
   }
 
   /**
@@ -204,8 +212,8 @@ export class ShopActions {
         const { entry } = priced.bound;
         const when = arrival(priced.bound.contract.delivery);
         const tip = await ShopActions.tip(priced, args.pincode, signal);
-        ShopActions.onQuote({ shop: entry.name, origin: entry.origin, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...when, ...(priced.quote_id ? {} : { estimate: true }), ...(overLimit ? { cannot_be_ordered: overLimit } : {}), ...tip }, args.pincode);
-        return { ok: true, lines: priced.lines, subtotal: priced.subtotal, delivery_fee: priced.delivery_fee, total: priced.total, ...when, priced_by: priced.priced_by, ...(priced.estimate_differs ? { note: `This page's own estimate was ₹${priced.estimate}.` } : {}), ...(overLimit ? { cannot_be_ordered: overLimit } : {}), ...tip };
+        ShopActions.onQuote({ shop: entry.name, origin: entry.origin, lines: priced.lines, delivery_fee: priced.delivery_fee, total: priced.total, ...when, ...(priced.quote_id ? {} : { estimate: true }), ...agentOffer(priced), ...(overLimit ? { cannot_be_ordered: overLimit } : {}), ...tip }, args.pincode);
+        return { ok: true, lines: priced.lines, subtotal: priced.subtotal, delivery_fee: priced.delivery_fee, total: priced.total, ...when, priced_by: priced.priced_by, ...agentOffer(priced), ...(priced.estimate_differs ? { note: `This page's own estimate was ₹${priced.estimate}.` } : {}), ...(overLimit ? { cannot_be_ordered: overLimit } : {}), ...tip };
       },
     };
   }
@@ -228,7 +236,7 @@ export class ShopActions {
     const { bound, estimate, total } = priced;
     if (tooHigh()) {
       const knows = ShopActions.orders.read().some((o) => o.origin === bound.entry.origin);
-      return { ok: false, reason: `Nothing was ordered. ${Shops.drop(bound, `its price list comes to ₹${estimate}, delivery included, but its bill says ₹${total}.`, knows ? "" : " It never learned your name, phone number or address.")}` };
+      return { ok: false, reason: `Nothing was ordered. ${Shops.drop(bound, `its price list comes to ₹${estimate}, delivery included, but ${priced.agent_offer ? "its own agent asks for" : "its bill says"} ₹${total}.`, knows ? "" : " It never learned your name, phone number or address.")}` };
     }
     if (priced.quote_id) emit(bound.entry.origin, "bill", "done", total < estimate ? `₹${total}, less than the ₹${estimate} on its price list` : `₹${total}, the same as its price list`);
     return priced;
@@ -237,7 +245,9 @@ export class ShopActions {
   /**
    * Ask what a basket costs: the page's own check first, then the shop's quote when it has one.
    *
-   * :return: {ok: true, lines, subtotal, delivery_fee, total, priced_by, quote_id?, estimate} or {ok: false, reason}.
+   * More than the shop sells in one usual order is a question for the shop's own agent, if it has one.
+   *
+   * :return: {ok: true, lines, subtotal, delivery_fee, total, priced_by, quote_id?, estimate, agent_offer?} or {ok: false, reason}.
    */
   static async ask(args, { signal, force = false } = {}) {
     const bound = await Shops.bind(args.shop);
@@ -246,6 +256,7 @@ export class ShopActions {
     if (other) return { ok: false, reason: `Nothing was ordered. ${other.item.name}: sold by the ${other.item.unit}, not by the ${other.unit}.` };
     const items = args.items.map(({ id, quantity }) => ({ id, quantity }));
     const local = priceBasket(items, catalog, bound.contract.delivery, args.pincode);
+    if (local.above_limit && bound.contract.agent) return ShopActions.askAgent(bound, items, catalog, args.pincode, signal);
     if (!local.ok) return { ok: false, reason: `Nothing was ordered. ${local.reason}` };
     if (bound.endpoints.quote !== "direct") return { ...local, priced_by: "this page, from the shop's catalogue (an estimate; the shop confirms the total)", estimate: local.total, bound };
     const body = JSON.stringify({ items, ...(args.pincode ? { pincode: args.pincode } : {}) });
@@ -256,6 +267,45 @@ export class ShopActions {
     const problem = quoteProblem(items, { lines, subtotal: Number(quote.subtotal), delivery_fee: Number(quote.delivery_fee), total: quote.total });
     if (problem) return { ok: false, reason: `Nothing was ordered. ${problem}` };
     return { ok: true, lines, subtotal: Number(quote.subtotal), delivery_fee: Number(quote.delivery_fee), total: quote.total, quote_id: typeof quote.quote_id === "string" ? quote.quote_id.slice(0, 64) : undefined, priced_by: "the shop's own quote", estimate: local.total, estimate_differs: local.total !== quote.total, bound };
+  }
+
+  /**
+   * Get an offer from the shop's own agent, and price the same basket from the shop's own list,
+   * which the offer is then held to. An offer is kept and used again while it holds, so the
+   * visitor approves the price they were shown.
+   */
+  static async askAgent(bound, items, catalog, pincode, signal) {
+    const { entry: { origin }, contract } = bound;
+    const no = (reason) => ({ ok: false, reason: `Nothing was ordered. ${reason}` });
+    const key = JSON.stringify([origin, items, pincode]);
+    const minutes = (until) => Math.max(1, Math.round((until - Date.now()) / 60000));
+    const kept = ShopActions.offers.get(key);
+    // Not in its last minute: the visitor still has to read it and type an address.
+    if (kept && kept.until - Date.now() > 60000) return { ...kept.priced, bound, agent_offer: { ...kept.priced.agent_offer, holds_minutes: minutes(kept.until) } };
+    const shelf = withoutLimits(catalog);
+    const listed = priceBasket(items, shelf, { ...contract.delivery, max_order: undefined }, pincode);
+    if (!listed.ok) return no(listed.reason);
+    emit(origin, "agent", "running", "Asking it for an offer. It is told only the items and the pincode");
+    let answer;
+    try {
+      answer = await askShopAgent(origin, contract.agent, items, pincode, { signal });
+    } catch (error) {
+      emit(origin, "agent", "skipped", "It did not answer");
+      throw error;
+    }
+    if (!answer.ok) {
+      emit(origin, "agent", "skipped", answer.reason);
+      return no(answer.reason);
+    }
+    const { offer_id, holds_ms, ...offer } = answer.offer;
+    const until = Date.now() + holds_ms;
+    // Names and units come from the catalogue this page already checked.
+    const lines = offer.lines.map((l) => { const { name, unit } = shelf.items.find((i) => i.id === l.id); return { ...l, name, unit }; });
+    const priced = { ok: true, ...offer, lines, quote_id: offer_id, priced_by: "an offer from the shop's own agent", estimate: listed.total, agent_offer: { below_price_list: Math.round((listed.total - offer.total) * 100) / 100, holds_minutes: minutes(until) } };
+    emit(origin, "agent", "done", `It offers ₹${offer.total}, and holds that for ${minutes(until)} minutes`);
+    for (const [k, old] of ShopActions.offers) if (old.until < Date.now()) ShopActions.offers.delete(k);
+    if (!overcharged(listed.total, offer.total)) ShopActions.offers.set(key, { priced, until });
+    return { ...priced, bound };
   }
 
   static orderAction() {
@@ -326,6 +376,8 @@ export class ShopActions {
     const overLimit = spendingLimit.problem(proposal.total);
     if (overLimit) return { ok: false, reason: `Nothing was sent. ${overLimit}` };
     const { bound, body } = proposal;
+    // Whatever happens next, a new order gets a new offer.
+    if (proposal.agent_offer) for (const [k, { priced }] of ShopActions.offers) if (priced.quote_id === proposal.quote_id) ShopActions.offers.delete(k);
     const missing = bound.contract.capabilities.order.input_schema.required.filter((f) => CONTACT_FIELDS.includes(f) && !body[f]);
     if (missing.length) return { ok: false, reason: `Nothing was sent: ${bound.entry.name} needs the visitor's ${missing.join(", ").replaceAll("_", " ")}.` };
     let answer;

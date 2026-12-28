@@ -1,6 +1,7 @@
 // A demo shop that follows the OpenSkill contract (docs/contract-v0.1.md, contract-v0.2.md). What it sells
 // and how it delivers are two data files, shop.json and catalog.json, so another shop can
-// run the same code (see ../harbour-fruits). It runs no AI. The same code runs on Google Cloud Run
+// run the same code (see ../harbour-fruits). It runs no AI. A shop with its own agent has a third
+// file, private.json, which only that agent reads. The same code runs on Google Cloud Run
 // (through server.mjs) and on this computer (serve-local.mjs).
 //
 // Settings, passed as env:
@@ -10,10 +11,12 @@
 //   onOrder  optional function(order, contact), called once per new order. Only the order
 //            desk on this computer uses it; without it the contact details are dropped.
 import { adviserReply } from "./adviser.js";
+import { agentReply, isOffer, offerFor, takeOffer } from "./agent.js";
 import catalog from "./catalog.json" with { type: "json" };
 import { priceItems } from "./pricing.js";
+import own from "./private.json" with { type: "json" };
 import shop from "./shop.json" with { type: "json" };
-import { CONTRACT_PATH, ITEM_LIST, ORDER_FIELDS, contract, openapi, poppy } from "./standards.js";
+import { AGENT_PATH, CARD_PATH, CONTRACT_PATH, ITEM_LIST, ORDER_FIELDS, agentCard, contract, openapi, poppy } from "./standards.js";
 import { storefront } from "./storefront.js";
 
 const QUOTE_MINUTES = 15;
@@ -47,6 +50,7 @@ function newOrderId(prefix) {
 
 const PUBLIC = { "Access-Control-Allow-Origin": "*" };
 const PUBLIC_PREFLIGHT = { ...PUBLIC, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "content-type, poppy-session, poppy-version, poppy-extensions", "Access-Control-Max-Age": "600" };
+const AGENT_PREFLIGHT = { ...PUBLIC, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type, a2a-version, a2a-extensions", "Access-Control-Max-Age": "600" };
 
 function reply(body, status = 200, headers = {}) {
   return new Response(status === 204 ? null : JSON.stringify(body), {
@@ -56,11 +60,12 @@ function reply(body, status = 200, headers = {}) {
 }
 const no = (code, reason, extra = {}) => ({ ok: false, code, reason, ...extra });
 
-async function readJson(request) {
+async function readText(request) {
   const text = await request.text();
   if (text.length > 20000) throw new Error("too large");
-  return JSON.parse(text || "{}");
+  return text;
 }
+const readJson = async (request) => JSON.parse(await readText(request) || "{}");
 
 /** Refuse any field the schema doesn't list, and wrong basic types. */
 function unexpected(input, properties) {
@@ -99,11 +104,14 @@ async function order(input, { shop, catalog, db, onOrder }) {
   if (bad) return no("invalid_input", bad);
   const earlier = await db.get(`request:${input.request_id}`);
   if (earlier) return repeated(earlier, db);
-  const priced = priceItems(input.items, catalog, shop.delivery, input.pincode);
+  // An offer from our own agent is the price, even above our usual limits. We are held to it.
+  const byAgent = Boolean(shop.agent) && isOffer(input.quote_id);
+  const priced = byAgent ? await offerFor(input, shop.delivery, db) : priceItems(input.items, catalog, shop.delivery, input.pincode);
   if (!priced.ok) return priced;
   if (priced.total !== input.expected_total) return no("price_changed", `The total is now ${priced.total}, not ${input.expected_total}. Nothing was ordered.`, { total: priced.total });
+  if (byAgent && !await takeOffer(input, db)) return no("offer_used", "That offer was already used for an order. Nothing was ordered.");
   const now = new Date().toISOString();
-  const saved = { ok: true, order_id: newOrderId(shop.order_prefix), request_id: input.request_id, status: "received", ...priced, currency: "INR", placed_at: now, updated_at: now };
+  const saved = { ok: true, order_id: newOrderId(shop.order_prefix), request_id: input.request_id, status: "received", ...priced, ...(byAgent ? { offer_id: input.quote_id } : {}), currency: "INR", placed_at: now, updated_at: now };
   delete saved.ok;
   if (!await db.create(`order:${saved.order_id}`, saved)) throw new Error("order number already used");
   // The request_id decides: if the same request won a moment earlier, its order is the only one.
@@ -118,10 +126,11 @@ async function order(input, { shop, catalog, db, onOrder }) {
 /**
  * A shop's web service.
  *
- * :param shop: shop.json: {name, description, order_prefix, delivery, page, adviser?}.
+ * :param shop: shop.json: {name, description, order_prefix, delivery, page, adviser?, agent?}.
  * :param catalog: catalog.json: {items}, as in contract §4.
+ * :param own: private.json: {items}, what the shop's agent decides with. Never sent to anyone.
  */
-export const makeShop = (shop, catalog) => ({
+export const makeShop = (shop, catalog, own = {}) => ({
   async fetch(request, env = {}) {
     const url = new URL(request.url);
     const callers = String(env.CALLERS || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -149,6 +158,18 @@ export const makeShop = (shop, catalog) => ({
           const priced = priceItems(input.items, catalog, shop.delivery, input.pincode);
           if (!priced.ok) return reply(priced, 200, PUBLIC);
           return reply({ ...priced, quote_id: `Q-${crypto.randomUUID()}`, valid_until: new Date(Date.now() + QUOTE_MINUTES * 60000).toISOString(), currency: "INR", unavailable: [] }, 200, PUBLIC);
+        }
+        case CARD_PATH:
+          if (!shop.agent) break;
+          if (method === "OPTIONS") return reply(null, 204, PUBLIC_PREFLIGHT);
+          if (method === "GET" || method === "HEAD") return reply(agentCard(shop, url.origin), 200, { ...PUBLIC, "Cache-Control": "public, max-age=300" });
+          break;
+        case AGENT_PATH: {
+          if (!shop.agent) break;
+          if (method === "OPTIONS") return reply(null, 204, AGENT_PREFLIGHT);
+          if (method !== "POST") break;
+          const version = request.headers.get("A2A-Version") || url.searchParams.get("A2A-Version");
+          return reply(await agentReply(await readText(request), version, { shop, catalog, limits: own.items, db }), 200, PUBLIC);
         }
         case "/order": {
           // Orders: only exact buyer origins, never "*" (§7).
@@ -188,4 +209,4 @@ export const makeShop = (shop, catalog) => ({
   },
 });
 
-export default makeShop(shop, catalog);
+export default makeShop(shop, catalog, own);

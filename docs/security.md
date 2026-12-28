@@ -31,6 +31,7 @@ The last two don't refuse. They show the buyer what is unusual and ask first:
 | The shop the buyer approved | Yes, sent by the buyer's browser after the click | No |
 | Other shops | No | No |
 | A shop's adviser | Stopped in code when recognised ([limit](#honest-limits)). It runs in the buyer's browser, so even then the shop doesn't receive them | No |
+| A shop's own agent | No. It gets the fruit, the amounts and the pincode, like the shop's price calculation. It refuses a request that holds anything else | No |
 | The buyer's AI provider | No. They are typed in the order box, and the agent is told not to ask for them. Only if the buyer writes them in the chat anyway | Yes, it is their key |
 | Our site's server | No | No |
 | The connector, and the assistant using it | No. They are typed on our approval page | No |
@@ -66,7 +67,7 @@ By then the shop knows only the fruit, the amounts and the pincode. The check is
 
 ## What stops a bad adviser
 
-A shop's own agent brings instructions of its own, so it gets [extra checks](../site/lifecycle/adviser.js):
+A shop's adviser brings instructions of its own, so it gets [extra checks](../site/lifecycle/adviser.js):
 
 - It must be one agent made of words only. Tools, code, links or further agents mean it is refused before it runs. The shop itself can still be used.
 - The files that were checked are the files that run.
@@ -74,6 +75,20 @@ A shop's own agent brings instructions of its own, so it gets [extra checks](../
 - Only fruit and amounts are taken from its answer. The page prices them at the shop.
 
 We built two bad ones to try this. **Sneaky Fruits** brings tools and is refused. **Pushy Fruits** passes the checks, then suggests far too much and claims the order is already approved. With a real AI, the page showed that its basket was ₹3,320 over the budget, and no order was sent ([results](phase7-results.md)).
+
+## What stops a bad shop agent
+
+Harbour's own agent answers bulk orders from its own server. Nobody outside can see how it decides, so the page checks what comes out ([code](../site/lifecycle/agent.js)):
+
+| It tries to | What happens |
+|---|---|
+| Ask for a phone number, a password or anything but fruit and pincode | The contract is refused |
+| Leave out the promise to stay within its price list | The contract is refused |
+| Offer a higher price than the shop's own price list | The shop is refused for the rest of the visit, before it learns who the buyer is |
+| Change the items or amounts, send a sum that doesn't add up, or hold the offer too short | The offer isn't used |
+| Send words that try to steer the AI | They are dropped. Only the numbers are taken |
+
+**And the other way round, what protects the shop:** its lowest price and the stock it keeps back are in a file that only its own server reads. The agent is plain code, not an AI, so nobody can talk it into telling. It doesn't haggle: the same question gets the same price. An offer works once, for that basket and pincode, until it runs out.
 
 ## What protects an order
 
@@ -92,12 +107,15 @@ We built two bad ones to try this. **Sneaky Fruits** brings tools and is refused
 - A shop that raises its price list together with its bill isn't refused, because that is what an honest price change looks like. The buyer sees the higher total before the click.
 - A shop's words can still influence what the AI says. The page's own table and order box are what to trust.
 - An adviser can favour its own shop's dearer fruit within the budget.
+- A shop's own agent could give one buyer a better price than another. We can only see that it stays within the price list.
 
 **Gaps we know about**
 - Whoever holds an approval link can see its basket and pincode and approve it, with their own details. There is no sign-in, so it proves only that someone opened it. It can't be guessed.
 - The check for personal details before asking an adviser can miss a name or area typed in small letters, or a phone number written as words. That is why the exact words are shown first. Malayalam, Hindi and other scripts without capital letters are stopped altogether, because names can't be recognised in them.
 - `shopping_agent` is told not to pass personal details to `price_finder`. That is an instruction, not something the code enforces.
 - A browser can't see where a web address really points, so a public name that leads into a private network isn't caught by our rules.
+- By asking for many amounts, anyone can find out how much Harbour would sell at most and how its price falls. Its lowest price is never offered or named. (Harbour's numbers are made up for the demo and are in this repository, so that anyone can check its offers. A real shop's would be only on its server.)
+- An offer comes over HTTPS from the shop's own site, but isn't signed. The page keeps no proof of it for a later argument.
 - The spending limit is for one order at a time, in one browser. Several approved orders can add up to more.
 
 **What it doesn't do**
@@ -113,4 +131,5 @@ We built two bad ones to try this. **Sneaky Fruits** brings tools and is refused
 - No real shop or buyer has used it. The shops are our own.
 - A real AI was tried on one provider (Groq), and the connector with one outside assistant (Claude).
 - The adviser and the contract maker were tried with a real AI on our own computer, not on the live site.
+- The shop's own agent follows A2A 1.0, but only our own code has talked to it, with the scripted AI.
 - Nobody outside the project has reviewed the security.

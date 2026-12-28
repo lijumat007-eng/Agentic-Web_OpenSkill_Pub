@@ -254,6 +254,7 @@ export class Shops {
     if (caps.order?.mode === "handoff") endpoints.order = "handoff";
     else if (caps.order) endpoints.order = gate.pageMayOrder && await canCall(origin, caps.order.url) ? "direct" : "unreachable";
     if (caps.order_status) endpoints.order_status = "direct";
+    if (contract.agent) emit(origin, "agent", "done", "It has one, asked only for more than its usual largest order");
     emit(origin, "probe", "done", Object.entries(endpoints).map(([k, v]) => `${k}: ${v}`).join(", "));
     if (gate.verdict === "REVIEW") {
       emit(origin, "gate", "running", `Needs your review: ${gate.review.join(" ")}`);

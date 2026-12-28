@@ -19,6 +19,8 @@ Your assistant ──MCP──► connector ──► shops' catalogues and quot
 | `prepare_order` | Makes a one-time approval link. Orders nothing |
 | `order_status` | Waiting, declined, expired, or the shop's own order number |
 
+For more than a shop's usual largest order, the price may be an [offer from the shop's own agent](contract-v0.2.md#the-shops-own-agent-agent). The answer then has `agent_offer`: how far it is below the price list, and for how many minutes it holds.
+
 `compare_prices` also returns `shopping_page`, a link to our [page without AI](buy-page.md) with the basket filled in. It is optional, for a buyer who would rather look and order alone.
 
 The thinking happens in the buyer's own assistant: the connector contains no AI. There is no tool, and no code in the connector, that places an order.

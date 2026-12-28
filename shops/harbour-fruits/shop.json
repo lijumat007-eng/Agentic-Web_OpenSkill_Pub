@@ -8,6 +8,10 @@
     "about": "Suggests a basket for an occasion, a number of guests and a budget.",
     "advice": "Plan about 200 g of fruit for each guest, with 3 to 5 kinds. A dozen bananas is about 1.5 kg and a pineapple about 1 kg."
   },
+  "agent": {
+    "about": "Makes offers for bulk orders, above our usual limits.",
+    "offer_minutes": 30
+  },
   "page": {
     "place": "Kochi",
     "tagline": "Market prices by the harbour",

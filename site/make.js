@@ -1,7 +1,7 @@
 // The page that makes a shop's contract. It only fills in the page: the files and the verdict come
 // from shop-files.js. It contacts nothing, and a shop's words are only ever shown as text.
 import { typedAddress } from "./added-shops.js";
-import { BREAKS, CONTRACT_PATH, FIXES, broken, difference, judge, noAddress, published, samplePrice, shopFiles } from "./shop-files.js";
+import { BREAKS, CARD_PATH, CONTRACT_PATH, FIXES, broken, difference, judge, noAddress, published, samplePrice, shopFiles } from "./shop-files.js";
 
 const $ = (id) => document.getElementById(id);
 const element = (tag, props = {}, ...children) => {
@@ -53,6 +53,7 @@ function addProduct({ name, unit, price, step, stock }) {
 
 function fill(values) {
   for (const id of FIELDS) $(id).value = values[id];
+  $("own-agent").checked = false;
   $("products").replaceChildren();
   values.products.forEach(addProduct);
   update();
@@ -60,7 +61,7 @@ function fill(values) {
 
 function typedForm() {
   const read = (n) => Object.fromEntries(["name", "unit", "price", "step", "stock"].map((key) => [key, $(`p${n}-${key}`).value]));
-  return { ...Object.fromEntries(FIELDS.map((id) => [id, $(id).value])), products: [...$("products").children].map((row) => read(row.dataset.row)) };
+  return { ...Object.fromEntries(FIELDS.map((id) => [id, $(id).value])), agent: $("own-agent").checked, products: [...$("products").children].map((row) => read(row.dataset.row)) };
 }
 
 const rupees = (n) => `₹${n}`;
@@ -85,6 +86,7 @@ function showSeen(files, result, price) {
     ...row("Who is it?", "poppy.json, the Poppy standard", `${files.poppy.organization.name}, at ${files.poppy.organization.domain}`),
     ...row("What can I do there?", "openapi.json, the OpenAPI standard", ...calls),
     ...row("Is it safe?", "openskill-shop.json, our contract", RESULT[result.verdict][1]),
+    ...(files.contract.agent ? row("Can I ask its agent?", "agent-card.json, the A2A standard", `Yes, for more than its usual largest order. It is told only the items and the pincode, and its offers hold for ${files.contract.agent.offer_minutes} minutes.`) : []),
     ...(price ? row("What would it cost?", "the agent's own sum", `${price.lines[0].quantity} ${price.lines[0].unit} ${price.lines[0].name}: ${rupees(price.subtotal)} + ${price.delivery_fee ? `${rupees(price.delivery_fee)} delivery` : "free delivery"} = ${rupees(price.total)}`) : []),
   ] : row("Nothing yet", "", "Your shop needs a web address first.")));
 }
@@ -102,6 +104,7 @@ function showFiles(files, clean) {
   $("files").replaceChildren(...(files ? [
     show(CONTRACT_PATH, files.contract, clean.contract), show("/.well-known/poppy.json", files.poppy, clean.poppy),
     show("/openapi.json", files.openapi, clean.openapi), show("/catalog.json", files.catalog, clean.catalog),
+    ...(files.card ? [show(CARD_PATH, files.card, clean.card)] : []),
   ] : []));
 }
 

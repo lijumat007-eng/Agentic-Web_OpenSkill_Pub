@@ -45,7 +45,11 @@ flowchart LR
 3. **Compare.** Each shop gives its own price. The page builds the table from those, not from the AI's words. A shop whose bill is higher than its own price list is refused too.
 4. **Approve.** The page shows the shop, the fruit, the total and the earliest delivery. The buyer types where it should go, so their own AI never sees it. Only their click sends the order, straight from the browser to the shop.
 
-**Agents:** `shopping_agent` talks to the buyer. `price_finder` compares shops and has no way to order. A bigger shop can add its own adviser: Harbour Fruits does, on its own website. It is checked first, runs in the buyer's browser, and can only suggest a basket.
+**Agents:** `shopping_agent` talks to the buyer. `price_finder` compares shops and has no way to order.
+
+**A shop can grow.** It starts with only a contract, and adds an agent when it needs one. Fresh Fruits has only the contract. Harbour Fruits has two more things:
+- An **adviser** that suggests a basket. It is checked first, runs in the buyer's browser, and can do nothing else.
+- Its **own agent** for bulk orders, on its own server. Ask for 30 kg of apples, and Fresh Fruits says its limit is 10. Harbour's agent offers ₹5,550, which is ₹450 below its price list, without telling anyone its lowest price. Its contract promises never to go above that price list. The buyer's side checks this, and refuses the shop if it does.
 
 More in [architecture](docs/architecture.md).
 
@@ -56,8 +60,9 @@ More in [architecture](docs/architecture.md).
 | `/.well-known/openskill-shop.json` | Is it safe to buy here, where does it deliver, what are the rules? ([our contract](docs/contract-v0.2.md)) |
 | `/.well-known/poppy.json` | Who is this shop, and where do I start? (open standard, Personal Agent Protocol) |
 | `/openapi.json` | What exactly can I call? (open standard, OpenAPI) |
+| `/.well-known/agent-card.json` | Only if the shop has its own agent: how do I ask it? (open standard, A2A) |
 
-All three are made from two short files the owner fills in, and the [contract maker](docs/contract-maker.md) writes those from a form. The shop also needs a small server that gives prices and takes orders. Ours is in `shops/fresh-fruits/`, with no AI in it.
+All of them are made from two short files the owner fills in, and the [contract maker](docs/contract-maker.md) writes those from a form. The shop also needs a small server that gives prices and takes orders. Ours is in `shops/fresh-fruits/`, with no AI in it.
 
 ## What we can and can't show
 
@@ -65,6 +70,7 @@ All three are made from two short files the owner fills in, and the [contract ma
 - Orders through our own agent with a real AI, on one provider (Groq).
 - Orders through the connector with one outside assistant (Claude).
 - Harbour's adviser and the contract maker with a real AI, on our own computer only.
+- Harbour's own agent for bulk orders with the scripted AI only, on our own computer.
 - A small test program that knows nothing about OpenSkill gets the right prices from the shops through the two open standards.
 
 **Not shown yet:**
@@ -99,7 +105,7 @@ Then open http://127.0.0.1:8084. Stop the first command before starting this one
 node --test tests/
 ```
 
-That runs 169 tests without a browser. Another 106 checks run in the browser. For the main 35, start the first command, open the page and run this in the browser's console:
+That runs 188 tests without a browser. Another 116 checks run in the browser. For the main 36, start the first command, open the page and run this in the browser's console:
 
 ```js
 (await import("/__dev/e2e.js")).runAll()

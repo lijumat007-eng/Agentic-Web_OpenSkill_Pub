@@ -44,6 +44,10 @@
           <h2>What you sell</h2>
           <div id="products"></div>
           <div class="buttons"><button type="button" class="second" id="add">Add a product</button></div>
+          <h2>Later: your own agent (optional)</h2>
+          <p>Start with the contract alone. Add an agent on your own server when you want to decide something yourself, such as a price for a very large order, without telling anyone your lowest price.</p>
+          <label class="switch"><input type="checkbox" id="own-agent" aria-describedby="agent-note">My shop has its own agent for bulk orders</label>
+          <p class="quiet note" id="agent-note">Ours is plain code, not an AI, and comes with the shop server. Your lowest prices go in one more file, private.json, which never leaves your server. Copy the one in shops/harbour-fruits. Without it, your agent offers larger amounts at your usual price.</p>
         </form>
         <div>
           <section aria-labelledby="break-title">

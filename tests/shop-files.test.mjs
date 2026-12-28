@@ -27,6 +27,22 @@ const make = (changes = {}) => shopFiles({ ...structuredClone(FORM), ...changes 
 const read = async (worker, path, init) => (await worker.fetch(new Request(SHOP + path, init), { CALLERS: PAGE })).json();
 const post = (body) => ({ method: "POST", headers: { Origin: PAGE, "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
+test("an agent added later adds its part to the contract, its card, and nothing else", async () => {
+  const [plain, own] = [make(), make({ agent: true })];
+  const shown = published(own, SHOP, [PAGE]);
+  const before = published(plain, SHOP, [PAGE]);
+  assert.ok(!before.card && !before.contract.agent);
+  const { agent, ...rest } = shown.contract;
+  assert.deepEqual(rest, before.contract);
+  assert.equal(judge(shown, SHOP, PAGE).verdict, "ALLOW");
+  // Started without a private file, the agent takes larger orders at the usual price.
+  const shop = makeShop(own.shop, own.catalog);
+  assert.deepEqual(await read(shop, agent.card_url), shown.card);
+  const ask = (quantity) => read(shop, agent.url, { method: "POST", headers: { "A2A-Version": "1.0" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "SendMessage", params: { message: { messageId: "m", role: "ROLE_USER", parts: [{ data: { items: [{ id: "shimla-apples", quantity }], pincode: "682001" } }] } } }) });
+  assert.equal((await ask(25)).result.message.parts[0].data.total, 4875);
+  assert.equal((await ask(5)).result.message.parts[0].data.code, "not_bulk");
+});
+
 /** What the real agent does with these files: {bound} or {reasons}. */
 async function agent(files) {
   const real = globalThis.fetch;

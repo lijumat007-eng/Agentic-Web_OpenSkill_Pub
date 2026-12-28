@@ -1,7 +1,7 @@
 // The shop's page for people. It is built from the same catalogue and delivery rules the
 // contract gives to agents, so the two can't disagree. It needs no script.
 import { art } from "./art.js";
-import { CONTRACT_PATH, contract } from "./standards.js";
+import { CARD_PATH, CONTRACT_PATH, contract } from "./standards.js";
 
 export const esc = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const rupees = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
@@ -82,7 +82,7 @@ const DETAILS = { items: "the fruit you want", customer_name: "your name", phone
 
 /** The contract in plain words, read from the contract itself, with the real file one click away. */
 function terms(shop, items) {
-  const { capabilities, adviser } = contract(shop, "", []);
+  const { capabilities, adviser, agent } = contract(shop, "", []);
   const needed = capabilities.order.data_received.map((field) => DETAILS[field] || field);
   const rows = [
     ["What we sell", `${items.filter((i) => i.available).length} kinds of fruit, with today’s price and stock for each.`],
@@ -90,12 +90,13 @@ function terms(shop, items) {
     ["What we need for an order", `${needed.slice(0, -1).join(", ")} and ${needed.at(-1)}. Nothing else: no PIN, password or card details.`.replace(/^./, (c) => c.toUpperCase())],
     ["The price you approve is the price", "If our total is any different, we refuse the order instead of charging more."],
     ...(adviser ? [["Our own adviser", `${adviser.about} It runs on your assistant’s AI, and gets no personal details.`]] : []),
+    ...(agent ? [["Our own agent, for bulk orders", `Want more than our usual largest amount? Your assistant can ask our agent. It runs on our server, asks only for the items and the pincode, and never goes above our price list. Its offer holds for ${agent.offer_minutes} minutes.`]] : []),
   ];
   return `<section id="contract" class="terms" aria-labelledby="contract-h"><h2 id="contract-h">Our shop contract</h2>
 <p>We don’t run an AI. We publish this contract, and your own assistant checks it before it buys from us.</p>
 <dl>${rows.map(([title, text]) => `<div><dt>${esc(title)}</dt><dd>${esc(text)}</dd></div>`).join("\n")}</dl>
 <p><a class="file" href="${CONTRACT_PATH}">See the contract file</a></p>
-<p>For other assistants, in open standards: <a href="/.well-known/poppy.json">who we are</a> (Poppy) and <a href="/openapi.json">what can be called</a> (OpenAPI).</p></section>`;
+<p>For other assistants, in open standards: <a href="/.well-known/poppy.json">who we are</a> (Poppy) and <a href="/openapi.json">what can be called</a> (OpenAPI)${agent ? `, and <a href="${CARD_PATH}">how to reach our agent</a> (A2A)` : ""}.</p></section>`;
 }
 
 /**

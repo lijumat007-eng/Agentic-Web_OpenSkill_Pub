@@ -1,0 +1,9 @@
+{
+  "note": "Made-up numbers for the demo. Only the shop's own server reads this file; no page, contract or answer holds what is in it. lowest: the lowest price per unit. keep: how much stays for the counter. give: how far towards the lowest price an offer may go.",
+  "items": {
+    "shimla-apples": { "lowest": 168, "keep": 10, "give": 0.8 },
+    "kinnaur-apples": { "lowest": 221, "keep": 4, "give": 0.7 },
+    "nendran": { "lowest": 61, "keep": 8, "give": 0.7 },
+    "nagpur-oranges": { "lowest": 87, "keep": 9, "give": 0.7 }
+  }
+}

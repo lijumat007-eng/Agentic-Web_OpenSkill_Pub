@@ -18,6 +18,8 @@
 
 4. **Shows what another agent sees:** who the shop is, what can be called, its rules, and the price of a small order.
 
+5. **Adds an agent, later** (since 2026-12-28, optional). One tick adds the shop's [own agent](contract-v0.2.md#the-shops-own-agent-agent) for bulk orders to the contract, and shows its A2A card. The agent comes with the shop server and is plain code. The shop's lowest prices go in a third file, `private.json`, which the page never asks for. Copy the one in `shops/harbour-fruits/`. Without it, the agent offers larger amounts at the usual price.
+
 A broken contract is only for looking at: the save buttons are off while a switch is on.
 
 ## Open a shop you made, on your computer
@@ -48,7 +50,7 @@ The scripted AI only answers its own test messages. To try it on the example sho
 Files alone can't take orders. The shop also needs the small server in `shops/fresh-fruits/` (no AI in it). Our three online shops run exactly this server, each with its own two files.
 
 1. Build with your shop's final address: `node scripts/build.mjs --shop https://YOUR-SHOP`
-2. In `dist/shop`, replace `shop.json` and `catalog.json` with yours.
+2. In `dist/shop`, replace `shop.json` and `catalog.json` with yours, and `private.json` if your shop has its own agent.
 3. Run that folder on any host that runs Node.js or a container. Settings: `PUBLIC_ORIGIN` (your address), `CALLERS` (agent sites that may order) and `FIRESTORE_PROJECT` (where orders are kept). The Google Cloud steps are in [deploy.md](deploy.md).
 
 This is a demo server: the contract says "demo", and it takes no payments.
@@ -56,7 +58,8 @@ This is a demo server: the contract says "demo", and it takes no payments.
 ## Tests
 
 - `tests/shop-files.test.mjs`: the page's files equal what a running shop serves; each switch gets the same answer from the page and from the real agent; 13 kinds of mistakes are refused; 3,000 random forms never break it, and every accepted shop charges the price shown.
-- `scripts/e2e-make.js`: 14 steps in a browser, as a person would do them.
+- `scripts/e2e-make.js`: 15 steps in a browser, as a person would do them.
+- 2026-12-28: a shop made here with its own agent was started and ordered from, with the scripted AI.
 - Tried from start to end on 2026-12-24 with the scripted AI: the page's two files, a shop started from them, added to the assistant, found cheapest (₹488), and one approved order that reached the shop's order desk.
 
 **With a real AI (Groq, 2026-12-24, on this computer):** the same shop, added next to five others. Asked to compare 2 kg Shimla apples and 1 dozen Nendran bananas, the assistant named Periyar Fruits cheapest at ₹488. Asked to order, it filled in the approval correctly, and order PFX-828EA4TC reached the shop's desk. What it showed:

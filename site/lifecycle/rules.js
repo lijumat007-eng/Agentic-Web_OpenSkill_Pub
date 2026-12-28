@@ -76,10 +76,12 @@ export const overcharged = (listed, billed) => billed - listed > 0.011;
  * :param catalog: From cleanCatalog().
  * :param delivery: The contract's delivery rules.
  * :param pincode: Optional; checked against delivery.areas.
- * :return: {ok: true, lines, subtotal, delivery_fee, total} or {ok: false, reason}.
+ * :return: {ok: true, lines, subtotal, delivery_fee, total} or {ok: false, reason}, with
+ *   above_limit: true when it is only more than the shop sells in one usual order.
  */
 export function priceBasket(items, catalog, delivery = {}, pincode) {
   const no = (reason) => ({ ok: false, reason });
+  const above = (reason) => ({ ...no(reason), above_limit: true });
   if (pincode && Array.isArray(delivery.areas) && !delivery.areas.some((a) => pincode.startsWith(a.pincode_prefix))) return no(`The shop does not deliver to pincode ${pincode}.`);
   const seen = new Set();
   const lines = [];
@@ -95,7 +97,7 @@ export function priceBasket(items, catalog, delivery = {}, pincode) {
       return no(`${item.name}: can't be ordered now${item.unavailable_reason ? ` (${item.unavailable_reason})` : ""}.${subs.length ? ` The shop suggests ${subs.join(" or ")}; ask the visitor before swapping.` : ""}`);
     }
     if (quantity < (item.min ?? item.step)) return no(`The smallest amount of ${item.name} is ${item.min ?? item.step} ${item.unit}.`);
-    if (item.max !== undefined && quantity > item.max) return no(`The shop sells at most ${item.max} ${item.unit} of ${item.name} per order.`);
+    if (item.max !== undefined && quantity > item.max) return above(`The shop sells at most ${item.max} ${item.unit} of ${item.name} per order.`);
     if (item.stock !== undefined && quantity > item.stock) return no(`The shop has only ${item.stock} ${item.unit} of ${item.name}.`);
     const tier = (item.tiers || []).filter((t) => quantity >= t.min_quantity).sort((a, b) => b.min_quantity - a.min_quantity)[0];
     const unit_price = tier ? tier.price : item.price;
@@ -103,7 +105,7 @@ export function priceBasket(items, catalog, delivery = {}, pincode) {
   }
   const subtotal = round(lines.reduce((sum, l) => sum + l.line_total, 0));
   if (subtotal < (delivery.min_order ?? 0)) return no(`The shop's smallest order is ₹${delivery.min_order} of items; this basket is ₹${subtotal}.`);
-  if (delivery.max_order !== undefined && subtotal > delivery.max_order) return no(`The shop's largest order is ₹${delivery.max_order} of items; this basket is ₹${subtotal}.`);
+  if (delivery.max_order !== undefined && subtotal > delivery.max_order) return above(`The shop's largest order is ₹${delivery.max_order} of items; this basket is ₹${subtotal}.`);
   const delivery_fee = subtotal >= (delivery.free_over ?? Infinity) ? 0 : delivery.fee ?? 0;
   return { ok: true, lines, subtotal, delivery_fee, total: round(subtotal + delivery_fee) };
 }
@@ -174,7 +176,8 @@ const SIZES = { kg: ["weight", 1000], g: ["weight", 1], litre: ["volume", 1000],
  *
  * :param basket: [{id, quantity, unit}], where id is an item's id or its name in words.
  * :param catalog: From cleanCatalog().
- * :return: {ok: true, items: [{id, quantity}]} in the shop's units, or {ok: false, reason}.
+ * :return: {ok: true, items: [{id, quantity}]} in the shop's units, or {ok: false, reason,
+ *   above_limit?}, as from priceBasket().
  */
 export function pickItems(basket, catalog) {
   const items = [];
@@ -189,7 +192,7 @@ export function pickItems(basket, catalog) {
       return { item, priced: priceBasket([item], catalog) };
     });
     const best = tried.filter((t) => t.priced.ok).sort((a, b) => a.priced.total - b.priced.total)[0];
-    if (!best) return { ok: false, reason: tried[0].priced.reason };
+    if (!best) return tried.find((t) => t.priced.above_limit)?.priced || { ok: false, reason: tried[0].priced.reason };
     items.push(best.item);
   }
   return { ok: true, items };

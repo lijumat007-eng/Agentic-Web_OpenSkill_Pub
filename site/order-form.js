@@ -1,6 +1,6 @@
 // The order as the buyer sees it before deciding, and the form for their details. The approval
 // page, the page without AI and the agent's order box share it, so all three ask the same.
-import { forPeople } from "./basket.js";
+import { forPeople, offerText } from "./basket.js";
 import { soonest } from "./lifecycle/rules.js";
 // The title is what the browser says when the pattern doesn't fit.
 const FIELDS = {
@@ -57,13 +57,15 @@ export const comes = (bound) => (soonest(bound.contract.delivery) ? `${soonest(b
 /**
  * Fill in the shop, the lines, the total and the empty form.
  *
+ * :param priced: {lines, delivery_fee, total, agent_offer?}.
  * :param notTo: Who else might be thought to get the details, such as "your assistant".
  */
-export function showOrder(bound, { lines, delivery_fee, total }, pincode, notTo) {
+export function showOrder(bound, priced, pincode, notTo) {
+  const { lines, delivery_fee, total } = priced;
   $("shop").textContent = bound.entry.name;
   $("origin").textContent = bound.entry.origin;
   $("lines").replaceChildren(...lines.map((l) => row(l.name, `₹${l.line_total}`, `${l.quantity} ${l.unit}${l.unit === "dozen" ? ` (${l.quantity * 12} pieces)` : ""} × ₹${l.unit_price}`)));
-  $("sums").replaceChildren(row("Delivery", delivery_fee ? `₹${delivery_fee}` : "Free", comes(bound)), row("Total", `₹${total}`));
+  $("sums").replaceChildren(row("Delivery", delivery_fee ? `₹${delivery_fee}` : "Free", comes(bound)), row("Total", `₹${total}`, offerText(priced)));
   $("privacy").textContent = privacy(bound, notTo);
   $("fields").replaceChildren(...detailFields(bound, pincode));
   $("approve").textContent = `Place the order for ₹${total}`;
