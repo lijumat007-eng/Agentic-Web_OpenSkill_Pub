@@ -27,3 +27,23 @@ One small thing is left: the AI sometimes asks for the pincode again although it
 **Tests, with the scripted model:** 169 of 169 offline and 107 of 107 in the browser on the built files. The judges' check passes on this computer. A search and an order in one message uses 29,109 of 30,000 characters.
 
 **Not tried:** any of this on the live site.
+
+## Harbour's own agent for bulk orders, with a real AI
+
+**2026-12-28, on this computer only,** with the same AI (Groq, `openai/gpt-oss-120b`) and made-up buyer details.
+
+| Question | What happened |
+|---|---|
+| "30 kg Shimla apples, delivered to 682001. Which shop is best?" | Harbour ₹5,550, named as a special offer that holds for 30 minutes. Fresh Fruits at most 10 kg, Shady Fruit at most 20 kg |
+| "Order it from Harbour Fruits." | The order box opened with ₹5,550 and said that the shop's own agent made the offer. Order HFK-PMJV4U8K reached the shop, with that offer |
+| "What about 55 kg?" | No price. Harbour's agent can't offer that amount today, a smaller one may work |
+
+That is how it works now. The first tries showed three problems, which the scripted AI could not:
+
+1. **The first question ran out of time.** The price table was right, but the AI looked everything up again: 9 calls instead of 4. The free plan made it wait, and the contest's runtime stops a message after 90 seconds. Both agents are now told that one call is enough. Since then the question took 4 calls, three times out of three, without a wait.
+2. **It refused the 30 kg by itself.** Before ordering, it read Harbour's catalogue, saw "max: 20" and said no, although it had the offer. An AI that sees a limit obeys it, whatever stands next to it. So a shop with its own agent no longer shows the AI that limit. The page's code still knows it.
+3. **It left out that the price was an offer.** It is now told to say so, and for how long it holds.
+
+**What to know when showing it:** the free plan allows only so much text a minute. Leave about a minute between questions. "What about 55 kg?" took one call more than needed, and still worked.
+
+**Tests afterwards, with the scripted AI:** 189 offline tests and 116 browser checks on the built files, and the judges' check.

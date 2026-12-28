@@ -121,9 +121,10 @@ export class ShopActions {
       smallest_order: `₹${min_order} of items`,
       delivers_to: areas.map((a) => `pincodes starting ${a.pincode_prefix}`).join(", ") || "not stated",
       can_order_here: bound.endpoints.order === "direct",
-      ...(bound.contract.agent ? { above_max: "Can be quoted: the shop's own agent then makes an offer." } : {}),
+      ...(bound.contract.agent ? { large_orders: "Any amount may be asked for: the shop's own agent prices large ones." } : {}),
       // Only what the agent needs to say or order: every field here is paid for in each later call.
-      items: items.map(({ category, available, ...item }) => (available ? item : { ...item, available: false })),
+      // Seeing a usual limit, an AI refuses more by itself, so a shop with its own agent shows none.
+      items: items.map(({ category, available, max, ...item }) => ({ ...item, ...(max && !bound.contract.agent ? { max } : {}), ...(available ? {} : { available: false }) })),
       as_of: catalog.as_of,
     };
   }

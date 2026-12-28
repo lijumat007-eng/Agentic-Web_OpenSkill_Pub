@@ -188,8 +188,20 @@ test("a usual order never reaches the agent", async () => {
   const { offers } = await ShopActions.compare(WORDS(20));
   assert.deepEqual(offers.map((o) => [o.shop, o.total, o.agent_offer]), [["Harbour Fruits Kochi", 4000, undefined]]);
   assert.equal(asked().length, 0);
-  assert.match((await ShopActions.search({ shop: HARBOUR })).above_max, /own agent/);
-  assert.equal((await ShopActions.search({ shop: FRESH })).above_max, undefined);
+});
+
+test("the AI sees no limit at a shop whose agent can go above it, or it refuses by itself", async () => {
+  // A real AI did, on 2026-12-28: it read "max: 20" and never asked for the 30 kg it had an offer for.
+  const [harbour, fresh] = [await ShopActions.search({ shop: HARBOUR }), await ShopActions.search({ shop: FRESH })];
+  assert.match(harbour.large_orders, /own agent/);
+  assert.ok(harbour.items.length && !harbour.items.some((i) => "max" in i));
+  assert.equal(fresh.large_orders, undefined);
+  assert.equal(fresh.items.find((i) => i.id === "apple-shimla").max, 10);
+  const { shops } = await ShopActions.search({ query: "shimla" });
+  assert.deepEqual(shops.map((s) => s.items[0].max), [10, undefined]);
+  // The page still knows it.
+  assert.equal(Shops.bound.size, 2);
+  assert.equal((await ShopActions.ask(APPLES(30))).priced_by, "an offer from the shop's own agent");
 });
 
 test("the price that was shown is the price that is ordered, with the same offer", async () => {

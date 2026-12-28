@@ -125,4 +125,4 @@ Six small services on Google Cloud Run: the site, four shops and the connector, 
 
 ## The limit that shaped the design
 
-Free AI plans allow only so much text a minute. A search and an order in one message has to stay under 30,000 characters over all its AI calls. It uses about 29,100 with the live web addresses, and a test fails if it goes over. Going over breaks nothing: a free plan makes the buyer wait, and the page counts down. That is why the instructions are short, why the page does the comparing, and why the adviser gets one short request.
+Free AI plans allow only so much text a minute. A search and an order in one message has to stay under 30,000 characters over all its AI calls. It uses about 29,400 with the live web addresses, and a test fails if it goes over. Going over breaks nothing: a free plan makes the buyer wait, and the page counts down. That is why the instructions are short, why the page does the comparing, and why the adviser gets one short request.

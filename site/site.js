@@ -513,7 +513,9 @@ export class AssistantMount {
     document.querySelector("#compare").hidden = false;
     AssistantMount.pointToPrices("See the shops' own prices ↓");
     document.querySelector("#compare-heading").textContent = advice ? "Suggested basket" : "Price comparison";
-    document.querySelector("#compare-for").textContent = advice ? `Fruit and amounts from ${offers[0].shop}'s own adviser. Prices from the shop's quote.` : `${asked.map((i) => `${i.quantity} ${i.unit} ${i.id}`).join(", ")}${pincode ? `, delivered to ${pincode}` : ""}`;
+    // The assistant may ask with one shop's item code, such as apple-shimla. People read a name.
+    const named = ({ id }, k) => (id.includes("-") && offers[0]?.lines.length === asked.length && offers[0].lines[k].name) || id;
+    document.querySelector("#compare-for").textContent = advice ? `Fruit and amounts from ${offers[0].shop}'s own adviser. Prices from the shop's quote.` : `${asked.map((i, k) => `${i.quantity} ${i.unit} ${named(i, k)}`).join(", ")}${pincode ? `, delivered to ${pincode}` : ""}`;
     const body = document.querySelector("#compare-offers");
     body.replaceChildren();
     for (const offer of offers) {

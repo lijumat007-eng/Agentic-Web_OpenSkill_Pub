@@ -69,8 +69,7 @@ All of them are made from two short files the owner fills in, and the [contract 
 **Tried:**
 - Orders through our own agent with a real AI, on one provider (Groq).
 - Orders through the connector with one outside assistant (Claude).
-- Harbour's adviser and the contract maker with a real AI, on our own computer only.
-- Harbour's own agent for bulk orders with the scripted AI only, on our own computer.
+- Harbour's adviser, its own agent for bulk orders and the contract maker with a real AI, on our own computer only.
 - A small test program that knows nothing about OpenSkill gets the right prices from the shops through the two open standards.
 
 **Not shown yet:**
@@ -105,7 +104,7 @@ Then open http://127.0.0.1:8084. Stop the first command before starting this one
 node --test tests/
 ```
 
-That runs 188 tests without a browser. Another 116 checks run in the browser. For the main 36, start the first command, open the page and run this in the browser's console:
+That runs 189 tests without a browser. Another 116 checks run in the browser. For the main 36, start the first command, open the page and run this in the browser's console:
 
 ```js
 (await import("/__dev/e2e.js")).runAll()
