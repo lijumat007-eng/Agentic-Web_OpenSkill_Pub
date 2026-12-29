@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Recording helper</title>
+<!-- For the narrator, on a second screen. Works from the disk and contacts nothing. tests/video.test.mjs keeps its words the same as narration.json. -->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 18px/1.45 "Segoe UI", system-ui, sans-serif; background: #f7f7f4; color: #1b1f1d; max-width: 900px; margin: auto; padding: 16px 20px 60px; }
+  h1 { font-size: 26px; } h2 { font-size: 17px; margin: 22px 0 8px; color: #535a55; }
+  nav, .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; align-items: center; }
+  button { font: inherit; padding: 8px 14px; border: 1px solid #1b1f1d; background: #fff; color: #1b1f1d; border-radius: 4px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #2e7d32; outline-offset: 2px; }
+  button[aria-current], .main { background: #1b1f1d; color: #fff; }
+  .say p { font-size: 29px; line-height: 1.4; border-left: 5px solid #1b1f1d; padding: 4px 0 4px 18px; margin: 0 0 16px; background: #fff; }
+  .say small { display: block; font-size: 16px; color: #535a55; }
+  li { margin: 6px 0; } ol, ul { padding-left: 24px; }
+  .late { color: #b22222; } #clock { font: 700 26px Consolas, monospace; min-width: 5.5em; }
+  .note { border-left: 5px solid #b22222; background: #fff; padding: 8px 14px; margin: 14px 0; }
+  label { display: block; margin: 6px 0; } .copy { margin: 8px 0; display: flex; gap: 10px; align-items: center; } .copy code { background: #eceee9; padding: 6px 10px; flex: 1; }
+</style></head><body>
+<h1>Recording helper</h1>
+<p>Keep this page out of the picture. ← and → change the clip, the space bar starts and stops the clock.</p>
+<nav id="tabs"></nav><main id="clip"></main>
+<script>
+const SITE = "https://openskill-agent-199289338663.asia-south1.run.app";
+// say: [what is on screen, the words].  copy: [button, text].
+const CLIPS = [
+  { name: "Before", todo: ["Do not disturb is on", "A new guest window is open: the slides in one tab, the live site in another", "All shop pages and the contract maker were opened once, so that they answer quickly", "The AI key is saved, and the settings are closed again", "Both tabs are in full screen (F11). Ctrl + Tab changes tabs", "One test sentence was recorded, and I can hear it well"], copy: [["Site address", SITE]] },
+  { name: "1. Idea", seconds: 42, does: ["Slides tab. Press 1 for the first slide.", "Press the space bar as you name each thing. It also goes on to the next slide.", "Stop after the JSON slide."], say: [
+    ["Slide 1", "AI assistants are starting to shop for us. But your local fruit shop has no AI. With OpenSkill, it needs only a contract."],
+    ["Slide 2", "Each shop is its own website, and publishes a contract. The shop needs no agent. Two agents run in my browser. One talks to me. The other compares prices, and can't order. Plain code checks every shop, and nothing is bought without my click. Or I connect my own assistant to the same shops."],
+    ["Slide 3", "This is a real contract, in JSON. Search and prices are marked read. An order is marked irreversible, so the agent must ask me first."]] },
+  { name: "2. The cheat", seconds: 24, does: ["Live site. Paste the question and send it.", "Click Allow.", "Wait in silence, up to a minute. It is cut out later.", "Point at the red box with ₹350 and ₹610.", "Open “What your agent checked” and scroll to Shady Fruit's last line."], copy: [["Question 1", "Compare the price of 2 kg Shimla apples and 1 dozen Nendran bananas, delivered to pincode 682001."]], check: "You should see ₹550, ₹565, and Shady Fruit refused with ₹350 and ₹610.", say: [
+    ["You send the question", "Now the live site, with a real AI. I ask for the cheapest apples and bananas."],
+    ["The white card, and Allow", "Before it contacts any shop, it asks me."],
+    ["The red box", "Shady Fruit's price list comes to ₹350. But its bill says ₹610. Refused, before it gets my address."],
+    ["What your agent checked", "It had passed all eight rules. The bill gave it away."]] },
+  { name: "3. The order", seconds: 14, does: ["Same chat. Paste question 2 and send it.", "Fill in the order box with the made-up details.", "Click Send the order.", "Show the order number under “Your orders”."], copy: [["Question 2", "Order it from Fresh Fruits."], ["Name", "Sam"], ["Phone", "9000000000"], ["Address", "12 Demo Lane, Kochi"]], check: "The total should be ₹550. This places one demo order.", say: [
+    ["You send the question", "So I choose Fresh Fruits."],
+    ["The order box", "My address goes only to the shop, never to the AI. And only I can send it."],
+    ["Your orders", "One click, and here is the shop's receipt."]] },
+  { name: "4. 30 kilos", seconds: 11, wait: true, does: ["Wait one minute first.", "Click New chat, paste question 3 and send it.", "Point at the price table: “its own agent made an offer: ₹450 below its price list”.", "Don't order it."], copy: [["Question 3", "30 kg Shimla apples, delivered to 682001. Which shop is best?"]], check: "Harbour should show ₹5,550.", say: [
+    ["The question, then the price table", "When a shop grows, it can add its own agent. Ask for 30 kilos, and Harbour's agent makes an offer below its own price list."]] },
+  { name: "5. New shop", seconds: 19, does: ["Click “Make your shop's contract”. This clip needs no AI.", "Type a shop name, and show the green Accepted.", "Switch on “Ask buyers for their UPI PIN”, and show the red Refused.", "Slides tab: press 4. Stay there for three seconds."], copy: [["Shop name", "Sam's Fruits"]], say: [
+    ["The form, green", "A new shop fills in one form, and gets its contract. No AI needed."],
+    ["The PIN switch, red", "If it asks for a UPI PIN, it's refused."],
+    ["Slide 4. Slowly", "OpenSkill. A local shop doesn't need an AI agent. It needs a contract."]] },
+  { name: "Optional: adviser", seconds: 7, wait: true, does: ["Only if the video is under 1:50 without it. It goes between clips 4 and 5.", "Wait one minute first.", "Click New chat, paste question 4 and send it. Click Allow.", "Show “Suggested basket”. The basket can differ each time."], copy: [["Question 4", "I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruits for advice."]], say: [
+    ["The question, and Allow", "Harbour's adviser suggests a basket for twelve guests."],
+    ["Suggested basket", "It can't set a price or place an order."]] },
+  { name: "After", todo: ["Under 2:00 in all", "My own voice, explaining the project", "No company name or logo: browser, AI provider, phone, desktop icons", "Only made-up details: Sam, 12 Demo Lane", "No AI key on screen, not even for a moment", "The prices in the picture match the words", "₹350 and ₹610 can be read on a phone", "The web address on the last slide opens in a private window", "The video is Public, not Unlisted"] },
+];
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let now = 0, started = 0, timer = 0, waitTimer = 0;
+const clock = () => document.querySelector("#clock");
+const draw = () => { const s = (Date.now() - started) / 1000, goal = CLIPS[now].seconds; clock().textContent = `${s.toFixed(0)} / ${goal} s`; clock().classList.toggle("late", s > goal + 3); };
+const toggle = () => { if (!clock()) return; const b = document.querySelector("#go"); if (timer) { clearInterval(timer); timer = 0; b.textContent = "Start the clock"; } else { started = Date.now(); timer = setInterval(draw, 200); b.textContent = "Stop"; draw(); } };
+async function copy(button, text) {
+  try { await navigator.clipboard.writeText(text); } catch { const t = el("textarea", { value: text }); document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+  const was = button.dataset.name; button.textContent = "Copied"; setTimeout(() => { button.textContent = was; }, 1200);
+}
+function show(i) {
+  if (!CLIPS[i]) return;
+  now = i; clearInterval(timer); timer = 0; clearInterval(waitTimer);
+  const c = CLIPS[i], main = document.querySelector("#clip"); main.replaceChildren();
+  document.querySelectorAll("#tabs button").forEach((b, n) => (n === i ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+  if (c.todo) main.append(el("h2", { textContent: "Tick each one" }), ...c.todo.map((t) => el("label", {}, el("input", { type: "checkbox" }), ` ${t}`)));
+  if (c.seconds) main.append(el("div", { className: "bar" }, el("button", { id: "go", className: "main", textContent: "Start the clock", onclick: toggle }), el("span", { id: "clock", textContent: `0 / ${c.seconds} s` }), "for the words, without the waiting"));
+  if (c.wait) {
+    const b = el("button", { textContent: "Start the one-minute wait" });
+    b.onclick = () => { clearInterval(waitTimer); const end = Date.now() + 60000; const t = () => { const s = Math.ceil((end - Date.now()) / 1000); b.textContent = s > 0 ? `Wait ${s} s` : "Ready. Send the question"; if (s <= 0) clearInterval(waitTimer); }; t(); waitTimer = setInterval(t, 250); };
+    main.append(b);
+  }
+  if (c.does) main.append(el("h2", { textContent: "What you do" }), el("ol", {}, ...c.does.map((t) => el("li", { textContent: t }))));
+  if (c.copy) main.append(...c.copy.map(([name, text]) => { const b = el("button", { textContent: `Copy: ${name}` }); b.dataset.name = b.textContent; b.onclick = () => copy(b, text); return el("div", { className: "copy" }, b, el("code", { textContent: text })); }));
+  if (c.check) main.append(el("p", { className: "note", textContent: `${c.check} Another amount? Stop, because the words must match the picture.` }));
+  if (c.say) main.append(el("h2", { textContent: "What you say" }), el("div", { className: "say" }, ...c.say.map(([on, words]) => el("p", {}, el("small", { textContent: on }), words))));
+}
+CLIPS.forEach((c, i) => document.querySelector("#tabs").append(el("button", { textContent: c.name, onclick: () => show(i) })));
+addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") show(now + 1); else if (e.key === "ArrowLeft") show(now - 1);
+  else if (e.key === " " && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) { e.preventDefault(); toggle(); }
+});
+// A clicked button must not keep the space bar for itself.
+addEventListener("click", (e) => { if (e.target.tagName === "BUTTON") e.target.blur(); });
+show(0);
+</script></body></html>
