@@ -1,6 +1,6 @@
 # Video screenplay and study notes
 
-For the narrator, who records the demo by hand (owner's decision, 2026-12-25). Aim for **1:40 to 1:55**. The [contest's rules](https://cognizant-agenticweb.devpost.com/rules) ask for less than 2 minutes, the project running in a web browser, **the entrant explaining the project**, public on YouTube, and no other company's trademarks.
+For the narrator, who records the demo by hand (owner's decision, 2026-12-25). Aim for **1:45 to 1:55**. The [contest's rules](https://cognizant-agenticweb.devpost.com/rules) ask for less than 2 minutes, the project running in a web browser, **the entrant explaining the project**, public on YouTube, and no other company's trademarks.
 
 How to use it: read Part 1 aloud today. Learn Part 2 over the next days. Use Part 3 only when you record.
 
@@ -52,17 +52,18 @@ The owner's wishes (2026-12-25): first what it is and how it works, with real JS
 
 **Feeling:** steady.
 
-### Part 5. A shop that grows, and a new shop (1:16 to 1:44)
+### Part 5. A shop that grows, and a new shop (1:16 to 1:50)
 
 | On screen | You say |
 |---|---|
-| The lunch for 12 guests, and the click on **Allow** | A bigger shop can add its own agent. Harbour's adviser suggests a basket for twelve guests. |
+| "30 kg Shimla apples" is asked. Then the price table: two shops can't, and Harbour's agent offers ₹5,550, ₹450 below its price list | When a shop grows, it can add its own agent. Ask for 30 kilos, and Harbour's agent makes an offer below its own price list. |
+| The lunch for 12 guests, and the click on **Allow** | Harbour's adviser suggests a basket for twelve guests. |
 | The **Suggested basket** table | It can't set a price or place an order. |
 | "Make your shop's contract": a name is typed, "Accepted" is green | A new shop fills in one form, and gets its contract. No AI needed. |
 | **Ask buyers for their UPI PIN** is switched on, "Refused" is red | If it asks for a UPI PIN, it's refused. |
 | End card: the name, the sentence, the web address | OpenSkill. A local shop doesn't need an AI agent. It needs a contract. |
 
-**Feeling:** end slowly, and stop. No "thank you for watching".
+**Feeling:** lift your voice a little at "below its own price list". End slowly, and stop. No "thank you for watching".
 
 **End card text:** OpenSkill: shop contracts for personal agents. Then the site's address, and in small letters: *Demo shops. Nothing is paid or delivered. Waiting time is cut.*
 
@@ -88,7 +89,8 @@ You don't say these in the video. Knowing them makes you sound sure of yourself,
 | Contract | Small files on the shop's site: what it sells, where it delivers, its rules, how to order |
 | Eight rules | The checks before a shop is used (next table) |
 | Approval | The order box. The buyer types where it should go. Nothing is ordered until they click |
-| Adviser | Harbour Fruits' own agent. It only gives ideas |
+| Adviser | One of Harbour Fruits' two agents. It runs in the buyer's browser, with the buyer's AI, and only gives ideas |
+| Bulk-order agent | Harbour's other agent. It runs on the shop's own server and makes offers above the usual limits. It is plain code, not an AI |
 | Connector | Lets an assistant you already use shop at these shops |
 | Open standards | Poppy says who the shop is. OpenAPI says what can be called. Our contract adds whether it is safe |
 
@@ -115,7 +117,9 @@ To remember them: **who** is the shop (1, 2), **where** does my data go (3, 4), 
 | ₹550 and ₹565 | Fresh Fruits and Harbour, for 2 kg Shimla apples and 1 dozen Nendran bananas, delivered |
 | 24 and 12 hours | The earliest delivery: Fresh Fruits is cheaper, Harbour is sooner. The table shows both, and the buyer chooses |
 | 8 | Rules every shop must pass |
-| 2 + 1 | Two agents of ours (`shopping_agent`, `price_finder`), and Harbour's adviser on another site |
+| 10, 20 and 30 kg | The most Shimla apples Fresh Fruits and Shady Fruit sell in one order, and what I ask for |
+| ₹5,550 and ₹450 | Harbour's offer for 30 kg, and how far that is below its own price list. It holds for 30 minutes |
+| 2 + 2 | Two agents of ours (`shopping_agent`, `price_finder`), and two of Harbour's (its adviser, and the one for bulk orders) |
 | 3 | Shops my agent knows: Fresh Fruits, Shady Fruit and Harbour Fruits. All are our own demos |
 | 0 | AI that a small shop has to run |
 
@@ -166,6 +170,12 @@ It is checked before it runs, it runs in the buyer's browser, it sees only the r
 **Will shops need their own agents in future?**
 Some will. A contract is enough to start. An agent helps when the shop decides with something it tells nobody, such as its lowest price. Ask for 30 kg of apples: Fresh Fruits, with only a contract, says its limit is 10. Harbour's agent offers ₹5,550. My agent checks that this isn't above Harbour's own price list.
 
+**Is Harbour's bulk-order agent an AI?**
+No, and say so if somebody asks. It is plain code on the shop's server, which answers other agents through an open standard (A2A). It knows Harbour's lowest price, and tells nobody. A shop could put an AI there, and my agent's checks would stay the same.
+
+**Does it bargain?**
+No. It makes one offer and holds it for 30 minutes. For 55 kg it says it can't offer that today.
+
 ## Say this, not that
 
 | Don't say | Say |
@@ -178,7 +188,7 @@ Some will. A contract is enough to start. An agent helps when the shop decides w
 
 ## A ten-minute practice, each day
 
-1. Read Part 1 aloud twice, with a timer. Aim for 1:45 to 1:50. If it takes longer, tell me and we cut words. Don't speak faster.
+1. Read Part 1 aloud twice, with a timer. Aim for 1:50 to 1:55. If it takes longer, tell me and we cut words. Don't speak faster.
 2. Cover the "You say" column, look only at "On screen", and say it in your own words.
 3. Answer three of the questions above aloud, one or two sentences each.
 4. Record one scene on your phone and listen once. Fix one thing only.
@@ -195,7 +205,7 @@ Some will. A contract is enough to start. An agent helps when the shop decides w
 
 # Part 3. Recording it yourself
 
-Your own voice also meets the rule that the video should include the entrant explaining the project. To practise, use the two videos in `video/out/`: `practice-with-voice.mp4` with a computer voice, and `practice-no-voice.mp4`. They are for you only and stay on this computer.
+Your own voice also meets the rule that the video should include the entrant explaining the project. To practise, use the two videos in `video/out/`: `practice-with-voice.mp4` with a computer voice, and `practice-no-voice.mp4`. They are for you only and stay on this computer. They were made before the sentence about 30 kilos was added, so both are 6 seconds shorter than your script.
 
 ## Before you start (10 minutes)
 
@@ -209,7 +219,7 @@ Your own voice also meets the rule that the video should include the entrant exp
 
 **The slides:** the space bar shows the next piece, the left arrow goes back, and keys 1 to 4 jump to a slide (1 the idea, 2 how it works, 3 the JSON, 4 the end).
 
-## Record in five clips
+## Record in six clips
 
 Short clips are easier than one long take, because you can repeat just one. Stop after each clip. The words are in Part 1.
 
@@ -218,8 +228,9 @@ Short clips are easier than one long take, because you can repeat just one. Stop
 | 1. The idea, how it works, the JSON (about 40 s) | Slides 1, 2 and 3. Press the space bar as you name each thing | Practise the space bar together with the words |
 | 2. The shop that cheats (about 25 s) | Paste question 1 and send it. Click **Allow**. When the answer is there, point at the red box with ₹350 and ₹610. Open **What your agent checked**, and scroll to Shady Fruit's last line | The answer can take up to a minute. Keep quiet and still, and cut the waiting out later |
 | 3. An honest order (about 15 s) | Type question 2 and send it. Fill in the order box, and click **Send the order**. Show the order number under **Your orders** | Only made-up details: Sam, 9000000000, 12 Demo Lane, Kochi |
-| 4. Harbour's adviser (about 10 s) | **Wait one minute first.** Click **New chat**, paste question 3 and send it. Click **Allow**. Show **Suggested basket** | The basket can differ each time. That is fine, because the words name no amounts |
-| 5. A new shop, and the end (about 20 s) | Click **Make your shop's contract**. Type a shop name, and show the green **Accepted**. Turn on **Ask buyers for their UPI PIN**, and show the red **Refused**. Then slide 4 | Stay on the last slide for three seconds |
+| 4. The bulk order (about 10 s) | **Wait one minute first.** Click **New chat**, paste question 3 and send it. When the answer is there, point at the price table next to the chat: "its own agent made an offer: ₹450 below its price list" | Don't order it. The words are only about the offer |
+| 5. Harbour's adviser (about 10 s) | **Wait one minute again.** Click **New chat**, paste question 4 and send it. Click **Allow**. Show **Suggested basket** | The basket can differ each time. That is fine, because the words name no amounts |
+| 6. A new shop, and the end (about 20 s) | Click **Make your shop's contract**. Type a shop name, and show the green **Accepted**. Turn on **Ask buyers for their UPI PIN**, and show the red **Refused**. Then slide 4 | Stay on the last slide for three seconds |
 
 **Question 1**
 
@@ -236,6 +247,12 @@ Order it from Fresh Fruits.
 **Question 3**
 
 ```text
+30 kg Shimla apples, delivered to 682001. Which shop is best?
+```
+
+**Question 4**
+
+```text
 I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruits for advice.
 ```
 
@@ -245,7 +262,7 @@ I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruit
 |---|---|
 | "Your AI provider's limit per minute is used up" | Wait. The page carries on by itself. Cut this part out |
 | No question about contacting the shops | You allowed them before. Reload the page, or start again in a new guest window |
-| Another amount than ₹550, ₹565, ₹350 or ₹610 | Stop, and tell me. The words must match the picture |
+| Another amount than ₹550, ₹565, ₹350, ₹610 or ₹5,550 | Stop, and tell me. The words must match the picture |
 | The first page opens slowly | Normal after a quiet time. Open all pages once before you record |
 
 ## Joining the clips
@@ -258,7 +275,7 @@ A program ([record.mjs](../video/record.mjs)) clicked through the live sites, an
 
 ### Its voice
 
-It needs `texttospeech.googleapis.com` in your Google project, and uses the `gcloud` login of this computer. Only the 15 sentences are sent, about 1,200 characters; the [free amount](https://cloud.google.com/text-to-speech/pricing) is 1 million characters a month. `--list` shows the other voices.
+It needs `texttospeech.googleapis.com` in your Google project, and uses the `gcloud` login of this computer. Only the 16 texts are sent, about 1,400 characters; the [free amount](https://cloud.google.com/text-to-speech/pricing) is 1 million characters a month. `--list` shows the other voices.
 
 ```powershell
 python video/voice_google.py --project openskill-dev --voice en-IN-Chirp3-HD-Kore --rate 0.95 --out VOICE_FOLDER

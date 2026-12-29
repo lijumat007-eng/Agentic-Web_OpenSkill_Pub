@@ -130,7 +130,7 @@ async function cards() {
 }
 
 async function chat() {
-  if (!wanted("ask", "allow", "refused", "checked", "choose", "order", "receipt", "adviser", "basket")) return;
+  if (!wanted("ask", "allow", "refused", "checked", "choose", "order", "receipt", "bulk", "adviser", "basket")) return;
   const tab = await Tab.open(PAGE);
   if (await tab.js("document.querySelector('#assistant').classList.contains('needs-key')")) throw new Error("No AI key in this profile. Run with --key first.");
   // The whole chat with its input line, at the bottom of the picture.
@@ -157,9 +157,19 @@ async function chat() {
     await tab.js("document.querySelector('#orders-heading').scrollIntoView({ block: 'center' })"); await sleep(400);
     await film("receipt", tab, async () => { const r = await tab.rect("#orders-list li"); await zoom("#orders-list", 110, 0.8); await move(r.x + 60, r.y + r.h + 8, 0.8); });
   }
-  if (wanted("adviser", "basket")) {
-    // A free AI plan has a limit per minute. Start the next question with a fresh minute.
+  // A free AI plan has a limit per minute. Start each of the next questions with a fresh minute.
+  if (wanted("bulk")) {
     if (wanted("ask")) await sleep(65000);
+    await tab.js("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'New chat').click()"); await sleep(800); await chatInView();
+    await film("bulk", tab, async () => {
+      await click("#ns-input", { s: 0.3, at: 0.2 }); await type("30 kg Shimla apples, delivered to 682001. Which shop is best?", 12); await click("#ns-send", { s: 0.3 });
+      // The shops are already allowed when the earlier questions were filmed too.
+      await cut(() => tab.until(`(document.querySelector('${ALLOW}')?.click(), /^30 kg/.test(document.querySelector('#compare p')?.textContent || '') && ${IDLE})`, LONG));
+      await tab.js("document.querySelector('#compare').scrollIntoView()"); await beat(0.6); await zoom("#compare", 30, 0.9); await beat(1.5);
+    });
+  }
+  if (wanted("adviser", "basket")) {
+    if (wanted("ask", "bulk")) await sleep(65000);
     await tab.js("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'New chat').click()"); await sleep(800); await chatInView();
     await film("adviser", tab, async () => { await click("#ns-input", { s: 0.3, at: 0.2 }); await type("I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruits for advice.", 8); await click("#ns-send", { s: 0.3 }); await cut(() => tab.until(`document.querySelector('${ALLOW}')`, LONG)); await zoom(".ns-consent:last-of-type", 60); await beat(1.2); await click(ALLOW, { s: 0.6 }); await beat(0.3); });
     await tab.until(`(document.querySelector('${ALLOW}')?.click(), document.querySelector('#compare-heading').textContent === 'Suggested basket' && !document.querySelector('#compare').hidden && ${IDLE})`, LONG);
