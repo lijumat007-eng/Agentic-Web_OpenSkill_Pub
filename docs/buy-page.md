@@ -1,5 +1,7 @@
 # The page without AI
 
+One of the three ways to shop in [our example](architecture.md#the-buyer).
+
 `site/buy.html`: one person picks fruit from a list, compares the shops and approves an order. No AI and no key. Built 2026-12-23 and [online](https://openskill-agent-199289338663.asia-south1.run.app/buy.html) since the same day.
 
 1. The page names the shops it will ask. Nothing is contacted before the click on "See what they sell".

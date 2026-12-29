@@ -2,20 +2,118 @@
 
 **A local shop doesn't need an AI agent. It needs a contract.**
 
-People are starting to let an AI assistant shop for them. A big store can build its own agent for that. A fruit shop on the corner can't, so an assistant has to read its web page like a person and guess.
+**[Open the live demo](https://openskill-agent-199289338663.asia-south1.run.app)** · entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/)
 
-With OpenSkill, the shop publishes a few small files that say what it sells, where it delivers and how to order. It runs no AI. A buyer's own agent finds the files, checks them against eight rules, gets the price from the shop, and orders only after the buyer clicks.
+On this page: [What it is](#what-openskill-is) · [The ideas](#the-ideas-we-put-forward) · [Who benefits](#who-benefits) · [The example](#the-example-a-buyer-a-few-fruit-shops-and-a-personal-agent) · [Its features](#what-the-example-can-do) · [Honest limits](#what-we-can-and-cant-show) · [Run it](#run-it-on-your-computer)
 
-Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). These are demo shops: **nothing is paid or delivered**, so use a made-up name, phone number and address.
+## What OpenSkill is
 
-## Try it
+People are starting to let a personal agent, an AI that works for them, do their shopping. A big store can build an agent of its own to deal with it. A small shop can't, so a personal agent has to read its web page like a person, and guess.
 
-**[Open OpenSkill](https://openskill-agent-199289338663.asia-south1.run.app)**
+With OpenSkill, the shop publishes a **contract**: a few small files that say what it sells, where it delivers, how to order, and what it wants to know about the buyer. A personal agent finds the contract, checks it, gets a price from the shop, and orders only after the buyer clicks. **The shop runs no AI.**
+
+### How it fits the agentic web
+
+In the open agentic web, people choose their own agent, and it can work with websites that somebody else built. The contest's [specification](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md) describes how one website with agents connects to another website with agents. Acting on another website, such as ordering there, it leaves open as an extension.
+
+**OpenSkill works on that gap: how can a shop take part when it has no agent at all?**
+
+| In the agentic web | In OpenSkill |
+|---|---|
+| Agents are described in open files, not hidden in code | Our two agents are [one JSON file](https://openskill-agent-199289338663.asia-south1.run.app/personal_shopper.network.json) that anyone can read |
+| Agents run in the visitor's browser | The contest's own runtime runs them there. Our server only hands out files |
+| The visitor chooses the AI, and the website doesn't pay for it | The buyer brings their own key. Neither the shop nor our site pays for AI |
+| The visitor decides which websites are contacted | The page asks before it contacts a shop |
+| A business can be found by any agent | A shop's files have fixed public addresses, and three of the four follow open standards |
+| One website can use another one's agents | A shop can publish an adviser, which runs in the buyer's browser |
+| Tools connect in open ways | A connector (MCP) lets an assistant the buyer already has use the same shops |
+
+### What a shop publishes
+
+| File | What it answers |
+|---|---|
+| `/.well-known/openskill-shop.json` | Is it safe to buy here, where does it deliver, what are the rules? ([our contract](docs/contract-v0.2.md)) |
+| `/.well-known/poppy.json` | Who is this shop, and where do I start? (open standard, Personal Agent Protocol) |
+| `/openapi.json` | What exactly can I call? (open standard, OpenAPI) |
+| `/.well-known/agent-card.json` | Only if the shop has its own agent: how do I ask it? (open standard, A2A) |
+
+This is the heart of a real contract, shortened:
+
+```json
+{
+  "delivery": { "areas": [{ "pincode_prefix": "682" }], "fee": 40, "free_over": 1000 },
+  "capabilities": {
+    "search": { "url": "/catalog.json", "effect": "read" },
+    "quote":  { "url": "/quote", "effect": "read", "data_received": ["items", "pincode"] },
+    "order":  { "url": "/order", "effect": "irreversible",
+                "data_received": ["items", "customer_name", "phone", "address", "pincode"] }
+  }
+}
+```
+
+`irreversible` tells the agent to ask first. `data_received` tells the buyer what the shop will learn, and when.
+
+The owner fills in a form, and the [contract maker](docs/contract-maker.md) writes two short files. All the files above are made from those two. The shop also needs a small server that gives prices and takes orders. Ours has no AI in it.
+
+## The ideas we put forward
+
+The single parts are not all new. We build on open standards, and other projects also compare prices or ask for approval. What we put forward is how the parts work together for a shop without AI.
+
+1. **A contract instead of an agent.** The shop says once, in a fixed form, what an agent may do there. The thinking happens on the buyer's side.
+2. **Check first, then trust.** Plain code checks every contract against [eight rules](docs/security.md#the-eight-rules) before a shop is used. A shop that asks for a PIN, or sends orders to another website, is refused, with the reason.
+3. **The bill must match the price list.** A contract can be perfect and the shop can still cheat. So the page works out each basket from the shop's own price list, and refuses the shop if its bill is higher.
+4. **The AI suggests, code decides, the buyer clicks.** Clever words can fool an AI. So the price, the spending limit and the order are held by code that no AI can change.
+5. **The address stays away from the AI.** The buyer types it in the page's order box, and it goes from their browser straight to the shop.
+6. **A shop can grow.** It starts with only a contract. When it has something to decide that it tells nobody, such as its lowest price, it adds an agent. That agent gets more to do, but no more trust: its contract promises never to go above the shop's own price list, and the buyer's side checks that each time.
+7. **One contract, several ways in.** A chat, a page without AI, or an assistant the buyer already has: all use the same contract and the same checks.
+
+## Who benefits
+
+| Who | What it means for them |
+|---|---|
+| **A small shop** | Personal agents can buy from it. It builds no agent and pays for no AI. A form writes its contract |
+| **A growing shop** | It can add its own agent later, and keep its private numbers on its own server |
+| **A buyer** | They use their own agent. A bad shop is refused, their address stays away from the AI, and nothing is ordered without their click. If they have no AI, a page without it does the same |
+| **Someone who builds a personal agent** | One form to read, with clear rules for when to say no, instead of guessing at each web page |
+| **A company that hosts small shops' websites** | *Only an idea so far:* it could run the small server for all its shops |
+
+This is who it is made for. No real shop or buyer has used it yet.
+
+## The example: a buyer, a few fruit shops and a personal agent
+
+Everything from here on is **a made-up example** that shows the contract at work. Fruit is only the example: nothing in the contract is about fruit. Nothing is paid or delivered, so use a made-up name, phone number and address.
+
+| Who | In the example | What it shows |
+|---|---|---|
+| **The buyer** | You | Asks, decides and clicks |
+| **The personal agent** | `shopping_agent` talks to the buyer. `price_finder` compares shops and has no way to order | The one that reads every shop's texts can't order anything |
+| **Seller: Fresh Fruits** | Only a contract | How little a small shop needs |
+| **Seller: Harbour Fruits** | A contract, an adviser, and its own agent for bulk orders | How a shop can grow |
+| **Seller: Shady Fruit** | A perfect contract and the lowest price list, but a higher bill | How a shop that cheats is refused |
+| **Seller: Nila Fruits** | Not on the agent's list | How you add a shop by its address |
+
+```mermaid
+flowchart LR
+  buyer([Buyer]) -->|asks| agent
+  subgraph browser["The buyer's browser"]
+    agent["Personal agent<br/>(the buyer's own AI)"] -->|asks for actions| page["Page code<br/>rules, prices, limit, order box"]
+  end
+  page -->|reads the contract, asks for a price| shop["Shop<br/>a few files and a small server, no AI"]
+  buyer -->|clicks| page
+  page -->|the approved order| shop
+```
+
+1. **Find.** The agent looks in a short list of shops, and asks the buyer before contacting any.
+2. **Check.** Code checks each contract, and leaves out a shop that breaks a rule.
+3. **Compare.** Each shop gives its own price. The page builds the table from those, not from the AI's words.
+4. **Approve.** The page shows the shop, the fruit, the total and the earliest delivery. The buyer types where it should go, and clicks.
+
+### Try it
 
 | | What to do | AI key |
 |---|---|---|
 | **1. Break a contract** (1 minute) | Open [the contract maker](https://openskill-agent-199289338663.asia-south1.run.app/make.html). Change a price, then switch on "Ask buyers for their UPI PIN". The shop is refused, with the reason and the fix | No |
-| **2. Shop without AI** (1 minute) | Open [this basket](https://openskill-agent-199289338663.asia-south1.run.app/buy.html#item=2+kg+Shimla+apples&item=1+dozen+Nendran+bananas&pincode=682001), click "See what they sell", then compare the prices. Shady Fruit has the lowest price list and is refused, because its bill is higher | No |
+| **2. Shop without AI** (1 minute) | Open [this basket](https://openskill-agent-199289338663.asia-south1.run.app/buy.html#item=2+kg+Shimla+apples&item=1+dozen+Nendran+bananas&pincode=682001), click "See what they sell", then compare the prices. Shady Fruit has the lowest price list and is refused | No |
 | **3. Ask the agent** (3 minutes) | On the [first page](https://openskill-agent-199289338663.asia-south1.run.app/#assistant), add your key under "AI model settings", then use the questions below | Yes, your own |
 | **4. Use your own assistant** | Add the connector `https://openskill-connector-199289338663.asia-south1.run.app/mcp` to an assistant that accepts one by address ([how](docs/connector.md)) | No |
 
@@ -28,42 +126,25 @@ Questions for the agent:
 
 A free AI plan may make you wait up to a minute between questions. The page counts down when it does.
 
-## How it works
+## What the example can do
 
-```mermaid
-flowchart LR
-  buyer([Buyer]) -->|asks| agent
-  subgraph browser["The buyer's browser"]
-    agent["Shopping agents<br/>(the buyer's own AI)"] -->|asks for actions| page["Page code<br/>rules, prices, limit, order box"]
-  end
-  page -->|reads the contract, asks for a price| shop["Shop<br/>a few files and a small server, no AI"]
-  buyer -->|clicks| page
-  page -->|the approved order| shop
-```
+**For the buyer**
+- **Compare** up to five shops for the same basket, delivery included, cheapest first, with the earliest delivery. The page says why a shop was left out.
+- **Order** with one click for one exact basket and total. The page never sends an order twice, and keeps the order number in this browser for two days.
+- **Set a spending limit** for an order. The AI has no way to change it.
+- **Get a tip** when a larger amount costs less in all, for example because delivery becomes free.
+- **Order in bulk.** For 30 kg of apples, Harbour's agent offers ₹5,550, which is ₹450 below its price list, and holds it for 30 minutes.
+- **Ask for advice.** Harbour's adviser suggests a basket for an occasion, a number of guests and a budget. It can't set a price or order.
+- **See every check** the agent made, shop by shop.
+- **Add up to three shops** by their web address. They get the same checks.
+- **Choose how to shop:** in the chat, on the [page without AI](docs/buy-page.md), or through the [connector](docs/connector.md) with an assistant they already have.
 
-1. **Find.** The agent looks in a short list of shops, and asks the buyer before contacting any.
-2. **Check.** Plain code checks the shop's contract against [eight rules](docs/security.md#the-eight-rules). A shop that breaks one is refused, with the reasons.
-3. **Compare.** Each shop gives its own price. The page builds the table from those, not from the AI's words. A shop whose bill is higher than its own price list is refused too.
-4. **Approve.** The page shows the shop, the fruit, the total and the earliest delivery. The buyer types where it should go, so their own AI never sees it. Only their click sends the order, straight from the browser to the shop.
-
-**Agents:** `shopping_agent` talks to the buyer. `price_finder` compares shops and has no way to order.
-
-**A shop can grow.** It starts with only a contract, and adds an agent when it needs one. Fresh Fruits has only the contract. Harbour Fruits has two more things:
-- An **adviser** that suggests a basket. It is checked first, runs in the buyer's browser, and can do nothing else.
-- Its **own agent** for bulk orders, on its own server. Ask for 30 kg of apples, and Fresh Fruits says its limit is 10. Harbour's agent offers ₹5,550, which is ₹450 below its price list, without telling anyone its lowest price. Its contract promises never to go above that price list. The buyer's side checks this, and refuses the shop if it does.
-
-More in [architecture](docs/architecture.md).
-
-## What a shop publishes
-
-| File | What it answers |
-|---|---|
-| `/.well-known/openskill-shop.json` | Is it safe to buy here, where does it deliver, what are the rules? ([our contract](docs/contract-v0.2.md)) |
-| `/.well-known/poppy.json` | Who is this shop, and where do I start? (open standard, Personal Agent Protocol) |
-| `/openapi.json` | What exactly can I call? (open standard, OpenAPI) |
-| `/.well-known/agent-card.json` | Only if the shop has its own agent: how do I ask it? (open standard, A2A) |
-
-All of them are made from two short files the owner fills in, and the [contract maker](docs/contract-maker.md) writes those from a form. The shop also needs a small server that gives prices and takes orders. Ours is in `shops/fresh-fruits/`, with no AI in it.
+**For the shop**
+- **Make a contract** from a form, and switch on five tricks to see how a buyer's agent reacts.
+- **Set its own terms:** prices, bulk prices, delivery area and fee, free delivery, smallest and largest order.
+- **Show its contract** in plain words on its own page.
+- **Refuse** an order with another total than its own, one from a website it hasn't listed, and a second copy of the same order.
+- **Add an adviser or its own agent** when it wants to. Its lowest price stays on its own server.
 
 ## What we can and can't show
 
@@ -72,12 +153,14 @@ All of them are made from two short files the owner fills in, and the [contract 
 - Orders through the connector with one outside assistant (Claude).
 - Harbour's own agent for bulk orders with a real AI, on the live site: priced, ordered and refused ([results](docs/phase9-results.md#harbours-own-agent-for-bulk-orders-with-a-real-ai)).
 - Harbour's adviser and the contract maker with a real AI, on our own computer. They are online too, but were tried there without one.
-- A small test program that knows nothing about OpenSkill gets the right prices from the shops through the two open standards.
+- A small test program that knows nothing about OpenSkill gets the right prices from the shops through two of the open standards, Poppy and OpenAPI.
 
 **Not shown yet:**
 - No real shop or real buyer uses it. All the shops are our own demos.
 - It works with shops that publish a contract, not with any website.
+- The contract was tried only with fruit, Indian pincodes and rupees.
 - The checks show that a shop follows the rules, not that it is honest.
+- The agent starts from a short list of shops. It doesn't search the web for new ones.
 - There is no payment, no sign-in and no way to change an order. Stock doesn't go down, and an order stays "received".
 
 The full list is in [security and limits](docs/security.md#honest-limits).
@@ -128,7 +211,7 @@ The contest's own conformance check passes on the live site. It ran without a ke
 
 | Read more | |
 |---|---|
-| [Architecture](docs/architecture.md) | The parts, who decides what, and what happens in an order |
+| [Architecture](docs/architecture.md) | The general design, how it fits the contest's specification, then the example and where each feature lives |
 | [Security and limits](docs/security.md) | The rules, where personal details go, and what we can't stop |
 | [The contract](docs/contract-v0.2.md) | The format, on top of [version 0.1](docs/contract-v0.1.md) |
 | [Connector](docs/connector.md) · [Page without AI](docs/buy-page.md) · [Contract maker](docs/contract-maker.md) | Each way in |

@@ -2,7 +2,7 @@
 
 **The question behind this page:** what if a shop, or its agent, is bad?
 
-The short answer: we don't try to tell from its words whether it is good. We limit what it can do. The AI may be fooled; the rules, the price check, the spending limit and the click are plain code and can't be talked round.
+The short answer: we don't try to tell from its words whether it is good. We limit what it can do. This holds for any shop with a contract; the fruit shops named here are only [our example](architecture.md#the-example). The AI may be fooled; the rules, the price check, the spending limit and the click are plain code and can't be talked round.
 
 ## The eight rules
 

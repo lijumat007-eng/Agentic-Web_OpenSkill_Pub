@@ -1,5 +1,7 @@
 # The connector: your own assistant as the buyer
 
+One of the three ways to shop in [our example](architecture.md#the-buyer).
+
 It lets any assistant that speaks the Model Context Protocol (MCP) use our shops. The assistant compares and prepares; the buyer approves on our page. Built 2026-12-22, online since 2026-12-23 at `https://openskill-connector-199289338663.asia-south1.run.app/mcp`.
 
 ```

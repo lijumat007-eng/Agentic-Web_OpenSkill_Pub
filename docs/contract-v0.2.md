@@ -1,5 +1,7 @@
 # The shop contract, v0.2
 
+The file a shop publishes, so that a personal agent can buy from it while the shop runs no AI. It is the core of OpenSkill ([how it fits together](architecture.md)). The format is for any small shop. The fruit shops named here are only our example.
+
 Everything in [v0.1](contract-v0.1.md) still applies. v0.2 adds three optional things: a largest order, an adviser (since 2026-12-24) and the shop's own agent (since 2026-12-28). It also adds the standard files other agents look for. A shop on v0.1 keeps working unchanged. Schema: [openskill-shop-0.2.schema.json](contract/openskill-shop-0.2.schema.json).
 
 ```json
