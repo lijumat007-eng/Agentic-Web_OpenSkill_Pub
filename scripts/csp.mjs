@@ -9,6 +9,10 @@ export const AI_PROVIDERS = [
   "https://api.openai.com",
   "https://api.anthropic.com",
   "https://openrouter.ai",
+  // Otari: its sign-in, then its two regions. A key works in one region only.
+  "https://otari.ai",
+  "https://api.otari.ai",
+  "https://eu.api.otari.ai",
 ];
 
 /**

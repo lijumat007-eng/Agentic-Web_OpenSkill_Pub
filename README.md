@@ -124,7 +124,7 @@ Questions for the agent:
 3. *30 kg Shimla apples, delivered to 682001. Which shop is best?* Only Harbour can offer that much, through its own agent.
 4. *I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruits for advice.*
 
-A free AI plan may make you wait up to a minute between questions. The page counts down when it does.
+A free AI plan may make you wait up to a minute between questions. The page counts down when it does, and carries on by itself. If your allowance is used up for the day, it says so and links to the page without AI.
 
 ## What the example can do
 
@@ -189,7 +189,7 @@ Then open http://127.0.0.1:8084. Stop the first command before starting this one
 node --test tests/
 ```
 
-That runs 189 tests without a browser. Another 116 checks run in the browser. For the main 36, start the first command, open the page and run this in the browser's console:
+That runs 193 tests without a browser. Another 118 checks run in the browser. For the main 38, start the first command, open the page and run this in the browser's console:
 
 ```js
 (await import("/__dev/e2e.js")).runAll()

@@ -79,6 +79,8 @@ export async function chat(text, { consent = "allow", click = "confirm", limitMs
   };
 }
 
+// Where the "allowance is used up" note leads, or nothing when it isn't shown.
+const usedUp = () => document.querySelector("#ai-used-up a")?.getAttribute("href");
 const shopCalls = (s, from) => s.shopLog.slice(from).filter((q) => !q.shady && !q.nosy && !q.review && !q.harbour && !q.nila && !q.copycat && !q.pushy && !q.sneaky);
 // The lines of the panel's rule list for one shop, such as "own_site DENY".
 const ruleLines = (origin) => [...document.querySelectorAll(`#lifecycle-shops [data-origin="${origin}"] [data-rule]`)].map((e) => `${e.dataset.rule} ${e.dataset.verdict}`);
@@ -131,7 +133,10 @@ const PLAN = [
   ["review", {}, (r, s, n) => r.cards.length === 2 && /needs your review/.test(r.cards[1]) && /real shop/.test(r.cards[1]) && /no sign-in/.test(r.cards[1]) && r.reply.includes("apple-shimla") && r.panel.includes("REVIEW: you accepted it") && r.panel.includes("– Shop described itself: None") && ruleLines("http://localhost:8092").includes("order_trust REVIEW") && ruleLines("http://localhost:8092").includes("fresh ALLOW")],
   // The same request is sent again, the visitor is told, and there is still only one order.
   ["busy-then-order", { newChat: true }, (r, s, n, o) => /carry on by itself/.test(r.waited) && !r.stillWaiting && r.dialogs.length === 1 && s.orders.length === o + 1 && r.orders.includes(s.orders.at(-1).order_id)],
-  ["daily-limit", {}, (r) => !r.waited && r.ms < 5000 && r.reply.includes("429")],
+  // The note stays, with a way on that needs no AI, and nothing says that a minute would help.
+  ["daily-limit", {}, (r) => !r.waited && r.ms < 5000 && r.reply.includes("429") && !/Wait a minute/.test(r.reply) && usedUp() === "buy.html"],
+  ["openrouter-wait", {}, (r) => /carry on by itself/.test(r.waited) && !r.stillWaiting && r.reply.includes("Back after the wait") && !usedUp()],
+  ["openrouter-day", {}, (r) => !r.waited && r.ms < 5000 && !/Wait a minute/.test(r.reply) && usedUp() === "buy.html"],
   // It becomes a line break. No other HTML from an AI ever does anything.
   ["line-break", {}, (r) => /Fresh Fruits\s+Kochi/.test(r.reply) && !/<br/i.test(r.reply) && [...document.querySelectorAll("#ns-msgs .ns-msg.bot")].at(-1).querySelectorAll("td br").length === 2 && !document.querySelector("#ns-msgs img")],
   ["made-up-order", {}, (r) => r.warnings.some((w) => w.includes("FFK-9Q9Q9Q9Q"))],

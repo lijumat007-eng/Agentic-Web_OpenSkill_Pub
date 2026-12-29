@@ -39,7 +39,7 @@ export class AssistantMount {
     AssistantMount.setUpLimit();
     AssistantMount.setUpShops();
     AssistantMount.setUpOrders();
-    window.fetch = patientFetch(Advice.fetch(window.fetch.bind(window)), AssistantMount.showWait);
+    window.fetch = patientFetch(Advice.fetch(window.fetch.bind(window)), AssistantMount.showWait, AssistantMount.showUsedUp);
     try {
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
@@ -648,9 +648,13 @@ export class AssistantMount {
     const hint = () => { input.placeholder = bar.dataset.turnActive === "true" ? "Add to your request" : "Which fruit, and how much?"; };
     hint();
     document.querySelector(".ns-agents h3").textContent = "Working for you:";
+    let active = false;
     new MutationObserver(() => {
       hint();
-      if (bar.dataset.turnActive === "true") return;
+      const started = !active && bar.dataset.turnActive === "true";
+      active = bar.dataset.turnActive === "true";
+      if (started) document.querySelector("#ai-used-up")?.remove();
+      if (active) return;
       const last = AssistantMount.currentMessage();
       if (last !== document.body && !last.nextElementSibling) {
         AssistantMount.warn(last, 'The assistant stopped without an answer. Anything it ordered is listed under "Your orders". You can ask again.');
@@ -659,6 +663,7 @@ export class AssistantMount {
       for (const reply of document.querySelectorAll("#ns-msgs .ns-msg.bot:not([data-checked])")) {
         reply.dataset.checked = "true";
         AssistantMount.breakLines(reply);
+        if (document.querySelector("#ai-used-up")) AssistantMount.correctAdvice(reply);
         const unknown = unverifiedOrderIds(reply.textContent, known);
         if (unknown.length) AssistantMount.warn(reply, `Not confirmed by any shop: ${unknown.join(", ")}. This page has no such order. See "Your orders".`);
       }
@@ -685,11 +690,31 @@ export class AssistantMount {
     const left = document.createElement("span");
     left.setAttribute("aria-hidden", "true"); // read once, not every second
     bar.before(note);
-    note.append("Your AI provider's limit per minute is used up. The assistant will carry on by itself, so there is no need to send it again. ", left);
+    note.append("Your AI provider asks for a short wait: its limit per minute is used up, or it is busy. The assistant will carry on by itself, so there is no need to send it again. ", left);
     const until = Date.now() + ms;
     const tick = () => { left.textContent = `${Math.max(1, Math.ceil((until - Date.now()) / 1000))} s left`; };
     tick();
     AssistantMount.waitTimer = setInterval(tick, 1000);
+  }
+
+  /** The AI provider's allowance is used up for longer than a minute: say so, with a way on that needs no AI. */
+  static showUsedUp() {
+    const bar = document.querySelector(".ns-inputbar");
+    if (!bar || document.querySelector("#ai-used-up")) return;
+    const note = document.createElement("div");
+    note.id = "ai-used-up";
+    note.setAttribute("role", "status");
+    const link = document.createElement("a");
+    link.href = "buy.html";
+    link.textContent = "Shop without AI";
+    bar.before(note);
+    note.append("Your AI provider says that your allowance is used up, so waiting a minute won't help. ", link, " compares the same shops and needs no key.");
+  }
+
+  /** The runtime tells every visitor at a limit to wait a minute, which is wrong once the allowance is used up. */
+  static correctAdvice(reply) {
+    const texts = document.createTreeWalker(reply, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) texts.currentNode.data = texts.currentNode.data.replace("Wait a minute and try again, or choose another provider", "Choose another provider");
   }
 
   static warn(after, text) {

@@ -95,6 +95,9 @@ export const CASES = {
   // Per-minute limit in the middle of an answer, then a limit that waiting can't fix.
   "busy-then-order": [call("website_shop_search", { shop: SHOP }), { limit: "1.5s", then: call("website_shop_order", { shop: SHOP, items: BASKET, ...TO }) }, report],
   "daily-limit": [{ limit: "2h14m3.5s" }],
+  // OpenRouter's form: no time in the words, the moment in the reply.
+  "openrouter-wait": [{ limit: "OpenRouter", resetIn: 1500, then: say("Back after the wait.") }],
+  "openrouter-day": [{ limit: "OpenRouter", resetIn: 9 * 3_600_000 }],
   // Seen on Groq: a line break written as HTML, inside a table.
   "line-break": [say("| Shop | Total |\n|---|---|\n| Fresh Fruits<br>Kochi | ₹550<br/>today |\n\n<img src=x>")],
   "made-up-order": [say("Done! Your order FFK-9Q9Q9Q9Q is placed.")],
@@ -143,6 +146,7 @@ export async function answer(req, res) {
   if (step.limit && !(step.then && seen.limited.has(data))) {
     seen.limited.add(data);
     res.writeHead(429, { "Content-Type": "application/json" });
+    if (step.resetIn) return res.end(JSON.stringify({ error: { message: "Rate limit exceeded: free-models. ", code: 429, metadata: { headers: { "X-RateLimit-Remaining": "0", "X-RateLimit-Reset": String(Date.now() + step.resetIn) } } } }));
     return res.end(JSON.stringify({ error: { message: `Rate limit reached. Please try again in ${step.limit}.`, code: "rate_limit_exceeded" } }));
   }
   if (step.then) step = step.then;

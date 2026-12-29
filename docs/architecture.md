@@ -212,3 +212,5 @@ Six small services on Google Cloud Run: the site, four shops and the connector, 
 ## The limit that shaped the example
 
 Free AI plans allow only so much text a minute. A search and an order in one message has to stay under 30,000 characters over all its AI calls. It uses about 29,400 with the live web addresses, and a test fails if it goes over. Going over breaks nothing: a free plan makes the buyer wait, and the page counts down. That is why the instructions are short, why the page does the comparing, and why the adviser gets one short request.
+
+[ai-limit.js](../site/ai-limit.js) reads the provider's answer when a limit is reached. A short wait, up to about a minute, is waited out, and the same request is sent again. Nothing can be ordered twice by that, because the provider hadn't run the request. When the allowance is used up for longer, the page says so and links to the page without AI. The buyer has nothing to adjust.

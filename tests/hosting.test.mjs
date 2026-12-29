@@ -127,7 +127,7 @@ test("the build holds only public files, and the site serves only those", async 
     const site = await listen(siteServer(join(out, "site", "public")));
     const page = await fetch(site);
     const html = await page.text();
-    assert.match(html, /connect-src 'self' https:\/\/shop\.example https:\/\/api\.groq\.com/);
+    assert.match(html, /connect-src 'self' https:\/\/shop\.example https:\/\/api\.groq\.com[^;]* https:\/\/api\.otari\.ai/);
     assert.match(page.headers.get("content-security-policy"), /frame-ancestors 'none'/);
     // The page without AI places orders too, so it may not be framed, and it reaches the shops only.
     const buy = await fetch(`${site}/buy.html`);

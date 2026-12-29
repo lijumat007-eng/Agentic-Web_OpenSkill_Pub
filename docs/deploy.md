@@ -176,7 +176,7 @@ gcloud run services delete openskill-agent --region $R --project $P
 ## Not checked yet
 
 - The real AI on the public page, so also the Dec 22 checkpoint question. The owner enters their own key.
-- **"Connect with Otari"** will not work on the hosted page: the page's address allowlist leaves Otari out. The button comes from the contest runtime. Hide it or allow it in Phase 5.
+- **"Connect with Otari"** does not work on the hosted page: the page's address allowlist leaves Otari out. The button comes from the contest runtime. *Fixed in the code on 2026-12-29: Otari's three addresses are allowed, and a test compares the list with every provider the settings offer. It works online only after the next deploy, and nobody has tried a real Otari sign-in yet.*
 - Cloud Run's own request log records visitors' IP addresses. Say so on the site's privacy note.
 
 **Fourth deploy of the assistant, 2026-12-20** (revision `openskill-agent-00004-g68`), with two new public shops: [Harbour Fruits](https://harbour-fruits-199289338663.asia-south1.run.app) (`harbour-fruits-00001-cvc`), in the directory, and [Nila Fruits](https://nila-fruits-199289338663.asia-south1.run.app) (`nila-fruits-00001-dwp`), only offered as an example to add. Both use `shop-runner`, the same Firestore database and at most 1 instance. Fresh Fruits was not redeployed. Checked live, without any AI:
