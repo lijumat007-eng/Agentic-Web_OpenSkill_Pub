@@ -176,7 +176,7 @@ gcloud run services delete openskill-agent --region $R --project $P
 ## Not checked yet
 
 - The real AI on the public page, so also the Dec 22 checkpoint question. The owner enters their own key.
-- **"Connect with Otari"** does not work on the hosted page: the page's address allowlist leaves Otari out. The button comes from the contest runtime. *Fixed in the code on 2026-12-29: Otari's three addresses are allowed, and a test compares the list with every provider the settings offer. It works online only after the next deploy, and nobody has tried a real Otari sign-in yet.*
+- **"Connect with Otari"** did not work on the hosted page: the page's address allowlist left Otari out. The button comes from the contest runtime. *Fixed 2026-12-29 and online since the seventeenth deploy: Otari's three addresses are allowed, and a test compares the list with every provider the settings offer. Nobody has tried a real Otari sign-in yet.*
 - Cloud Run's own request log records visitors' IP addresses. Say so on the site's privacy note.
 
 **Fourth deploy of the assistant, 2026-12-20** (revision `openskill-agent-00004-g68`), with two new public shops: [Harbour Fruits](https://harbour-fruits-199289338663.asia-south1.run.app) (`harbour-fruits-00001-cvc`), in the directory, and [Nila Fruits](https://nila-fruits-199289338663.asia-south1.run.app) (`nila-fruits-00001-dwp`), only offered as an example to add. Both use `shop-runner`, the same Firestore database and at most 1 instance. Fresh Fruits was not redeployed. Checked live, without any AI:
@@ -337,3 +337,16 @@ Before: 189 offline tests, all 116 browser checks and the judges' check on the b
 Later the same day the owner's three questions were asked on the live page with a real AI. That placed one demo bulk order, HFK-5Z8R3NQE ([results](phase9-results.md#the-same-on-the-live-site)).
 
 To go back, the shops first: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `fresh-fruits-00004-4qc`, `harbour-fruits-00005-kjb`, `nila-fruits-00004-nmd`, then `openskill-agent-00015-2w7` and `openskill-connector-00003-k42`.
+
+**Seventeenth deploy, only the assistant, 2026-12-29** (Phase 9): `openskill-agent-00017-nhv`. Otari is allowed, the page waits out OpenRouter's limit, and it says when the AI allowance is used up, with a link to the page without AI. Four files changed: `ai-limit.js`, `assistant.css`, `index.html`, `site.js`.
+
+Before: 193 offline tests, all 118 browser checks and the judges' check on the built files. Checked live, without any AI:
+
+- All 76 site files match the build; private files give 404; the judges' check passes with no FAIL or WARN.
+- The live page allows Otari's three addresses, understands OpenRouter's reset time, and shows the new note with its link.
+- The page without AI gives ₹550 and ₹565 for the usual basket, and refuses Shady Fruit: list ₹350, bill ₹610.
+- No errors in the logs. **No order was placed.**
+
+Not checked: a real sign-in or a real limit at Otari or OpenRouter. The limit replies in the tests are imitations.
+
+To go back: the command above, with `openskill-agent-00016-7dl`.
