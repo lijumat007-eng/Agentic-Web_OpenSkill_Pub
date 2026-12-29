@@ -70,7 +70,8 @@ All of them are made from two short files the owner fills in, and the [contract 
 **Tried:**
 - Orders through our own agent with a real AI, on one provider (Groq).
 - Orders through the connector with one outside assistant (Claude).
-- Harbour's adviser, its own agent for bulk orders and the contract maker with a real AI, on our own computer. They are online too, but were tried there without one.
+- Harbour's own agent for bulk orders with a real AI, on the live site: priced, ordered and refused ([results](docs/phase9-results.md#harbours-own-agent-for-bulk-orders-with-a-real-ai)).
+- Harbour's adviser and the contract maker with a real AI, on our own computer. They are online too, but were tried there without one.
 - A small test program that knows nothing about OpenSkill gets the right prices from the shops through the two open standards.
 
 **Not shown yet:**

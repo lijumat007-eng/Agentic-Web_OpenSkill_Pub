@@ -30,7 +30,7 @@ One small thing is left: the AI sometimes asks for the pincode again although it
 
 ## Harbour's own agent for bulk orders, with a real AI
 
-**2026-12-28, on this computer only,** with the same AI (Groq, `openai/gpt-oss-120b`) and made-up buyer details.
+**2026-12-28, on this computer,** and a day later [on the live site](#the-same-on-the-live-site), with the same AI (Groq, `openai/gpt-oss-120b`) and made-up buyer details.
 
 | Question | What happened |
 |---|---|
@@ -47,3 +47,16 @@ That is how it works now. The first tries showed three problems, which the scrip
 **What to know when showing it:** the free plan allows only so much text a minute. Leave about a minute between questions. "What about 55 kg?" took one call more than needed, and still worked.
 
 **Tests afterwards, with the scripted AI:** 189 offline tests and 116 browser checks on the built files, and the judges' check.
+
+### The same on the live site
+
+**2026-12-29,** after the [sixteenth deploy](deploy.md), with the same AI, the same three questions and made-up buyer details. Each was asked once.
+
+| Question | What happened |
+|---|---|
+| 30 kg | The same answer: Harbour ₹5,550, ₹450 below its list, held for 30 minutes |
+| The order | Order HFK-5Z8R3NQE, ₹5,550, with the agent's offer. The shop has it as "received" |
+| 55 kg | No price. The page's table gives the shop's own words. The AI shortened them to "Bulk-order limit below 55 kg", which the shop didn't say: it says only that it can't offer that amount today |
+
+- The AI answered within seconds: 5 calls for the first question, 3 for the order and 8 for the last, with more than a minute between them. No message ran out of time.
+- The browser contacted only the AI provider and our three shops. Harbour's agent was asked twice, for 30 kg and for 55 kg. The other two shops have no agent.

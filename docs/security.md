@@ -130,6 +130,6 @@ Harbour's own agent answers bulk orders from its own server. Nobody outside can 
 **What hasn't been tested**
 - No real shop or buyer has used it. The shops are our own.
 - A real AI was tried on one provider (Groq), and the connector with one outside assistant (Claude).
-- The adviser, the bulk-order agent and the contract maker were tried with a real AI on our own computer, not on the live site.
+- The adviser and the contract maker were tried with a real AI on our own computer, not on the live site.
 - The shop's own agent follows A2A 1.0, but only our own code has talked to it.
 - Nobody outside the project has reviewed the security.

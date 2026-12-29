@@ -332,6 +332,8 @@ Before: 189 offline tests, all 116 browser checks and the judges' check on the b
 - 30 kg of Shimla apples to 682001: Harbour's agent offers ₹5,550, which is ₹450 below its price list. Fresh Fruits says at most 10 kg and Shady Fruit at most 20 kg. The page without AI and the connector say the same. 55 kg gets no offer, and neither does a request with a buyer's name in it.
 - Harbour refused three wrong orders: one with an invented offer, one for another amount than the offer, and one with a wrong total.
 - The usual basket still gives ₹550 and ₹565, and Shady Fruit is refused: list ₹350, bill ₹610.
-- No errors in the logs, only our own probes. **No order was placed**, so the last step of a bulk order, using the offer up, has only been tried on this computer. The bulk order has not been tried with a real AI online.
+- No errors in the logs, only our own probes. No order was placed during these checks.
+
+Later the same day the owner's three questions were asked on the live page with a real AI. That placed one demo bulk order, HFK-5Z8R3NQE ([results](phase9-results.md#the-same-on-the-live-site)).
 
 To go back, the shops first: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `fresh-fruits-00004-4qc`, `harbour-fruits-00005-kjb`, `nila-fruits-00004-nmd`, then `openskill-agent-00015-2w7` and `openskill-connector-00003-k42`.
