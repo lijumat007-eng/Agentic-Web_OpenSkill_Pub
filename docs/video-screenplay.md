@@ -163,7 +163,7 @@ Not yet. Say it plainly, and add what the shop owner and buyers told you, if you
 **How do you keep a shop's adviser from misbehaving?**
 It is checked before it runs, it runs in the buyer's browser, it sees only the request, and only fruit and amounts are taken from its answer.
 
-**Will shops need their own agents in future?** *(built on 2026-12-28, not online yet)*
+**Will shops need their own agents in future?**
 Some will. A contract is enough to start. An agent helps when the shop decides with something it tells nobody, such as its lowest price. Ask for 30 kg of apples: Fresh Fruits, with only a contract, says its limit is 10. Harbour's agent offers ₹5,550. My agent checks that this isn't above Harbour's own price list.
 
 ## Say this, not that

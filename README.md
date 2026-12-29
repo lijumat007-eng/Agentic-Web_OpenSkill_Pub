@@ -23,7 +23,8 @@ Questions for the agent:
 
 1. *Which shop is cheapest for 2 kg Shimla apples and 1 dozen Nendran bananas, delivered to 682001?*
 2. *Order it from Fresh Fruits.* Type a made-up name, phone number and address in the order box, not in the chat.
-3. *I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruits for advice.*
+3. *30 kg Shimla apples, delivered to 682001. Which shop is best?* Only Harbour can offer that much, through its own agent.
+4. *I need fruit for an Onam lunch for 12 guests, budget ₹1,500. Ask Harbour Fruits for advice.*
 
 A free AI plan may make you wait up to a minute between questions. The page counts down when it does.
 
@@ -69,7 +70,7 @@ All of them are made from two short files the owner fills in, and the [contract 
 **Tried:**
 - Orders through our own agent with a real AI, on one provider (Groq).
 - Orders through the connector with one outside assistant (Claude).
-- Harbour's adviser, its own agent for bulk orders and the contract maker with a real AI, on our own computer only.
+- Harbour's adviser, its own agent for bulk orders and the contract maker with a real AI, on our own computer. They are online too, but were tried there without one.
 - A small test program that knows nothing about OpenSkill gets the right prices from the shops through the two open standards.
 
 **Not shown yet:**

@@ -10,7 +10,7 @@ Status: prepared and tested on this computer. **First deployed 2026-12-20:** [as
 | Fresh Fruits shop (`dist/shop`) | Cloud Run service `fresh-fruits` | Contract, catalogue, quotes, orders |
 | Connector (`dist/connector`) | Cloud Run service `openskill-connector`, account `connector-runner` | Our shop rules and the shop list. No AI key |
 | Approval links | Firestore, collection `approval_links` | Shop, fruit, pincode, total and the decision, for a day. **No name, phone or address** |
-| Orders | Firestore, collection `shop_records` | Order number, items, total and status for 2 days. **No name, phone or address** |
+| Orders, and the offers of Harbour's own agent | Firestore, collection `shop_records` | Order or offer number, items, total and status for 2 days. **No name, phone or address** |
 
 The two services have different addresses, so the browser treats the shop as a separate website, as a real shop would be.
 
@@ -323,3 +323,15 @@ Before: 169 offline tests, all 107 browser checks and one new one for the line, 
 - No errors in the logs, only our own probes. **No order was placed.**
 
 To go back: the command above, with `openskill-agent-00014-7c8`.
+
+**Sixteenth deploy, the assistant, the connector and the three shops, 2026-12-29** (Phase 9): `openskill-agent-00016-7dl`, `openskill-connector-00004-l4q`, `fresh-fruits-00005-kk4`, `harbour-fruits-00006-hfx`, `nila-fruits-00005-xw6`. Harbour Fruits has [its own agent for bulk orders](architecture.md#when-a-shop-has-its-own-agent). It is part of the shop, not a new service. Its offers are kept with the orders in Firestore and go after 2 days, without anything about the buyer. The site and the connector went first, then the shops. Same settings as before, at most 1 instance each. Shady Fruit was not redeployed.
+
+Before: 189 offline tests, all 116 browser checks and the judges' check on the built files, and three questions with a real AI on this computer. Checked live, without any AI:
+
+- All 76 site files match the build; private files give 404, also the shops' private limits; the judges' check passes with no FAIL or WARN.
+- 30 kg of Shimla apples to 682001: Harbour's agent offers ₹5,550, which is ₹450 below its price list. Fresh Fruits says at most 10 kg and Shady Fruit at most 20 kg. The page without AI and the connector say the same. 55 kg gets no offer, and neither does a request with a buyer's name in it.
+- Harbour refused three wrong orders: one with an invented offer, one for another amount than the offer, and one with a wrong total.
+- The usual basket still gives ₹550 and ₹565, and Shady Fruit is refused: list ₹350, bill ₹610.
+- No errors in the logs, only our own probes. **No order was placed**, so the last step of a bulk order, using the offer up, has only been tried on this computer. The bulk order has not been tried with a real AI online.
+
+To go back, the shops first: `gcloud run services update-traffic SERVICE --to-revisions REVISION=100 --region asia-south1 --project openskill-dev`, with `fresh-fruits-00004-4qc`, `harbour-fruits-00005-kjb`, `nila-fruits-00004-nmd`, then `openskill-agent-00015-2w7` and `openskill-connector-00003-k42`.
