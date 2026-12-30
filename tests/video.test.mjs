@@ -17,3 +17,8 @@ test("the words fit in under two minutes at a calm speed", () => {
   const words = lines.filter((l) => !l.optional).map((l) => l.say).join(" ").split(/\s+/).length;
   assert.ok(words <= 250, `${words} words`);
 });
+
+test("the page about the 2-minute demo has the words of demo.json", async () => {
+  const text = await read("docs/video-demo.md");
+  for (const { say } of JSON.parse(await read("video/demo.json"))) assert.ok(text.includes(say), say);
+});

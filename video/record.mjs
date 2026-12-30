@@ -23,11 +23,11 @@ const ONLY = option("only", "")?.split(",").filter(Boolean);
 const CHROME = option("chrome", "C:/Program Files/Google/Chrome/Application/chrome.exe");
 const SHADY = `#lifecycle-shops [data-origin="${option("shady", live("shady-fruit"))}"]`;
 const SIZE = { width: 1440, height: 696, scale: 2 };
-const PAUSE = 0.8;
+const PAUSE = Number(option("pause", "0.8")), SCRIPT = option("script", "narration.json");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const wavSeconds = async (path) => { const b = await readFile(path); return (b.length - 44) / b.readUInt32LE(28); };
-const lines = JSON.parse(await readFile(join(HERE, "narration.json"), "utf8"));
+const lines = JSON.parse(await readFile(join(HERE, SCRIPT), "utf8"));
 const seconds = KEY ? {} : Object.fromEntries(await Promise.all(lines.map(async (l) => [l.shot, (await wavSeconds(join(VOICE, `${l.shot}.wav`))) + PAUSE + (l.hold || 0)])));
 
 // Chrome over a pipe: no open port, so nothing else on this computer can drive it.
@@ -193,14 +193,79 @@ async function bulkWithoutAI() {
   });
 }
 
+/** The scenes that only demo.json has. All of them are the live sites, and none needs an AI key. It places one demo order. */
+async function demo() {
+  const said = (s) => sleep(shot.quick ? 0 : Math.max(0, s * 1000 - now())); // wait for this second of the voice
+  const cardShots = async () => {
+    const tab = await card();
+    await film("thesis", tab, () => tab.js(`show("thesis", [100, 2200, 4100, 6800, 8000])`));
+    await film("web", tab, () => tab.js(`show("web", [100, 200, 1200, 2000, 2700, 5500])`));
+    const from = `${SHOP}/.well-known/openskill-shop.json`, contract = await (await fetch(from)).json();
+    await tab.js(`contract("openskill-shop.json", ${JSON.stringify(contract)})`);
+    await film("json", tab, () => tab.js(`(show("json", [100, 2400, 4100, 4900]), point([2400, 4100, 4900]))`), from);
+    await film("how", tab, () => tab.js(`show("how", [100, 200, 1100, 1500, 2500, 400, 1900, 4300, 400, 500, 600, 700, 4700, 5100])`));
+    const call = async (name, args) => (await (await fetch(`${option("connector", live("openskill-connector"))}/mcp`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) })).json()).result.structuredContent;
+    const { offers } = await call("compare_prices", { items: [{ name: "Nagpur oranges", quantity: 2, unit: "kg" }, { name: "Pineapple", quantity: 1, unit: "piece" }], pincode: "682001" });
+    const order = await call("prepare_order", { shop: offers[0].origin, items: offers[0].lines.map(({ id, quantity, unit }) => ({ id, quantity, unit })), pincode: "682001" });
+    await tab.js(`const rows = document.querySelector("#call-offers"); document.querySelector("#call-1").textContent = "compare_prices  →  ${offers.length} offers"; document.querySelector("#call-2").textContent = "prepare_order  →  a link for me to approve. Nothing is ordered yet";
+      rows.replaceChildren(...${JSON.stringify(offers.map((o) => [o.shop, `${o.lines.map((l) => `${l.name} ₹${l.line_total}`).join(", ")}, delivery ₹${o.delivery_fee}`, `₹${o.total}`]))}.map((r) => { const tr = document.createElement("tr"); tr.append(...r.map((t) => Object.assign(document.createElement("td"), { textContent: t }))); return tr; }));`);
+    await film("assistant", tab, () => tab.js(`show("assistant", [100, 500, 1500, 2000, 3400, 2200])`));
+    await film("end", tab, () => tab.js(`show("end", [100, 1400, 4100, 4300])`));
+    const page = await Tab.open(order.approval_link);
+    await page.until("!document.querySelector('#order').hidden"); await page.js("document.querySelector('#title').scrollIntoView()"); await sleep(300);
+    await film("approve", page, async () => { const r = await page.rect("#sums"); await move(r.x + r.w - 30, r.y + r.h + 6, 0.8); await beat(0.3); await page.js("document.querySelector('#details').scrollIntoView({ behavior: 'smooth', block: 'end' })"); await beat(0.8); const b = await page.rect("#approve"); await move(b.x + b.w * 0.6, b.y + b.h * 0.6, 0.6); });
+  };
+  const sites = async () => {
+    const tab = await Tab.open(PAGE); await tab.js("scrollTo(0, 0)");
+    await film("sites", tab, async () => {
+      const times = option("sites-at", "3.3,5.8,8.8,9.95").split(",").map(Number);
+      for (const [i, name] of ["fresh-fruits", "harbour-fruits", "nila-fruits", "shady-fruit"].entries()) { await said(times[i]); await cut(() => tab.go(live(name))); await beat(0.35); await tab.js("scrollBy({ top: 40, behavior: 'smooth' })"); }
+    });
+    await tab.go(PAGE);
+    await tab.js("const a = document.querySelector('#add-address'); document.querySelector('#add-section').open = true; document.querySelector('#add-own').open = true; a.spellcheck = false; a.scrollIntoView({ block: 'center' });"); await sleep(400);
+    await film("nila", tab, async () => {
+      await zoom("#add-controls", 120, 0.6); await click("#add-address", { s: 0.5, at: 0.3 }); await type(live("nila-fruits"), 4); await click("#add-save", { s: 0.4 });
+      await cut(async () => { await sleep(1500); await tab.until("/Passed the checks/.test(document.querySelector('#known-shops')?.textContent || '')"); await tab.js("const a = document.querySelector('#add-section'); a.open = true; a.scrollIntoView()"); });
+      await zoom("#known-shops > li", 70, 0.6); await beat(1.4);
+    });
+  };
+  const fruits = async () => {
+    const tab = await Tab.open(`${PAGE}/buy.html#item=5+kg+Totapuri+mangoes&item=1+kg+Green+grapes&pincode=682001`); await tab.js("scrollTo(0, 0)"); await tab.until("!document.querySelector('#read').disabled");
+    await film("fruits", tab, async () => {
+      await click("#read", { s: 0.6 });
+      await cut(() => tab.until("!document.querySelector('#pick').hidden")); await tab.js("document.querySelector('#pick button[type=submit]').scrollIntoView({ block: 'end' }); scrollBy(0, 24)"); await beat(0.9);
+      await click("#pick button[type=submit]", { s: 0.5 }); await cut(async () => { await tab.until("!document.querySelector('#offers').hidden"); await tab.js("document.querySelector('#offers').scrollIntoView()"); }); await beat(1.2);
+    });
+    console.log((await tab.js("document.querySelector('#offers').innerText")).replace(/\s+/g, " ").slice(0, 500));
+    await film("fruits2", tab, async () => {
+      await mark("#offer-list button", "find((b) => /Harbour/.test(b.textContent))"); await click("[data-film]", { s: 0.4 });
+      await cut(async () => { await tab.until("!document.querySelector('#order').hidden"); const v = ["Sam", "9000000000", "12 Demo Lane, Kochi"]; for (const [i, text] of v.entries()) { await mark("#fields input", `filter((i) => !i.readOnly && !i.value)[0]`); await tab.js("document.querySelector('[data-film]').focus()"); await tab.cdp("Input.insertText", { text }); } await tab.js("document.querySelector('#details').scrollIntoView({ block: 'end' })"); });
+      await beat(0.5); await click("#approve", { s: 0.5 });
+      await cut(async () => { await tab.until("/Order placed/.test(document.querySelector('#title').textContent + document.querySelector('main').innerText)"); await tab.js("scrollTo(0, 0)"); }); await zoom("#status", 60, 0.5); await beat(1);
+    });
+    console.log(await tab.js("document.querySelector('#status').innerText"));
+  };
+  const only = (...names) => !ONLY.length || names.some((n) => ONLY.includes(n));
+  if (only("thesis", "web", "json", "how", "assistant", "end", "approve")) await cardShots();
+  if (only("sites", "nila")) await sites();
+  if (only("fruits", "fruits2")) await fruits();
+}
+
 async function maker() {
   if (!wanted("make", "pin")) return;
   const tab = await Tab.open(PAGE); await tab.js("scrollTo(0, 0)");
-  await film("make", tab, async () => {
+  if (SCRIPT !== "demo.json") await film("make", tab, async () => {
     await mark("a", "find((a) => /Make your shop.s contract/.test(a.textContent))"); await beat(0.3); await click("[data-film]", { s: 0.6 });
     await cut(() => tab.until("location.pathname.endsWith('make.html') && document.querySelector('#answer')?.textContent"));
     await click("#name", { s: 0.5, at: 0.6 }); await tab.js("const n = document.querySelector('#name'); n.spellcheck = false; n.select()"); await type("Kadal Fruits", 40); await beat(0.2); await scroll("#break-title"); await beat(0.7); await zoom("#verdict", 60, 0.7);
   });
+  if (SCRIPT === "demo.json") {
+    await tab.go(`${PAGE}/make.html`);
+    await film("make", tab, async () => {
+      await click("#name", { s: 0.4, at: 0.6 }); await tab.js("const n = document.querySelector('#name'); n.spellcheck = false; n.select()"); await type("Kadal Fruits", 12); await beat(0.2);
+      await cut(() => tab.js("document.querySelector('#break-title').scrollIntoView()")); await beat(0.1); await zoom("#verdict", 60, 0.5); await beat(1.1);
+    });
+  }
   await film("pin", tab, async () => { await zoom(null, 0, 0.3); await mark("#switches label", "find((l) => l.textContent.includes('UPI PIN'))"); await click("[data-film]", { s: 0.7, at: 0.1 }); await beat(0.2); await zoom("#verdict", 60, 0.7); });
 }
 
@@ -211,7 +276,7 @@ try {
     console.log("Waiting for the AI key in the Chrome window, up to 30 minutes.");
     await tab.until("!document.querySelector('#assistant').classList.contains('needs-key')", 1800000); await sleep(3000);
     console.log("A key is saved. The window closes now.");
-  } else { await cards(); await maker(); if (flag("bulk-without-ai")) await bulkWithoutAI(); else await chat(); }
+  } else if (SCRIPT === "demo.json") { await demo(); await maker(); if (wanted("bulk")) await bulkWithoutAI(); } else { await cards(); await maker(); if (flag("bulk-without-ai")) await bulkWithoutAI(); else await chat(); }
 } catch (e) { failed = 1; console.error(String(e.message || e).slice(0, 300));
 } finally {
   await send("Browser.close").catch(() => {});

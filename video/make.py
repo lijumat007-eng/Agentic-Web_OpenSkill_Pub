@@ -15,14 +15,14 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 W, H, BAR, STRIP, FPS = 1920, 1080, 48, 104, 30
-PAUSE = 0.8  # seconds between two shots, as in record.mjs
 PAGE_H = H - STRIP - BAR
 INK, PAPER, RED = (27, 31, 29), (255, 255, 255), (178, 34, 34)
 here = os.path.dirname(os.path.abspath(__file__))
 a = argparse.ArgumentParser()
 a.add_argument("--shots", required=True); a.add_argument("--voice", required=True); a.add_argument("--out", required=True)
 a.add_argument("--draft", default=""); a.add_argument("--silent", action="store_true"); a.add_argument("--only", default="")
-o = a.parse_args()
+a.add_argument("--script", default="narration.json"); a.add_argument("--pause", type=float, default=0.8)  # both as in record.mjs
+o = a.parse_args(); PAUSE = o.pause  # seconds between two shots
 font = lambda size, bold=False: ImageFont.truetype(f"C:/Windows/Fonts/segoeui{'b' if bold else ''}.ttf", size)
 ease = lambda p: (lambda q: q * q * (3 - 2 * q))(min(max(p, 0), 1))
 
@@ -144,7 +144,7 @@ stamp = lambda s: f"{int(s // 3600):02}:{int(s % 3600 // 60):02}:{int(s % 60):02
 
 def main():
     os.makedirs(os.path.dirname(os.path.abspath(o.out)), exist_ok=True)
-    lines = [l for l in json.load(open(os.path.join(here, "narration.json"), encoding="utf-8")) if not o.only or l["shot"] in o.only.split(",")]
+    lines = [l for l in json.load(open(os.path.join(here, o.script), encoding="utf-8")) if not o.only or l["shot"] in o.only.split(",")]
     rate, track, srt, total = 48000, [], [], 0
     with tempfile.TemporaryDirectory() as tmp:
         paths = [os.path.join(tmp, f"{l['shot']}.mp4") for l in lines]

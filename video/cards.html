@@ -34,6 +34,15 @@
   .json pre.one mark.read { background: #cfe8cf; } .json pre.two mark.irreversible { background: #f6cfcb; } .json pre.three mark.data { background: #e2e4de; }
   .notes { display: grid; gap: 30px; } .notes p { border-left: 5px solid #2e7d32; padding-left: 18px; font-size: 23px; }
   .notes code { display: block; font: 700 25px Consolas, monospace; } .notes .warn { border-color: #b22222; } .notes p:last-child { border-color: #1b1f1d; }
+  .thesis { justify-items: center; text-align: center; gap: 34px; } .thesis .row { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; width: 1050px; }
+  .thesis .part { padding: 26px; border-width: 2px; } .thesis .part b { font-size: 32px; } .thesis .part span { font-size: 25px; } .thesis .shop { border: 3px dashed #b22222; }
+  .thesis h1 { font-size: 62px; } .thesis h1 em { font-style: normal; background: #cfe8cf; padding: 0 14px; }
+  .web-table { gap: 0; } .web-table h2 { margin-bottom: 22px; } .web-table .row { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 19px 22px; border-top: 1px solid #c3c8c0; font-size: 26px; }
+  .web-table .head { font-weight: 700; background: #1b1f1d; color: #fff; } .web-table .gap { background: #cfe8cf; font-weight: 700; font-size: 29px; }
+  main.assistant { grid-template-columns: 1fr; justify-items: center; padding: 20px; } .assistant .slip { width: 980px; } .assistant .in-chat { padding: 18px 26px; display: grid; gap: 14px; }
+  .assistant .you { justify-self: end; border: 1px solid #1b1f1d; padding: 10px 18px; } .assistant .call { font: 19px Consolas, monospace; background: #eceee9; padding: 9px 14px; }
+  .assistant table { width: 100%; border-collapse: collapse; } .assistant td { border-top: 1px dashed #c3c8c0; padding: 9px 4px; } .assistant td:last-child { text-align: right; font-weight: 700; }
+  .assistant small { color: #535a55; font-size: 18px; }
   .end { text-align: center; justify-items: center; gap: 26px; }
   .end h1 { font-size: 88px; }
   .end small { color: #535a55; font-size: 20px; }
@@ -51,6 +60,28 @@
     <li class="step">Where it delivers<span>Kochi, pincodes 682xxx</span></li>
     <li class="step">How to order<span>The total you approve is the price</span></li>
   </ul></div>
+</main>
+<main id="thesis" class="thesis">
+  <h2 class="step">AI agents are starting to shop for us</h2>
+  <div class="row"><div class="part step"><b>A big store</b><span>builds its own agent</span></div><div class="part shop step"><b>A small local shop</b><span>can't</span></div></div>
+  <h1 class="step">It doesn't need an agent.</h1>
+  <h1 class="step">It needs a <em>contract</em>.</h1>
+</main>
+<main id="web" class="web-table">
+  <h2 class="step">How it fits the agentic web</h2>
+  <div class="row head step"><span>The agentic web</span><span>OpenSkill</span></div>
+  <div class="row step"><span>I choose my own agent</span><span>I bring my own AI, or the assistant I already have</span></div>
+  <div class="row step"><span>Agents run in my browser</span><span>Two agents, on the contest's own runtime</span></div>
+  <div class="row step"><span>It works with websites that others built</span><span>Every shop is its own website</span></div>
+  <div class="row gap step"><span>What if a website has no agent?</span><span>It publishes a contract</span></div>
+</main>
+<main id="assistant" class="assistant">
+  <div class="slip step"><b>The assistant I already use + the OpenSkill connector (MCP)</b><div class="in-chat">
+    <p class="you step">2 kg oranges and a pineapple, delivered to 682001</p>
+    <p class="call step" id="call-1"></p><table class="step"><tbody id="call-offers"></tbody></table>
+    <p class="call step" id="call-2"></p>
+    <small class="step">Live answers from the connector, drawn simply. Every assistant shows them in its own way.</small>
+  </div></div>
 </main>
 <main id="how" class="how">
   <h2 class="step">How it works</h2>

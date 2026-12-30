@@ -1,5 +1,7 @@
 # Video screenplay
 
+**The newest video is [the 2-minute demo](video-demo.md)**, with its own words. This page is for recording a shorter one by hand.
+
 For the narrator, who records the demo by hand (owner's decision, 2026-12-25). Aim for **1:45 to 1:55**. The [contest's rules](https://cognizant-agenticweb.devpost.com/rules) ask for less than 2 minutes, the project running in a web browser, **the entrant explaining the project**, public on YouTube, and no other company's trademarks.
 
 | You want | Open |
