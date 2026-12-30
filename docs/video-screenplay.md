@@ -6,10 +6,8 @@ For the narrator, who records the demo by hand (owner's decision, 2026-12-25). A
 
 | You want | Open |
 |---|---|
-| The whole video on one page | [Summary](video-summary.md) |
 | Words, clicks, copy buttons and a timer while you record | [helper.html](../video/helper.html), by double-click |
 | The drawn pictures | [slides.html](../video/slides.html), by double-click |
-| Answers for people who ask | [Study notes](video-study-notes.md) |
 
 ---
 

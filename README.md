@@ -215,7 +215,7 @@ The contest's own conformance check passes on the live site. It ran without a ke
 | [Security and limits](docs/security.md) | The rules, where personal details go, and what we can't stop |
 | [The contract](docs/contract-v0.2.md) | The format, on top of [version 0.1](docs/contract-v0.1.md) |
 | [Connector](docs/connector.md) · [Page without AI](docs/buy-page.md) · [Contract maker](docs/contract-maker.md) | Each way in |
-| [Hosting](docs/deploy.md) · [Plan](PLAN.md) | How it is put online, and how the work was planned |
+| [Hosting](docs/deploy.md) | How it is put online |
 
 ## Built on
 

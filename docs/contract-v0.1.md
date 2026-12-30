@@ -1,6 +1,6 @@
 # OpenSkill shop contract v0.1
 
-*Draft, 2026-12-14. Status: proposal for Phase 2 to build against. Written offline from PLAN.md §3–4, the Phase 1 findings ([phase1-results.md](phase1-results.md)) and the contest spec **MVP Profile 0.3** (18 Nov 2026).*
+*Draft, 2026-12-14. Status: proposal for Phase 2 to build against. Written offline from the plan, the Phase 1 findings and the contest spec **MVP Profile 0.3** (18 Nov 2026).*
 
 A shop that wants to be **asked, not scraped** publishes one small JSON file, the **contract**. It says what the shop sells, how to search, quote and order, which steps can't be undone, and what customer data each step receives. The shop runs **no AI**. The buyer's own agent reads the contract, checks it, asks the buyer, and calls the shop through fixed, typed tools.
 
