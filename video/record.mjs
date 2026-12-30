@@ -122,11 +122,11 @@ async function cards() {
   const tab = await card();
   await film("intro", tab, () => tab.js(`show("intro", [100, 300, 2800, 5300, 5300, 6000, 6600, 7200])`));
   // Heading, browser, two agents, code; three arrows; shops and the three of them; two lines below.
-  await film("how", tab, () => tab.js(`show("how", [100, 5200, 6900, 8100, 10800, 3700, 8900, 12700, 1800, 2100, 2500, 2900, 11800, 14600])`));
+  await film("how", tab, () => tab.js(`show("how", [100, 5500, 7200, 8250, 11000, 2200, 8900, 12600, 300, 700, 1100, 1500, 13300, 14500])`));
   const from = `${SHOP}/.well-known/openskill-shop.json`;
   if (wanted("json")) { const contract = await (await fetch(from)).json(); await tab.js(`contract("openskill-shop.json", ${JSON.stringify(contract)})`); }
-  await film("json", tab, () => tab.js(`(show("json", [100, 3000, 5100, 7400]), point([3000, 5100, 7400]))`), from);
-  await film("end", tab, () => tab.js(`show("end", [100, 1300, 4100, 4300])`));
+  await film("json", tab, () => tab.js(`(show("json", [100, 2900, 4750, 6700]), point([2900, 4750, 6700]))`), from);
+  await film("end", tab, () => tab.js(`show("end", [100, 2000, 4900, 5100])`));
 }
 
 async function chat() {
@@ -180,6 +180,19 @@ async function chat() {
   await writeFile(join(OUT, "answers.txt"), await tab.js("document.querySelector('#ns-msgs').innerText"));
 }
 
+/** With --bulk-without-ai, the 30 kilos are asked on the page that needs no key. */
+async function bulkWithoutAI() {
+  const tab = await Tab.open(`${PAGE}/buy.html#item=30+kg+Shimla+apples&pincode=682001`); await tab.js("scrollTo(0, 0)");
+  await tab.until("!document.querySelector('#read').disabled");
+  await film("bulk", tab, async () => {
+    await click("#read", { s: 0.7 });
+    await cut(async () => { await tab.until("!document.querySelector('#pick').hidden && [...document.querySelectorAll('#fruit input')].some((i) => i.value === '30')"); await mark("#fruit input", "find((i) => i.value === '30').parentElement"); await tab.js("document.querySelector('[data-film]').scrollIntoView({ block: 'center' })"); });
+    await zoom("[data-film]", 160, 0.7); await beat(0.9); await zoom(null, 0, 0.4); await click("#pick button[type=submit]", { s: 0.6 });
+    await cut(async () => { await tab.until("/its own agent made an offer/.test(document.querySelector('#offer-list').innerText)"); await tab.js("document.querySelector('#offers').scrollIntoView()"); });
+    await beat(0.3); await zoom("#offers", 40, 0.9); await beat(1.5);
+  });
+}
+
 async function maker() {
   if (!wanted("make", "pin")) return;
   const tab = await Tab.open(PAGE); await tab.js("scrollTo(0, 0)");
@@ -198,7 +211,7 @@ try {
     console.log("Waiting for the AI key in the Chrome window, up to 30 minutes.");
     await tab.until("!document.querySelector('#assistant').classList.contains('needs-key')", 1800000); await sleep(3000);
     console.log("A key is saved. The window closes now.");
-  } else { await cards(); await maker(); await chat(); }
+  } else { await cards(); await maker(); if (flag("bulk-without-ai")) await bulkWithoutAI(); else await chat(); }
 } catch (e) { failed = 1; console.error(String(e.message || e).slice(0, 300));
 } finally {
   await send("Browser.close").catch(() => {});

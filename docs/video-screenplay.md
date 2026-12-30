@@ -145,19 +145,21 @@ Cut out the waiting, and join the clips in any video editor. Or put them in `vid
 
 A program ([record.mjs](../video/record.mjs)) clicked through the live sites, and [make.py](../video/make.py) added the zooms, the pointer, the subtitles and the voice. You don't need any of this to record by hand.
 
+`video/out/demo-male-voice.mp4` (2026-12-30) has the new words and a man's voice, Google's "Charon". Its chat scenes were filmed on 2026-12-25 on the live site with a real AI. The 30 kilos and the slides were filmed on 2026-12-30.
+
 ### Its voice
 
 It needs `texttospeech.googleapis.com` in your Google project, and uses the `gcloud` login of this computer. Only the 16 texts are sent, about 1,400 characters; the [free amount](https://cloud.google.com/text-to-speech/pricing) is 1 million characters a month. `--list` shows the other voices.
 
 ```powershell
-python video/voice_google.py --project openskill-dev --voice en-IN-Chirp3-HD-Kore --rate 0.95 --out VOICE_FOLDER
+python video/voice_google.py --project openskill-dev --voice en-IN-Chirp3-HD-Charon --rate 0.95 --out VOICE_FOLDER
 ```
 
 ```powershell
 python video/make.py --shots SHOTS_FOLDER --voice VOICE_FOLDER --out video/out/practice.mp4
 ```
 
-The pictures follow the voice, so a new voice needs no new filming. Only the drawn parts (`--only intro,how,json,end`) have their timings in record.mjs. The text of `how` changed on 2026-12-29, so its timings need a new look before the next practice video.
+The pictures follow the voice, so a new voice needs no new filming. Only the drawn parts (`--only intro,how,json,end`) have their timings in record.mjs. They fit the voice below, with the words of 2026-12-29.
 
 ### Its chat, with a real AI
 
@@ -173,7 +175,9 @@ Then the program films the live sites with it:
 node video/record.mjs --voice VOICE_FOLDER --out SHOTS_FOLDER --profile THE_SAME_FOLDER
 ```
 
-It places one demo order at the live Fresh Fruits, for "Sam". The profile folder holds the saved key afterwards. Keep it outside this project, and delete it when the video is done.
+With `--only bulk --bulk-without-ai` it films the 30 kilos on the page that needs no key.
+
+The chat places one demo order at the live Fresh Fruits, for "Sam". The profile folder holds the saved key afterwards. Keep it outside this project, and delete it when the video is done.
 
 ## Check before you publish
 
