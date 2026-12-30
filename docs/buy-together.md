@@ -1,6 +1,6 @@
 # Buy Together: how the cost is shared
 
-Built 2026-12-23 as plain code, no AI (`site/shares.js`). **Set aside the same day:** group buying is no longer planned for the contest. No page ever used the code, so it was removed on 2026-12-24; Git's history still has it. The design is in [plan v3 §4](plan-v3.md).
+Built 2026-12-23 as plain code, no AI (`site/shares.js`). **Set aside the same day:** group buying is no longer planned for the contest. No page ever used the code, so it was removed on 2026-12-24; Git's history still has it.
 
 **The rule:** you pay for your own fruit at the group's price, plus a part of the delivery in proportion to your fruit. Delivery parts are whole rupees when the fee is.
 
