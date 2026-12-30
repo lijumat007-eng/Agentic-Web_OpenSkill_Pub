@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+<rect width="1200" height="800" fill="#0f3d2e"/>
+<g transform="translate(0 -22)">
+<g fill="none" stroke="#fff6e3" stroke-width="34" stroke-linecap="round"><path transform="translate(400 300)" d="M0 0C-62 0 -72 28 -72 74V104C-72 142 -88 158 -122 164C-88 170 -72 186 -72 224V254C-72 300 -62 328 0 328"/><path transform="translate(800 300) scale(-1 1)" d="M0 0C-62 0 -72 28 -72 74V104C-72 142 -88 158 -122 164C-88 170 -72 186 -72 224V254C-72 300 -62 328 0 328"/></g>
+<path d="M250.0 70H327.78L281.11 200V222a45.56 45.56 0 0 1 -91.11 0V200Z" fill="#f4633a"/><path d="M190.0 200H281.11V222a45.56 45.56 0 0 1 -91.11 0Z" opacity=".10"/>
+<path d="M327.78 70H405.56L372.22 200V222a45.56 45.56 0 0 1 -91.11 0V200Z" fill="#fff6e3"/><path d="M281.11 200H372.22V222a45.56 45.56 0 0 1 -91.11 0Z" opacity=".10"/>
+<path d="M405.56 70H483.33L463.33 200V222a45.56 45.56 0 0 1 -91.11 0V200Z" fill="#f4633a"/><path d="M372.22 200H463.33V222a45.56 45.56 0 0 1 -91.11 0Z" opacity=".10"/>
+<path d="M483.33 70H561.11L554.44 200V222a45.56 45.56 0 0 1 -91.11 0V200Z" fill="#fff6e3"/><path d="M463.33 200H554.44V222a45.56 45.56 0 0 1 -91.11 0Z" opacity=".10"/>
+<path d="M561.11 70H638.89L645.56 200V222a45.56 45.56 0 0 1 -91.11 0V200Z" fill="#f4633a"/><path d="M554.44 200H645.56V222a45.56 45.56 0 0 1 -91.11 0Z" opacity=".10"/>
+<path d="M638.89 70H716.67L736.67 200V222a45.56 45.56 0 0 1 -91.11 0V200Z" fill="#fff6e3"/><path d="M645.56 200H736.67V222a45.56 45.56 0 0 1 -91.11 0Z" opacity=".10"/>
+<path d="M716.67 70H794.44L827.78 200V222a45.56 45.56 0 0 1 -91.11 0V200Z" fill="#f4633a"/><path d="M736.67 200H827.78V222a45.56 45.56 0 0 1 -91.11 0Z" opacity=".10"/>
+<path d="M794.44 70H872.22L918.89 200V222a45.56 45.56 0 0 1 -91.11 0V200Z" fill="#fff6e3"/><path d="M827.78 200H918.89V222a45.56 45.56 0 0 1 -91.11 0Z" opacity=".10"/>
+<path d="M872.22 70H950.0L1010.0 200V222a45.56 45.56 0 0 1 -91.11 0V200Z" fill="#f4633a"/><path d="M918.89 200H1010.0V222a45.56 45.56 0 0 1 -91.11 0Z" opacity=".10"/>
+<ellipse cx="600" cy="618" rx="118" ry="12" fill="#000" opacity=".25"/>
+<circle cx="600" cy="482" r="134" fill="#ffa62b"/><path d="M600 616a134 134 0 0 0 118-198a150 150 0 0 1-178 184a134 134 0 0 0 60 14Z" fill="#e8851a"/>
+<path d="M600 354q-4-24 8-40" stroke="#6b4a2b" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M606 344c22-44 70-48 104-34c-18 40-66 56-104 34Z" fill="#7ccf6b"/>
+<g transform="rotate(-10 590 490)"><circle cx="590" cy="490" r="66" fill="#fff6e3"/><path d="M558 492l23 24l44-50" fill="none" stroke="#0f3d2e" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/></g>
+</g>
+<text x="600" y="748" text-anchor="middle" font-family="Segoe UI" font-weight="800" font-size="104" letter-spacing="-2" fill="#fff6e3">OpenSkill</text>
+</svg>
